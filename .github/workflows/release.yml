@@ -128,14 +128,11 @@ jobs:
         run: |
           brew install cmake pkg-config
           echo "MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET" >> "$GITHUB_ENV"
-          if [[ "${{ matrix.architecture }}" == arm64 ]]; then
-            deps_prefix="$RUNNER_TEMP/wc2-macos-deps"
-            packaging/build-macos-deps.sh "$deps_prefix"
-            echo "$deps_prefix/bin" >> "$GITHUB_PATH"
-            echo "PKG_CONFIG_PATH=$deps_prefix/lib/pkgconfig" >> "$GITHUB_ENV"
-          else
-            brew install lzo sdl2
-          fi
+          # Homebrew's sdl2 is sdl2-compat, which needs SDL3 at run time.
+          deps_prefix="$RUNNER_TEMP/wc2-macos-deps"
+          packaging/build-macos-deps.sh "$deps_prefix"
+          echo "$deps_prefix/bin" >> "$GITHUB_PATH"
+          echo "PKG_CONFIG_PATH=$deps_prefix/lib/pkgconfig" >> "$GITHUB_ENV"
       - name: Install macOS packaging tools
         if: matrix.platform == 'macos'
         run: |
@@ -277,7 +274,6 @@ jobs:
             mingw-w64-clang-x86_64-pkgconf
             mingw-w64-clang-x86_64-python
             mingw-w64-clang-x86_64-rust
-            mingw-w64-clang-x86_64-SDL2
       - name: Wait before retrying the MSYS2 installation
         if: steps.msys2.outcome == 'failure'
         shell: pwsh
@@ -300,7 +296,10 @@ jobs:
             mingw-w64-clang-x86_64-pkgconf
             mingw-w64-clang-x86_64-python
             mingw-w64-clang-x86_64-rust
-            mingw-w64-clang-x86_64-SDL2
+      # MSYS2's SDL2 package is sdl2-compat, which needs SDL3 at run time.
+      - name: Build SDL2
+        shell: msys2 {0}
+        run: packaging/build-windows-deps.sh
       # Chocolatey's community feed sometimes answers 503 for a while. Try it
       # three times a minute apart, then install NSIS 3.13 from its own
       # SourceForge release, pinned by the installer's SHA-256 (SourceForge
