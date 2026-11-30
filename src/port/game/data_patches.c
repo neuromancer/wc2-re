@@ -6,7 +6,7 @@
  * Patches identify a filename, packet section, length and CRC32.
  * Unknown or already corrected assets pass through unchanged. Edits
  * are relative to the original decoded section.
- * See data_patches.h and bin/buildDataPatches.py for the documented fixes,
+ * See data_patch_table.h and bin/buildDataPatches.py for the documented fixes,
  * mission_patches.h for mission data the original games cannot load, and
  * cutscene_patches.h for cutscene shots whose motion is counted in drawn
  * frames (bin/buildCutscenePatches.py). */
@@ -32,7 +32,7 @@ typedef struct SdlDataPatch {
     size_t literalSize;
 } SdlDataPatch;
 
-#include "data_patches.h"
+#include "data_patch_table.h"
 #include "mission_patches.h"
 #include "cutscene_patches.h"
 
