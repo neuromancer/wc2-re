@@ -44,7 +44,8 @@ they live in the ignored `data/`.
 - Keep every `/* Function start: 0x... */` annotation on a function and every
   `/* 0x004xxxxx */` address comment on a global.
 - MSVC 4.1's output depends on more than the code. A prototype added to a shared
-  header can move an operand or a stack slot in an unrelated unit, and LINK lays out
+  header, or the prototypes in `include/functions.h` put in another order, can
+  move an operand or a stack slot in an unrelated unit, and LINK lays out
   a unit's common globals by their identifiers' hash keys, so a global's spelling
   places it. Put what the port adds to an original file or header inside
   `#ifdef SDL_PORT`, and let `make verify-hash` decide.

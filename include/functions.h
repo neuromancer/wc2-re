@@ -1,8 +1,8 @@
 /*
- *  Prototypes for every reimplemented function, in address order.
- *
- *  Address order is link order, so this list doubles as the reconstruction
- *  inventory: see src/map for the same list with the original addresses.
+ *  Prototypes for every reconstructed function.  Keep their order: CL 4.1
+ *  orders the operands of some expressions by state these declarations leave
+ *  behind, so reordering them changes WC2.EXE.  src/map lists the functions
+ *  by address.
  */
 #ifndef GAME_FUNCTIONS_H
 #define GAME_FUNCTIONS_H
