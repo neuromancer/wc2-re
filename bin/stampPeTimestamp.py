@@ -12,7 +12,39 @@ import argparse
 from pathlib import Path
 import struct
 
-from binary_comp.core.pe import PEImage
+
+class Section:
+    def __init__(self, start, size, rawsize, rawptr):
+        self.start = start
+        self.size = size
+        self.rawsize = rawsize
+        self.rawptr = rawptr
+
+
+class PEImage:
+    """The bytes of a PE file, its image base and its sections."""
+
+    def __init__(self, path):
+        self.data = Path(path).read_bytes()
+        pe = struct.unpack_from("<I", self.data, 0x3C)[0]
+        if self.data[pe:pe + 4] != b"PE\0\0":
+            raise ValueError("not a PE image")
+        count, optional_size = struct.unpack_from("<H12xH", self.data, pe + 6)
+        optional = pe + 24
+        self.image_base = struct.unpack_from("<I", self.data, optional + 28)[0]
+        self.sections = []
+        table = optional + optional_size
+        for index in range(count):
+            virtual_size, rva, rawsize, rawptr = struct.unpack_from(
+                "<IIII", self.data, table + index * 40 + 8)
+            self.sections.append(Section(self.image_base + rva,
+                                         virtual_size or rawsize, rawsize, rawptr))
+
+    def section_for_va(self, address):
+        for section in self.sections:
+            if section.start <= address < section.start + section.size:
+                return section
+        return None
 
 
 def timestamp_offsets(image):

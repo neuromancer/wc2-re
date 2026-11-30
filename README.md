@@ -327,12 +327,9 @@ or [Windows packaging instructions](packaging/README-windows-build.txt).
 
 ### Reconstructed Win32 build
 
-With Python 3.10+ installed, run:
+With Python 3 installed, run:
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install -r requirements-build.txt
 make -j
 ```
 
@@ -349,7 +346,9 @@ make run ISO=/path/to/kilrathi-saga.iso
 ```
 
 Use `make run-original` for the retail executable in the same environment, and
-`make debug` to start DREAMM's debugger.
+`make debug` to start DREAMM's debugger. `run-original` copies the retail
+executable from `../releases/win32/WC2.EXE`; set `ORIGINAL_SRC` to point
+elsewhere.
 
 ## Source browser
 
@@ -357,21 +356,6 @@ The [source browser](https://neuromancer.github.io/wc2-re/) shows the matching
 Win32 sources with SDL-only branches removed. To build it locally, install
 Doxygen 1.18.0, `unifdef`, and Pygments, run `make site`, and open
 `out/site/html/index.html`.
-
-## Reconstruction workflow
-
-[`binary-comp`](https://github.com/gg-sl-oss/binary-comp) also provides
-comparison and verification commands. Install its optional analysis dependencies:
-
-```sh
-python3 -m pip install -r requirements-build.txt "capstone>=5" "tree-sitter>=0.20" "tree-sitter-cpp>=0.20"
-make compare-func FUNC=WinMain
-make compare-bytes
-make verify
-```
-
-These look for the retail executable at `../releases/win32/WC2.EXE`; set
-`ORIGINAL_SRC` to point elsewhere.
 
 ## Acknowledgements
 

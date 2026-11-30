@@ -1,22 +1,20 @@
-# Wing Commander (Kilrathi Saga, Win32) source reconstruction Makefile.
+# Wing Commander II (Kilrathi Saga, Win32): the reconstructed source.
 #
-# This WC2 branch uses Microsoft Visual C++ 4.1 under wibo. Matching the
-# compiler, its flags, and the linker input order is part of the recovery
-# process: binary-comp checks the rebuilt executable against the original at
-# the instruction and data-layout level.
+# The original game's sources (src/*.c, src/*.cpp, src/*.asm and src/ix/)
+# rebuild WC2.EXE with Microsoft Visual C++ 4.1 under wibo, byte-identical to
+# the 1996 retail executable. With the SDL2 port (src/port/) they also build
+# the native game. WC2's PE header reports linker 3.10.6038, the MSVC 4.1
+# package's.
 #
-# The toolchain identification is evidence-based; see docs/COMPILER.md. WC2's
-# PE header reports linker 3.10.6038, exactly matching the MSVC 4.1 package.
-#
-# Common entry points:
-#   make                 # build WC2.EXE and verify its retail SHA-256
-#   make WC2.EXE         # build WC2.EXE and verify its retail SHA-256
-#   make run             # build and launch in DREAMM
-#   make report          # WC2 per-function similarity report on this branch
-#   make order           # compilation-unit boundary hints
-#   make verify          # primary recovery verification checklist
-#   make progress        # reimplementation progress summary
-#   make site            # build the Win32 source browser for GitHub Pages
+#   make                build WC2.EXE and check it against the retail hash
+#   make verify-hash    the same check, by name
+#   make run            run the rebuilt WC2.EXE in DREAMM
+#   make run-original   run the retail WC2.EXE in DREAMM
+#   make modern         build the SDL2 port, out-modern/wc2-modern
+#   make modern-gui     build the SDL2 port with its launcher
+#   make run-modern     run the SDL2 port in MODERN_RUN_DIR (data/wc2-full)
+#   make site           build the source browser, out/site/html
+#   make check-fuzz     build and run the flight fuzzer
 
 # ---------------------------------------------------------------------------
 # Original toolchain
@@ -35,10 +33,10 @@ LIBEXE = $(WIBO) $(MSVC41_DIR)/Bin/LIB.EXE
 MSVC_INC = compilers\msvc41\Include;compilers\msvc41\SdkInclude
 MSVC_LIB = compilers\msvc41\Lib
 
-# Keep these flags synchronized with the recovered binary.  Changing optimizer
-# or codegen flags will usually invalidate binary-comp comparisons.
+# These flags rebuild the retail code; changing an optimizer or codegen flag
+# changes the output, and the hash check fails.
 #
-# Evidence for each choice (see docs/COMPILER.md):
+# Evidence for each choice:
 #   /MTd   static DEBUG multithreaded CRT.  The binary links LIBCMTD: dbgheap.c,
 #          dbgrpt.c, dbgdel.cpp, _CrtCheckMemory, "DAMAGE: after %hs block",
 #          "Detected memory leaks!", plus tidtable.c/_mtinit for the MT variant.
@@ -51,8 +49,8 @@ MSVC_LIB = compilers\msvc41\Lib
 #          console.cpp: its debug-console new expression at 0x40FCD0 has a C++
 #          unwind map and jumps to __CxxFrameHandler.  A target-specific flag
 #          below reproduces it.
-# Extra compiler flags for temporary diagnostic builds; empty for the reference
-# build so binary-comp still sees the shipped code.  See the vport-debug target.
+# Extra compiler flags for temporary diagnostic builds, such as vport-debug's;
+# empty for the retail build.
 EXTRA_CFLAGS ?=
 
 CFLAGS_COMMON = \
@@ -70,9 +68,6 @@ CFLAGS_COMMON = \
 #   registers whether or not they are used -- spills intermediates to stack
 #   temporaries such as [EBP-4], and jumps to one shared
 #   `POP EDI / POP ESI / POP EBX / LEAVE / RET` epilogue.
-#
-# The MSVC 4.1 control improved the remapped report from 47.48% with WC1's
-# optimized flags to 74.01% with /Od, while ix remains 99.13% similar.
 CFLAGS_CORE = $(CFLAGS_COMMON) /Od /Oi
 CFLAGS_IX   = $(CFLAGS_COMMON) /Od /Oi
 
@@ -121,7 +116,6 @@ CRT_LIBS = libcmtd.lib oldnames.lib
 TARGET = WC2.EXE
 # LINK records this spelling in IMAGE_DEBUG_MISC, as in the retail image.
 LINK_TARGET = Debug/wc2.exe
-MAPFILE = WC2.map
 OUT_DIR = out
 LINK_DRIVE_C = $(abspath $(OUT_DIR)/drive-c)
 LINK_PDB_DIR = $(LINK_DRIVE_C)/WCB/wc2/Debug
@@ -130,7 +124,6 @@ PDB_SEED = $(OUT_DIR)/wc2-pdb-seed.pdb
 ORIGINAL_PDB_SIGNATURE = 0x32385F33
 ORIGINAL_PDB_AGE = 22
 PDB_SEED_AGE = 21
-LINKMAPFILE = $(OUT_DIR)/WC2.link.map
 # PE header and three debug-directory entries: 1996-09-24 17:41:25 UTC.
 ORIGINAL_TIMESTAMP = 0x32481D45
 # SHA-256 of the complete 714,752-byte Kilrathi Saga retail executable.
@@ -147,7 +140,7 @@ MODERN_PLATFORM_LIBS := -limm32
 endif
 
 # The native build uses the host compiler and never contributes objects to the
-# MSVC 4.20 reference executable.
+# MSVC 4.1 build of WC2.EXE.
 MODERN_OUT_DIR = out-modern
 MODERN_TARGET = $(MODERN_OUT_DIR)/wc2-modern$(MODERN_EXE_SUFFIX)
 MODERN_GUI_TARGET = $(MODERN_OUT_DIR)/wc2-modern-gui$(MODERN_EXE_SUFFIX)
@@ -236,37 +229,6 @@ MODERN_DEAD_STRIP_FLAGS = $(if $(filter Darwin,$(UNAME_S)),\
 ORIGINAL_EXE = data/full/WC2.ORI.EXE
 ORIGINAL_SRC ?= ../releases/win32/WC2.EXE
 
-VERIFY_CONFIG = config/binary-comp.json
-CODE_DIR = code-full
-CODE_EXPORT_STAMP = $(CODE_DIR)/.wc2-exported
-EXPORT_ASM_FLAGS ?= --discover --max-functions 4096
-# Optional verification dependency; install with pip as documented in README.md.
-BINARY_COMP ?= binary-comp
-
-VALUE_MIN_SIMILARITY ?= 80
-STACK_LOCAL_VALUE_MIN_SIMILARITY ?= 90
-STACK_LOCAL_VALUES_FLAGS ?= --no-offsets
-VALUES_FLAGS ?=
-
-# Address windows for the globals audit.  The developer/CRT boundary is at
-# 0x00449100: the last ix assert anchor (sample.cpp) sits at 0x00449044 and the
-# first CRT __FILE__ anchor (fclose.c) at 0x004492e0.  Data above the game's own
-# statics belongs to the CRT and is not recovered game state.
-GLOBALS_MISSING_MIN_ADDRESS = 0x00465000
-GLOBALS_MISSING_MAX_ADDRESS = 0x004751ff
-
-# Global definitions are migrating back to their original compilation units.
-# binary-comp currently accepts one definition source, so generate a parser-only
-# manifest from globals.c and the declaration block at the top of each owner.
-GLOBALS_DISTRIBUTED_SOURCES = \
-	$(filter-out src/globals.c %.asm,$(SRCS_ORDERED_CORE)) \
-	src/ix/streamer.cpp src/ix/dsp.cpp src/ix/dsps.cpp \
-	src/ix/mixer.cpp src/ix/dspv.cpp src/ix/system.cpp
-GLOBALS_DEFINITION_SOURCES = src/globals.c $(GLOBALS_DISTRIBUTED_SOURCES)
-GLOBALS_AUDIT_SOURCE = $(OUT_DIR)/globals-audit.c
-GLOBALS_AUDIT_DIR = $(OUT_DIR)/globals-audit
-GLOBALS_AUDIT_MANIFEST = $(GLOBALS_AUDIT_DIR)/sources.txt
-
 # ---------------------------------------------------------------------------
 # Host platform and DREAMM runtime
 # ---------------------------------------------------------------------------
@@ -329,7 +291,7 @@ DREAMM_MOUNTS = -mount rw:C=hd \
 #
 # Game-core link order.  Every core object is on the command line, so object
 # order is address order.  The order and each object's extent are recovered
-# from the retail image (docs/ORDER.md): the compiler starts each object's
+# from the retail image: the compiler starts each object's
 # code on a 16-byte boundary and the linker fills the gap with INT3, the
 # string literals of each object form one band in .data in the same order,
 # and the DOS release's modules map one-to-one onto these objects with the
@@ -466,15 +428,13 @@ SRCS = $(filter $(ALL_SRCS), $(SRCS_ORDERED)) \
 
 # Every unit sees the shared declarations, and MSVC 4.1's codegen is
 # sensitive to them: adding a prototype can move an operand or a stack
-# slot in an unrelated file.  Rebuild on any header change so a stale
-# object never gets compared against the original.
+# slot in an unrelated file.  Rebuild on any header change so no stale
+# object reaches the link.
 GAME_HEADERS = $(wildcard include/*.h) $(wildcard src/ix/*.h)
 
 objects_of = $(patsubst src/%,$(OUT_DIR)/%, \
          $(patsubst %.c,%.obj, $(patsubst %.cpp,%.obj, \
          $(patsubst %.asm,%.obj, $(1)))))
-
-OBJS = $(call objects_of,$(SRCS))
 
 # Everything except the ix library members is an object on the command line.
 LINK_OBJS = $(call objects_of,$(filter-out $(SRCS_ORDERED_IX),$(SRCS)))
@@ -649,13 +609,7 @@ MODERN_DEPFILES = \
 
 all: $(TARGET)
 
-build: $(TARGET)
-
-# Naming parity with the sibling project, which has separate full/demo builds.
-# WC1 shipped no demo, so there is only one target here and the `*-demo`
-# counterparts (build-demo, report-demo, seh-demo, compare-demo, run-demo,
-# progress-demo) intentionally do not exist.
-build-full: $(TARGET)
+verify-hash: $(TARGET)
 
 # The native port is deliberately built in a separate output tree.  It must
 # never supply objects to the assembly-comparison target above.
@@ -1081,7 +1035,7 @@ $(MSVCRT_SOURCE):
 		(rm -f "$@.tmp"; echo "Error: msvcrt40.dll checksum mismatch." >&2; exit 1)
 	@mv "$@.tmp" "$@"
 
-# The raster library was hand-written assembly (docs/COMPILER.md).  UASM, a
+# The raster library was hand-written assembly.  UASM, a
 # MASM-compatible assembler built from a pinned source snapshot, reproduces it.
 UASM_COMMIT = 29a2237acab283c572aff734c6fbbf26295068c1
 UASM_URL = https://github.com/neuviemeporte/UASM/archive/$(UASM_COMMIT).tar.gz
@@ -1149,10 +1103,10 @@ $(PDB_SEED): $(PDB_SEED_TOOL) Makefile $(MSVC41_DIR)/Bin/MSPDB41.DLL
 		$(MSVC41_DIR)/Bin/MSPDB41.DLL $@.tmp $(ORIGINAL_PDB_SIGNATURE) $(PDB_SEED_AGE)
 	@mv $@.tmp $@
 
-$(TARGET):: $(LINK_OBJS) $(IX_LIBS) $(PDB_SEED) Makefile bin/appendStaticSymbols.py bin/stampPeTimestamp.py | $(WIBO) $(MSVCRT_DLL)
+$(TARGET):: $(LINK_OBJS) $(IX_LIBS) $(PDB_SEED) Makefile bin/stampPeTimestamp.py | $(WIBO) $(MSVCRT_DLL)
 	@mkdir -p $(dir $(LINK_TARGET)) "$(LINK_PDB_DIR)"
 	@cp -f $(PDB_SEED) "$(LINK_PDB_DIR)/wc2.pdb"
-	env LIB='$(GAME_LIBPATH)' WIBO_DRIVE_C='$(LINK_DRIVE_C)' $(LINK) $(LINKFLAGS) /MAP:$(LINKMAPFILE) \
+	env LIB='$(GAME_LIBPATH)' WIBO_DRIVE_C='$(LINK_DRIVE_C)' $(LINK) $(LINKFLAGS) \
 		$(LINK_OBJS) $(IX_LIBS_BEFORE_CRT) $(GAME_LIBS) $(CRT_LIBS) \
 		$(IX_LIBS_AFTER_CRT) /OUT:$(LINK_TARGET)
 	@env WIBO_PATH='$(MSVC41_DIR)/Bin' $(WIBO) $(PDB_SEED_TOOL) verify \
@@ -1161,8 +1115,6 @@ $(TARGET):: $(LINK_OBJS) $(IX_LIBS) $(PDB_SEED) Makefile bin/appendStaticSymbols
 	@python3 bin/stampPeTimestamp.py $(LINK_TARGET) $(ORIGINAL_TIMESTAMP) \
 		--clear-misc-reserved
 	@cp -f $(LINK_TARGET) $@
-	@python3 bin/appendStaticSymbols.py --map $(LINKMAPFILE) \
-		--rebuilt $(TARGET) --output $(MAPFILE) $(OBJS)
 
 # A prerequisite-free double-colon rule runs after the link rule on every
 # invocation, including an up-to-date build, without forcing a relink.
@@ -1170,285 +1122,40 @@ $(TARGET):: $(LINK_OBJS) $(IX_LIBS) $(PDB_SEED) Makefile bin/appendStaticSymbols
 $(TARGET)::
 	@printf '%s  %s\n' "$(ORIGINAL_SHA256)" "$@" | shasum -a 256 -c -
 
-# Recreate missing analysis metadata without changing the executable. LINK's
-# original map is retained; private addresses come from COFF and relocations.
-$(MAPFILE): $(TARGET) bin/appendStaticSymbols.py
-	@python3 bin/appendStaticSymbols.py --map $(LINKMAPFILE) \
-		--rebuilt $(TARGET) --output $@ $(OBJS)
-
+# CL prints the name of each file it compiles; its output is shown only when
+# it fails.
+#
 # The game-side wave module calls directly into IxSample and IxSound member
 # functions.  Those ECX-based calls at 0x42B4A0 and 0x42B680 prove this one
 # source unit was compiled as C++ while retaining its original .c filename.
-$(OUT_DIR)/sound.obj $(OUT_DIR)/sound.asm: src/sound.c $(GAME_HEADERS) | $(WIBO) $(MSVCRT_DLL)
-	@mkdir -p $(dir $(OUT_DIR)/sound)
-	@env INCLUDE='$(MSVC_INC)' $(CC) $(CFLAGS_CORE) /TP $< \
-		/Fo$(OUT_DIR)/sound.obj \
-		/Fa$(OUT_DIR)/sound.asm \
-		> $(OUT_DIR)/sound.stdout
+$(OUT_DIR)/sound.obj: src/sound.c $(GAME_HEADERS) | $(WIBO) $(MSVCRT_DLL)
+	@mkdir -p $(dir $@)
+	@env INCLUDE='$(MSVC_INC)' $(CC) $(CFLAGS_CORE) /TP $< /Fo$@ \
+		> $(@:.obj=.stdout) || (cat $(@:.obj=.stdout) >&2; exit 1)
 
-$(OUT_DIR)/%.obj $(OUT_DIR)/%.asm: src/%.c $(GAME_HEADERS) | $(WIBO) $(MSVCRT_DLL)
-	@mkdir -p $(dir $(OUT_DIR)/$*)
-	@env INCLUDE='$(MSVC_INC)' $(CC) $(CFLAGS_CORE) $< \
-		/Fo$(OUT_DIR)/$*.obj \
-		/Fa$(OUT_DIR)/$*.asm \
-		> $(OUT_DIR)/$*.stdout
+$(OUT_DIR)/%.obj: src/%.c $(GAME_HEADERS) | $(WIBO) $(MSVCRT_DLL)
+	@mkdir -p $(dir $@)
+	@env INCLUDE='$(MSVC_INC)' $(CC) $(CFLAGS_CORE) $< /Fo$@ \
+		> $(@:.obj=.stdout) || (cat $(@:.obj=.stdout) >&2; exit 1)
 
 # ix/ is built unoptimised; see the CFLAGS_IX note above.
-$(OUT_DIR)/ix/%.obj $(OUT_DIR)/ix/%.asm: src/ix/%.cpp $(GAME_HEADERS) | $(WIBO) $(MSVCRT_DLL)
-	@mkdir -p $(OUT_DIR)/ix
-	@env INCLUDE='$(MSVC_INC)' $(CC) $(CFLAGS_IX) /I src\\ix $< \
-		/Fo$(OUT_DIR)/ix/$*.obj \
-		/Fa$(OUT_DIR)/ix/$*.asm \
-		> $(OUT_DIR)/ix/$*.stdout
+$(OUT_DIR)/ix/%.obj: src/ix/%.cpp $(GAME_HEADERS) | $(WIBO) $(MSVCRT_DLL)
+	@mkdir -p $(dir $@)
+	@env INCLUDE='$(MSVC_INC)' $(CC) $(CFLAGS_IX) /I src\\ix $< /Fo$@ \
+		> $(@:.obj=.stdout) || (cat $(@:.obj=.stdout) >&2; exit 1)
 
 # The console-owner wrapper at 0x40FCD0 contains compiler-generated C++
 # construction cleanup.  /GX on this unit reproduces it exactly; debug.cpp has
 # no such unwind records and stays on the core defaults.
-$(OUT_DIR)/console.obj $(OUT_DIR)/console.asm: CFLAGS_CORE_CPP_EXTRA = /GX
+$(OUT_DIR)/console.obj: CFLAGS_CORE_CPP_EXTRA = /GX
 
-$(OUT_DIR)/%.obj $(OUT_DIR)/%.asm: src/%.cpp $(GAME_HEADERS) | $(WIBO) $(MSVCRT_DLL)
-	@mkdir -p $(dir $(OUT_DIR)/$*)
-	@env INCLUDE='$(MSVC_INC)' $(CC) $(CFLAGS_CORE) $(CFLAGS_CORE_CPP_EXTRA) $< \
-		/Fo$(OUT_DIR)/$*.obj \
-		/Fa$(OUT_DIR)/$*.asm \
-		> $(OUT_DIR)/$*.stdout
+$(OUT_DIR)/%.obj: src/%.cpp $(GAME_HEADERS) | $(WIBO) $(MSVCRT_DLL)
+	@mkdir -p $(dir $@)
+	@env INCLUDE='$(MSVC_INC)' $(CC) $(CFLAGS_CORE) $(CFLAGS_CORE_CPP_EXTRA) $< /Fo$@ \
+		> $(@:.obj=.stdout) || (cat $(@:.obj=.stdout) >&2; exit 1)
 
 # ---------------------------------------------------------------------------
-# Recovery reports and binary-comp audits
-# ---------------------------------------------------------------------------
-
-BC = --config $(VERIFY_CONFIG) --target full
-
-CALLS_FLAGS ?=
-GLOBAL_ACCESS_FLAGS ?=
-ORDER_FLAGS ?=
-
-# binary-comp command coverage (mirrors the sibling project):
-#   calls         -> verify-calls
-#   compare       -> compare-func FUNC=Name
-#   data          -> globals-data, globals-data-verbose, missing-data
-#   exe           -> compare, compare-functions
-#   export-asm    -> export-asm
-#   global-access -> verify-global-access
-#   globals       -> verify-globals, verify-globals-code, globals-missing,
-#                    audit-auto-complete-globals, audit-rebuilt-global-layout
-#   order         -> order
-#   report        -> report
-#   seh           -> seh
-#   triage        -> triage
-#   values        -> verify-values, verify-values-stack-locals
-#   vtables       -> verify-vtables
-
-sort:
-	@python3 bin/sortByAddress.py
-	@python3 bin/sortGlobalsByAddress.py
-	@python3 bin/expandOneLiners.py --check
-
-# Rewrite `T f(void) { body; }` onto separate lines.  A body folded onto the
-# signature hides how many statements the original has (AGENTS.md).
-expand-one-liners:
-	@python3 bin/expandOneLiners.py
-
-# Verify every `Function start:` annotation names the function really at that
-# address.  A wrong annotation makes `report` compare against the wrong original.
-audit-addresses:
-	@python3 bin/auditAddresses.py
-
-# Compiler-generated tail calls and calling-convention adapters must come from
-# ordinary C source, never from hand-written jump/call assembly.
-audit-compiler-glue:
-	@python3 bin/auditCompilerGlue.py
-
-progress:
-	@python3 bin/showProgress.py
-
-$(GLOBALS_AUDIT_SOURCE) $(GLOBALS_AUDIT_MANIFEST): bin/collectGlobalDefinitions.py Makefile include/game_data.h $(GLOBALS_DEFINITION_SOURCES)
-	@python3 bin/collectGlobalDefinitions.py \
-		--output $(GLOBALS_AUDIT_SOURCE) \
-		--unit-dir $(GLOBALS_AUDIT_DIR) \
-		--constants-header include/game_data.h \
-		$(GLOBALS_DEFINITION_SOURCES)
-
-# Function annotations were first projected through the reviewed WC1-to-WC2
-# map.  That migration is complete: the source annotations are authoritative
-# and src/map is rebuilt from them (bin/updateFunctionMap.py).  The remap
-# audit is kept for provenance and is no longer a gate, because functions the
-# WC1 map never covered have since been implemented and named.
-remap-audit:
-	@python3 bin/remapWC1ToWC2.py --check
-
-function-map:
-	@python3 bin/updateFunctionMap.py
-
-report: $(TARGET) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) report $(BC) --no-build --bytes \
-		$(if $(FILTER),--filter $(FILTER))
-
-# Compare a single rebuilt function against the original.  This is the inner
-# loop while implementing:  make compare-func FUNC=MinShort
-# Exports are named FUN_<ADDRESS>.disassembled.txt (see ExportToCompile.java),
-# so resolve the file from the `Function:` header rather than the symbol name.
-# Temporary diagnostic build: replace the "bad vport" text with the failing
-# viewport's address, its fields and the allocation registry, so the caller can
-# be identified.  Rebuilds only gr.c; `make` restores the reference build.
-vport-debug:
-	@rm -f $(OUT_DIR)/gr.obj
-	@$(MAKE) EXTRA_CFLAGS=/DVPORT_DEBUG
-
-compare-func: $(TARGET) $(GLOBALS_AUDIT_SOURCE) | code-full $(ORIGINAL_EXE)
-	@test -n "$(FUNC)" || (echo "usage: make compare-func FUNC=<FunctionName>" >&2 && exit 1)
-	@f=$$(grep -lE "^Function: $(FUNC)$$" $(CODE_DIR)/*.disassembled.txt 2>/dev/null | head -1); \
-	test -n "$$f" || (echo "no export for $(FUNC) in $(CODE_DIR)/ -- run 'make export-asm'" >&2 && exit 1); \
-	$(BINARY_COMP) compare $(BC) --no-build $(FUNC) "$$f"
-
-# Regenerate code-full/ straight from the original PE with Capstone.  Preferred
-# over scraping Ghidra; bin/exportGhidra.py remains for names Ghidra knows and
-# the PE does not.
-export-asm: | $(ORIGINAL_EXE)
-	@$(BINARY_COMP) export-asm $(BC) --clean $(EXPORT_ASM_FLAGS)
-	@touch $(CODE_EXPORT_STAMP)
-
-# Split near-miss functions into source-reachable vs allocator churn.
-triage: $(TARGET) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) triage $(BC) $(if $(FILTER),--filter $(FILTER))
-
-# Original-address compilation-unit ordering and boundary evidence.  This is the
-# main tool for recovering game-core module boundaries, which are still unknown.
-order: $(TARGET) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) order $(BC) --no-build $(if $(FILTER),--filter $(FILTER)) $(ORDER_FLAGS)
-
-seh: $(TARGET) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) seh $(BC) --report $(if $(FILTER),--filter $(FILTER)) || true
-
-globals-data: $(TARGET) $(GLOBALS_AUDIT_SOURCE) | $(ORIGINAL_EXE)
-	@$(BINARY_COMP) data $(BC)
-
-globals-data-verbose: $(TARGET) $(GLOBALS_AUDIT_SOURCE) | $(ORIGINAL_EXE)
-	@$(BINARY_COMP) data $(BC) --verbose
-
-missing-data: $(GLOBALS_AUDIT_SOURCE) | $(ORIGINAL_EXE)
-	@$(BINARY_COMP) data $(BC) \
-		--find-missing \
-		--min-address $(GLOBALS_MISSING_MIN_ADDRESS) \
-		--max-address $(GLOBALS_MISSING_MAX_ADDRESS)
-
-compare: $(TARGET) | $(ORIGINAL_EXE)
-	@$(BINARY_COMP) exe $(BC)
-
-# Literal file identity, including PE/debug metadata and every padding byte.
-compare-bytes: $(TARGET) | $(ORIGINAL_EXE)
-	@$(BINARY_COMP) byte-compare --fail-on-difference $(ORIGINAL_EXE) $(TARGET)
-
-compare-functions: $(TARGET) | $(ORIGINAL_EXE)
-	@$(BINARY_COMP) exe $(BC) --functions
-
-compare-full: compare
-
-compare-full-functions: compare-functions
-
-# ---------------------------------------------------------------------------
-# Verification
-# ---------------------------------------------------------------------------
-
-# These commands consume addresses, including compiler-private data symbols.
-all build build-full report compare-func triage order seh globals-data \
-globals-data-verbose compare compare-functions verify-globals \
-verify-globals-data verify-globals-code audit-auto-complete-globals \
-audit-rebuilt-global-layout verify-vtables verify-values \
-verify-values-stack-locals: $(MAPFILE)
-
-verify:
-	@$(MAKE) audit-compiler-glue
-	@$(MAKE) verify-globals
-	@$(MAKE) verify-globals-data
-	@$(MAKE) verify-globals-code
-	@$(MAKE) audit-rebuilt-global-layout
-	@$(MAKE) verify-calls
-	@$(MAKE) verify-global-access
-	@$(MAKE) verify-values
-	@$(MAKE) verify-values-stack-locals
-	@$(MAKE) verify-vtables
-
-# Declaration order is a per-compilation-unit property: MSVC emits each unit's
-# data in source order and the linker concatenates the units.  The combined
-# audit source is every definition file end to end, so while src/globals.c
-# still holds globals belonging to the owner units, every unit boundary reads
-# as an address decrease that no ordering can remove.  Score the order per
-# definition file instead, and keep the combined run for everything else.
-verify-globals: $(TARGET) $(GLOBALS_AUDIT_SOURCE) $(GLOBALS_AUDIT_MANIFEST) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) globals $(BC) --fail-on-issues --fail-on-warnings \
-		--no-source-order
-	@set -e; while IFS= read -r global_source; do \
-		$(BINARY_COMP) globals $(BC) \
-			--globals-source "$$global_source" \
-			--globals-h "$$global_source" \
-			--no-address-warnings \
-			--fail-on-issues; \
-	done < $(GLOBALS_AUDIT_MANIFEST)
-
-# The source-level globals audit cannot serialize every nested or symbolic
-# initializer.  Compare the linked bytes too, but keep the normal verify output
-# to the actionable mismatches and summary.
-verify-globals-data: $(TARGET) $(GLOBALS_AUDIT_SOURCE) | $(ORIGINAL_EXE)
-	@audit_output=$$(mktemp "$${TMPDIR:-/tmp}/globals-data.XXXXXX"); \
-		trap 'rm -f "$$audit_output"' 0 1 2 15; \
-		status=0; \
-		$(BINARY_COMP) data $(BC) > "$$audit_output" || status=$$?; \
-		awk '/ MISMATCH / || / NO_SYMBOL / || /^Summary:/' \
-			"$$audit_output"; \
-		exit $$status
-
-verify-globals-code: $(TARGET) $(GLOBALS_AUDIT_SOURCE) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) globals $(BC) \
-		--include-code-globals \
-		--fail-on-issues \
-		--fail-on-warnings \
-		--min-address $(GLOBALS_MISSING_MIN_ADDRESS) \
-		--max-address $(GLOBALS_MISSING_MAX_ADDRESS)
-
-globals-missing: verify-globals-code
-
-# Compatibility aliases used by the sibling project's notes and scripts.
-globals: globals-data
-
-globals-verbose: globals-data-verbose
-
-audit-auto-complete-globals: $(TARGET) $(GLOBALS_AUDIT_SOURCE) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) globals $(BC) --show-auto-complete-reviewed
-
-audit-rebuilt-global-layout: $(TARGET) $(GLOBALS_AUDIT_SOURCE) $(GLOBALS_AUDIT_MANIFEST) | code-full $(ORIGINAL_EXE)
-	@set -e; while IFS= read -r global_source; do \
-		$(BINARY_COMP) globals $(BC) \
-			--globals-source "$$global_source" \
-			--globals-h "$$global_source" \
-			--check-rebuilt-layout \
-			--no-address-warnings \
-			--fail-on-issues; \
-	done < $(GLOBALS_AUDIT_MANIFEST)
-
-# WC1's own code is C and has no vtables, but the DirectDraw/DirectSound COM
-# interfaces are dispatched through vtables, so this stays in the checklist.
-verify-vtables: $(TARGET) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) vtables $(BC)
-
-verify-calls: | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) calls $(BC) $(CALLS_FLAGS) $(if $(FILTER),$(FILTER))
-
-verify-global-access: $(GLOBALS_AUDIT_SOURCE) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) global-access $(BC) $(GLOBAL_ACCESS_FLAGS) $(if $(FILTER),$(FILTER))
-
-verify-values: $(TARGET) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) values $(BC) --no-build --min-similarity $(VALUE_MIN_SIMILARITY) $(VALUES_FLAGS)
-
-verify-values-stack-locals: $(TARGET) | code-full $(ORIGINAL_EXE)
-	@$(BINARY_COMP) values $(BC) --no-build \
-		--min-similarity $(STACK_LOCAL_VALUE_MIN_SIMILARITY) \
-		--include-stack-locals \
-		$(STACK_LOCAL_VALUES_FLAGS) \
-		$(VALUES_FLAGS)
-
-# ---------------------------------------------------------------------------
-# Original binary and Ghidra export
+# Original binary
 # ---------------------------------------------------------------------------
 
 # The retail executable is not vendored.  Copy it in from the analysis tree.
@@ -1459,13 +1166,12 @@ $(ORIGINAL_EXE):
 	@cp -f "$(ORIGINAL_SRC)" $@
 	@echo "Staged original -> $@"
 
-# code-full/ is a reproducible binary-comp export of WC2. A WC1-era directory
-# has no WC2 stamp, so `make report` replaces it automatically.
-code-full: $(CODE_EXPORT_STAMP)
-
-$(CODE_EXPORT_STAMP): $(SRCS) | $(ORIGINAL_EXE)
-	@$(MAKE) export-asm
-	@test -f $@
+# Temporary diagnostic build: replace the "bad vport" text with the failing
+# viewport's address, its fields and the allocation registry, so the caller can
+# be identified.  Rebuilds only gr.c; `make` restores the retail build.
+vport-debug:
+	@rm -f $(OUT_DIR)/gr.obj
+	@$(MAKE) EXTRA_CFLAGS=/DVPORT_DEBUG
 
 # ---------------------------------------------------------------------------
 # DREAMM launch targets
@@ -1544,8 +1250,8 @@ site:
 # ---------------------------------------------------------------------------
 
 clean:
-	rm -rf $(OUT_DIR)/*.obj $(OUT_DIR)/*.asm $(OUT_DIR)/*.stdout \
-	       $(OUT_DIR)/ix $(TARGET) $(LINK_TARGET) $(MAPFILE) $(LINKMAPFILE)
+	rm -rf $(OUT_DIR)/*.obj $(OUT_DIR)/*.stdout $(OUT_DIR)/*.err \
+	       $(OUT_DIR)/ix $(TARGET) $(LINK_TARGET)
 
 clean-run:
 	rm -f "$(RUN_DIR)/WC2.EXE" "$(RUN_DIR)/WC2.ORI.EXE" \
@@ -1557,62 +1263,8 @@ clean-dreamm:
 clean-modern:
 	rm -rf $(MODERN_OUT_DIR)
 
-.PHONY: \
-	site \
-	all \
-	audit-addresses \
-	audit-compiler-glue \
-	audit-auto-complete-globals \
-	audit-rebuilt-global-layout \
-	build \
-	build-full \
-	clean-modern \
-	compare-full \
-	compare-full-functions \
-	compare-func \
-	debug \
-	run-original \
-	export-asm \
-	globals \
-	globals-verbose \
-	triage \
-	verify-vtables \
-	clean \
-	clean-run \
-	clean-dreamm \
-	dreamm \
-	compare \
-	compare-bytes \
-	compare-functions \
-	globals-data \
-	globals-data-verbose \
-	globals-missing \
-	missing-data \
-	modern \
-	modern-gui \
-	modern-check-deps \
-	modern-test-cutscenes \
-	msvc41-toolchain \
-	order \
-	progress \
-	report \
-	run \
-	run-check \
-	stage-run \
-	run-modern \
-	run-modern-gui \
-	run-modern-cutscene \
-	run-modern-dos \
-	run-modern-mission \
-	seh \
-	sort \
-	verify \
-	verify-calls \
-	verify-global-access \
-	verify-globals \
-	verify-globals-data \
-	verify-globals-code \
-	verify-values \
-	verify-values-stack-locals \
-	remap-audit \
-	function-map \
+.PHONY: all verify-hash vport-debug msvc41-toolchain \
+	dreamm run run-check stage-run run-original debug \
+	modern modern-gui modern-check-deps modern-test-cutscenes \
+	run-modern run-modern-gui run-modern-cutscene run-modern-dos run-modern-mission \
+	site clean clean-run clean-dreamm clean-modern
