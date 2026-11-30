@@ -23,7 +23,7 @@
  *
  *  An MT-32 plays MUSIC.R00 (R01 and R02 for the expansions) with WING2.TIM
  *  section 0's instruments, as WC2.EXE does with sound option R, and the
- *  sound effects through its own channels (src/sdl/mt32.c). It plays the
+ *  sound effects through its own channels (src/port/audio/mt32.c). It plays the
  *  music, the effects or both, as the player chose; together they share its
  *  channels as in WC2.EXE.
  */

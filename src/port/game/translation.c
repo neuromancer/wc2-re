@@ -3,7 +3,7 @@
  * original scene commands, conditions, timing and animation remain
  * byte-for-byte intact. */
 #include "game.h"
-#include "slint/launcher_api.h"
+#include "launcher/launcher_api.h"
 
 #define TRANSLATION_LIMIT (16U * 1024U * 1024U)
 

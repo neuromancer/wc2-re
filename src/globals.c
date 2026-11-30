@@ -5,7 +5,7 @@
 #include "game.h"
 
 /* The raster library's tables live in src/raster.asm in the Win32 build;
- * the SDL build, which uses the C counterparts in src/sdl/raster.c, keeps
+ * the SDL build, which uses the C counterparts in src/port/graphics/raster.c, keeps
  * them here. */
 #ifdef SDL_PORT
 /* Quarter-wave 16.16 cosine table embedded with the original raster

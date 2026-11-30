@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate src/sdl/cutscene_patches.h: frame-rate bounds for cutscene shots
+"""Generate src/port/game/cutscene_patches.h: frame-rate bounds for cutscene shots
 whose motion is counted in drawn frames.
 
     python3 bin/buildCutscenePatches.py --original data/dos/GAMEDAT
@@ -107,7 +107,7 @@ def u32(data, offset=0):
 
 
 def decompress_lzw(data):
-    """Origin's little-endian, 9-to-12-bit LZW (as in src/sdl/resources.c)."""
+    """Origin's little-endian, 9-to-12-bit LZW (as in src/port/game/resources.c)."""
     expected = u32(data)
     data = data[4:]
     position = 0
@@ -403,7 +403,8 @@ if __name__ == "__main__":
     parser.add_argument("--original", type=Path, required=True,
                         help="DOS or Kilrathi Saga GAMEDAT directory")
     parser.add_argument("--output", type=Path,
-                        default=Path(__file__).resolve().parents[1] / "src/sdl/cutscene_patches.h")
+                        default=(Path(__file__).resolve().parents[1]
+                                 / "src/port/game/cutscene_patches.h"))
     args = parser.parse_args()
     args.output.write_text(generate(args.original), encoding="utf-8")
     print(f"Wrote {len(FIXES)} cutscene pacing patches to {args.output}")

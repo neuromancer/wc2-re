@@ -594,7 +594,7 @@ msgstr ""
 msgid "wc2:35c3ecafcb64f58a"
 msgstr ""
 
-#: src/sdl/campaign.c:13
+#: src/port/game/campaign.c:13
 msgid "wc2:43f2536aa3b749c4 (Y/N)"
 msgstr ""
 
@@ -666,17 +666,17 @@ msgstr ""
 msgid "wc2:1abedb2b3fb7cf7d"
 msgstr ""
 
-#: src/sdl/campaign.c
+#: src/port/game/campaign.c
 #, c-format
 msgid "wc2:2b083956c664a768 %s (Y/N)"
 msgstr ""
 
-#: src/sdl/campaign.c
+#: src/port/game/campaign.c
 #, c-format
 msgid "wc2:07aa7341dc6065a4 %s (Y/N)"
 msgstr ""
 
-#: src/sdl/campaign.c
+#: src/port/game/campaign.c
 #, c-format
 msgid "wc2:72d2acce35c8f98b %s (Y/N)"
 msgstr ""

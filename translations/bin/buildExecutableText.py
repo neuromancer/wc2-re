@@ -75,7 +75,8 @@ def main():
     parser.add_argument("--exe", type=Path, required=True, help="the English DOS WC2.EXE")
     parser.add_argument("--german", type=Path, required=True, help="the German WC2.EXE GE1.7F")
     parser.add_argument("--output", type=Path,
-                        default=Path(__file__).resolve().parents[2] / "src/sdl/executable_text.h")
+                        default=(Path(__file__).resolve().parents[2]
+                                 / "src/port/game/executable_text.h"))
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     english = args.exe.read_bytes()

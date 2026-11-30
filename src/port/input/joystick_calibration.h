@@ -1,5 +1,5 @@
 /* WC2's joystick calibration and dead zone, shared by the game
- * (src/sdl/joystick.c) and the launcher's calibration page so that both read
+ * (src/port/input/joystick.c) and the launcher's calibration page so that both read
  * the stick alike. After wc1-re's: WC1 calibrates and reads the stick the
  * same way.
  *

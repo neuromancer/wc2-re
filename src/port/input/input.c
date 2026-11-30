@@ -1,6 +1,6 @@
 #include "sdl_port.h"
 
-#include "video_internal.h"
+#include "graphics/video_internal.h"
 
 #include <stdio.h>
 #include <stdlib.h>

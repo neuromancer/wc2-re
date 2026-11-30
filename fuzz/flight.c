@@ -163,7 +163,7 @@ static Uint32 CheckProbeClock(Uint32 milliseconds)
     return milliseconds;
 }
 
-/* The probe's copy of src/sdl/input.c reads this instead of SDL_GetTicks.
+/* The probe's copy of src/port/input/input.c reads this instead of SDL_GetTicks.
  * PumpWindowMessages turns the ticks part back into probeTicks. */
 Uint32 SdlFlightProbeGetTicks(void)
 {

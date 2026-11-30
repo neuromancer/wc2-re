@@ -218,7 +218,7 @@ void SdlBeginSpaceFrame(
     int fullViewportCopy, unsigned char clearColour);
 void SdlCompleteSpaceFrame(void);
 void SdlCancelSpaceFrame(void);
-/* Spaceflight frame interpolation (src/sdl/interpolation.c). */
+/* Spaceflight frame interpolation (src/port/graphics/interpolation.c). */
 void SdlSetFrameInterpolation(int enabled);
 void SdlResetFrameInterpolation(void);
 void SdlCaptureFlightPoses(void);
@@ -256,7 +256,7 @@ void SdlSetPreferredJoystick(SDL_JoystickID instanceId,
                                  const char *guid, const char *path,
                                  int guidUnique);
 int SdlHasPreferredJoystick(void);
-/* The joystick dead zone, a percentage of travel (src/sdl/joystick_calibration.h). */
+/* The joystick dead zone, a percentage of travel (src/port/input/joystick_calibration.h). */
 int SdlSetJoystickDeadZone(int percent);
 short SdlGetJoystickDeadZoneSteps(void);
 int SdlAcceptJoystickCalibration(short device,
@@ -324,17 +324,17 @@ extern int g_nSdlCampaign;
 extern short g_bSdlScriptedDeath;
 int SdlIsDepartingCommContact(short ship);
 /* Fixes of the original's own bugs, shared by WC2 and both expansions in
- * their DOS and Kilrathi Saga releases (src/sdl/campaign.c, issue #9). */
+ * their DOS and Kilrathi Saga releases (src/port/game/campaign.c, issue #9). */
 void SdlLimitShipCloak(short ship);
 int SdlShipCloakRecharged(short ship);
 void SdlResetShipCloakRecharge(short ship);
 int SdlObjectiveIsPendingReturn(short objective);
 void SdlNoteQueuedSceneNavPoint(int mode);
 int SdlQueuedSceneIsHere(void);
-/* Ships sent home (src/sdl/campaign.c). */
+/* Ships sent home (src/port/game/campaign.c). */
 void SdlLandShipAtHome(short obj);
 void SdlReachAbsentHome(short obj);
-/* Fixes of the star-system jumps (src/sdl/campaign.c). */
+/* Fixes of the star-system jumps (src/port/game/campaign.c). */
 int SdlStarSystemJumpHasDestination(void);
 int SdlShipAvoidsCollisions(short obj);
 void SdlFreeObjectForJumpFlash(short ship);
@@ -410,7 +410,7 @@ void SdlMixOriginFxPlayer(SdlOriginFxPlayer *player,
                              short *samples,
                              unsigned int frameCount,
                              unsigned int gain);
-/* Roland MT-32 output through Munt's libmt32emu (src/sdl/mt32.c). */
+/* Roland MT-32 output through Munt's libmt32emu (src/port/audio/mt32.c). */
 typedef struct SdlMt32Synth SdlMt32Synth;
 /* The folder holding the player's ROMs and, optionally, a libmt32emu
  * machine id such as "mt32_1_07" (empty: the best the folder has). */

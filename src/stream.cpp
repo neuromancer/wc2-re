@@ -221,7 +221,7 @@ const char g_szCheaterValueName[] = "Cheater"; /* 0x0048e0c8 */
 char *GetLegacyGameDataPath(void)
 {
 #ifdef SDL_PORT
-    /* No registry places WC1: look for it (src/sdl/campaign.c). */
+    /* No registry places WC1: look for it (src/port/game/campaign.c). */
     return SdlLegacyGameDataPath(0);
 #else
     HKEY hKey;

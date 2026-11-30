@@ -389,7 +389,7 @@ def render(generator: Generator) -> str:
         '; encodings and it keeps tables in its code segment. It is linked',
         '; between taperec.obj and intro.obj: code 40243c-407e31, data',
         '; 490278-491c67. The SDL build uses the C counterparts in',
-        '; src/sdl/raster.c.',
+        '; src/port/graphics/raster.c.',
         ';',
         '; Extracted from the retail executable by bin/extractRasterLibrary.py,',
         '; which also checks that UASM reproduces its bytes and relocations.',

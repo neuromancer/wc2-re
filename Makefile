@@ -194,7 +194,7 @@ MODERN_LZO_LIBS = $(shell pkg-config --libs lzo2 2>/dev/null)
 # Windows, which needs SDL2main.a to supply a WinMain wrapper.  The port has
 # its own main and calls SDL_SetMainReady() itself, so the rename is only a
 # way to fail the link.
-MODERN_CPPFLAGS = -DSDL_PORT=1 -DSDL_MAIN_HANDLED -Iinclude \
+MODERN_CPPFLAGS = -DSDL_PORT=1 -DSDL_MAIN_HANDLED -Iinclude -Isrc/port \
 	$(MODERN_SDL_CFLAGS) \
 	$(MODERN_LZO_CFLAGS) $(addprefix -I,$(MODERN_LZO_INCLUDEDIR))
 # The reconstruction reproduces MSVC 4.1's tolerance for mismatched pointer
@@ -488,7 +488,7 @@ IX_LIBS = $(IX_LIBS_BEFORE_CRT) $(IX_LIBS_AFTER_CRT)
 
 # Platform-neutral recovered units: every core C and C++ unit.  sound.c keeps
 # its C file name but is compiled as C++ (see its Win32 rule).  The assembled
-# raster library has portable counterparts in src/sdl/raster.c.
+# raster library has portable counterparts in src/port/graphics/raster.c.
 MODERN_GAMEPLAY_SRCS = \
 	$(filter-out src/sound.c,$(filter %.c,$(SRCS_ORDERED_CORE)))
 
@@ -513,32 +513,32 @@ MODERN_IX_SRCS = \
 	src/ix/ixfile.cpp
 
 MODERN_BASE_HOST_SRCS = \
-	src/sdl/compat.c \
-	src/sdl/input.c \
-	src/sdl/resources.c \
-	src/sdl/data_patches.c \
-	src/sdl/translation.c \
-	src/sdl/registry.c \
-	src/sdl/thread.c \
-	src/sdl/timer.c \
-	src/sdl/video_state.c
+	src/port/platform/compat.c \
+	src/port/input/input.c \
+	src/port/game/resources.c \
+	src/port/game/data_patches.c \
+	src/port/game/translation.c \
+	src/port/platform/registry.c \
+	src/port/platform/thread.c \
+	src/port/platform/timer.c \
+	src/port/graphics/video_state.c
 MODERN_GAME_HOST_SRCS = \
-	src/sdl/audio.c \
-	src/sdl/campaign.c \
-	src/sdl/cutscene.c \
-	src/sdl/difficulty.c \
-	src/sdl/events.c \
-	src/sdl/gl_renderer.c \
-	src/sdl/interpolation.c \
-	src/sdl/joystick.c \
-	src/sdl/keymap.c \
-	src/sdl/mt32.c \
-	src/sdl/music.c \
-	src/sdl/raster.c \
-	src/sdl/video.c
+	src/port/audio/audio.c \
+	src/port/game/campaign.c \
+	src/port/game/cutscene.c \
+	src/port/game/difficulty.c \
+	src/port/input/events.c \
+	src/port/graphics/gl_renderer.c \
+	src/port/graphics/interpolation.c \
+	src/port/input/joystick.c \
+	src/port/input/keymap.c \
+	src/port/audio/mt32.c \
+	src/port/audio/music.c \
+	src/port/graphics/raster.c \
+	src/port/graphics/video.c
 MODERN_GAME_HOST_CXX_SRCS = \
-	src/sdl/originfx.cpp \
-	src/sdl/wave.cpp
+	src/port/audio/originfx.cpp \
+	src/port/audio/wave.cpp
 MODERN_YMFM_SRCS = \
 	third_party/ymfm/ymfm_adpcm.cpp \
 	third_party/ymfm/ymfm_opl.cpp \
@@ -573,16 +573,16 @@ MODERN_MUNT_SRCS = \
 	third_party/munt/mt32emu/srchelper/srctools/src/LinearResampler.cpp \
 	third_party/munt/mt32emu/srchelper/srctools/src/ResamplerModel.cpp \
 	third_party/munt/mt32emu/srchelper/srctools/src/SincResampler.cpp
-MODERN_LAUNCHER_SRC = src/sdl/launcher.c
-MODERN_GUI_SOURCE_DIR = src/sdl/slint
+MODERN_LAUNCHER_SRC = src/port/platform/launcher.c
+MODERN_GUI_SOURCE_DIR = src/port/launcher
 MODERN_GUI_BUILD_DIR = $(MODERN_OUT_DIR)/slint-gui
 MODERN_GUI_BUILD_TYPE ?= Release
 MODERN_TRANSLATION_LANGUAGES = es pl
 MODERN_TRANSLATIONS = \
 	$(MODERN_TRANSLATION_LANGUAGES:%=$(MODERN_OUT_DIR)/translations/%.dat)
 MODERN_GUI_SRCS = \
-	src/sdl/pad_bindings.h \
-	src/sdl/joystick_calibration.h \
+	src/port/input/pad_bindings.h \
+	src/port/input/joystick_calibration.h \
 	$(MODERN_GUI_SOURCE_DIR)/launcher_axes.cpp \
 	$(MODERN_GUI_SOURCE_DIR)/launcher_axes.h \
 	$(wildcard $(MODERN_GUI_SOURCE_DIR)/generic-*.svg) \
@@ -621,7 +621,7 @@ MODERN_GAME_HOST_OBJS = \
 	$(patsubst src/%.cpp,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_GAME_HOST_CXX_SRCS)) \
 	$(MODERN_YMFM_OBJS) $(MODERN_MUNT_OBJS)
 MODERN_STATIC_GUI_LAUNCHER_OBJ = \
-	$(MODERN_OUT_DIR)/obj/sdl/launcher_gui.o
+	$(MODERN_OUT_DIR)/obj/port/platform/launcher_gui.o
 MODERN_GUI_GAME_OBJS = \
 	$(MODERN_STATIC_GUI_LAUNCHER_OBJ) \
 	$(MODERN_BASE_HOST_OBJS) \
@@ -701,13 +701,24 @@ $(MODERN_GUI_TARGET): $(MODERN_GUI_GAME_OBJS) $(MODERN_GUI_SRCS) $(MODERN_TRANSL
 		echo "Rust 1.92 or newer is required to build Slint." >&2; \
 		exit 1; \
 	}
+	@if test -f $(MODERN_GUI_BUILD_DIR)/CMakeCache.txt && \
+	   ! grep -qx 'CMAKE_HOME_DIRECTORY:INTERNAL=$(abspath $(MODERN_GUI_SOURCE_DIR))' \
+		$(MODERN_GUI_BUILD_DIR)/CMakeCache.txt; then \
+		echo "The launcher's sources moved; configuring its build again."; \
+		sed -n 's/^Rust_TOOLCHAIN:STRING=\(..*\)$$/-DRust_TOOLCHAIN=\1/p' \
+			$(MODERN_GUI_BUILD_DIR)/CMakeCache.txt \
+			> $(MODERN_GUI_BUILD_DIR)/moved-cmake-args; \
+		rm -f $(MODERN_GUI_BUILD_DIR)/CMakeCache.txt; \
+	fi
 	$(MODERN_CMAKE) -S $(MODERN_GUI_SOURCE_DIR) \
 		-B $(MODERN_GUI_BUILD_DIR) \
 		-DCMAKE_CXX_COMPILER="$(MODERN_CXX)" \
 		-DCMAKE_BUILD_TYPE=$(MODERN_GUI_BUILD_TYPE) \
 		-DWC2_GAME_OBJECTS="$(subst $(MODERN_SPACE),;,$(MODERN_GUI_CMAKE_OBJECTS))" \
 		-DWC2_GAME_SANITIZERS=$(if $(MODERN_SANITIZER_FLAGS),ON,OFF) \
-		-DWC2_GUI_OUTPUT_DIRECTORY=$(abspath $(MODERN_OUT_DIR))
+		-DWC2_GUI_OUTPUT_DIRECTORY=$(abspath $(MODERN_OUT_DIR)) \
+		$$(cat $(MODERN_GUI_BUILD_DIR)/moved-cmake-args 2>/dev/null)
+	@rm -f $(MODERN_GUI_BUILD_DIR)/moved-cmake-args
 	CARGO_PROFILE_RELEASE_LTO=false \
 		$(MODERN_CMAKE) --build $(MODERN_GUI_BUILD_DIR) \
 		--config $(MODERN_GUI_BUILD_TYPE) --target wc2-modern-gui
@@ -742,7 +753,7 @@ $(MODERN_OUT_DIR)/obj/%.o: src/%.cpp | modern-check-deps
 		$(MODERN_SECTION_FLAGS) $(MODERN_SANITIZER_FLAGS) \
 		$(MODERN_DEPFLAGS) -c $< -o $@
 
-$(MODERN_OUT_DIR)/obj/sdl/originfx.o: src/sdl/originfx.cpp | modern-check-deps
+$(MODERN_OUT_DIR)/obj/port/audio/originfx.o: src/port/audio/originfx.cpp | modern-check-deps
 	@mkdir -p $(dir $@)
 	$(MODERN_CXX) $(MODERN_CPPFLAGS) -Ithird_party/ymfm \
 		$(MODERN_CXXFLAGS) -std=c++14 \
@@ -758,7 +769,7 @@ $(MODERN_MUNT_OBJS): $(MODERN_OUT_DIR)/obj/third_party/munt/%.o: third_party/mun
 		$(MODERN_SECTION_FLAGS) $(MODERN_SANITIZER_FLAGS) -fno-sanitize=shift-base \
 		$(MODERN_DEPFLAGS) -c $< -o $@
 
-$(MODERN_OUT_DIR)/obj/sdl/mt32.o: MODERN_CPPFLAGS += -Ithird_party/munt
+$(MODERN_OUT_DIR)/obj/port/audio/mt32.o: MODERN_CPPFLAGS += -Ithird_party/munt
 
 $(MODERN_OUT_DIR)/obj/third_party/ymfm/%.o: third_party/ymfm/%.cpp | modern-check-deps
 	@mkdir -p $(dir $@)
@@ -926,12 +937,12 @@ $(MODERN_OUT_DIR)/obj/fuzz/flight.o: fuzz/flight.c | modern-check-deps
 # The fuzzer runs the game on a simulated clock: its copy of input.c reads the
 # fuzzer's ticks and sleeps, and its copy of events.c leaves SdlPumpEvents to
 # the fuzzer, which advances that clock and the text of mid-flight scenes.
-$(MODERN_OUT_DIR)/obj/flight_events.o: src/sdl/events.c | modern-check-deps
+$(MODERN_OUT_DIR)/obj/fuzz/port/input/events.o: src/port/input/events.c | modern-check-deps
 	@mkdir -p $(dir $@)
 	$(MODERN_CC) $(MODERN_CPPFLAGS) $(MODERN_CFLAGS) $(MODERN_SANITIZER_FLAGS) \
 		-DSdlPumpEvents=SdlPumpFlightProbeHostEvents $(MODERN_DEPFLAGS) -c $< -o $@
 
-$(MODERN_OUT_DIR)/obj/flight_input.o: src/sdl/input.c | modern-check-deps
+$(MODERN_OUT_DIR)/obj/fuzz/port/input/input.o: src/port/input/input.c | modern-check-deps
 	@mkdir -p $(dir $@)
 	$(MODERN_CC) $(MODERN_CPPFLAGS) $(MODERN_CFLAGS) $(MODERN_SANITIZER_FLAGS) \
 		-DSDL_ShowSimpleMessageBox=SdlFlightProbeMessageBox \
@@ -939,22 +950,22 @@ $(MODERN_OUT_DIR)/obj/flight_input.o: src/sdl/input.c | modern-check-deps
 		$(MODERN_DEPFLAGS) -c $< -o $@
 
 $(MODERN_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX): $(MODERN_OUT_DIR)/obj/fuzz/flight.o \
-		$(MODERN_OUT_DIR)/obj/flight_events.o $(MODERN_OUT_DIR)/obj/flight_input.o \
-		$(filter-out $(MODERN_OUT_DIR)/obj/sdl/input.o,$(MODERN_BASE_HOST_OBJS)) \
-		$(filter-out $(MODERN_OUT_DIR)/obj/sdl/events.o,$(MODERN_GAME_HOST_OBJS)) \
+		$(MODERN_OUT_DIR)/obj/fuzz/port/input/events.o $(MODERN_OUT_DIR)/obj/fuzz/port/input/input.o \
+		$(filter-out $(MODERN_OUT_DIR)/obj/port/input/input.o,$(MODERN_BASE_HOST_OBJS)) \
+		$(filter-out $(MODERN_OUT_DIR)/obj/port/input/events.o,$(MODERN_GAME_HOST_OBJS)) \
 		$(MODERN_GAMEPLAY_OBJS) $(MODERN_IX_OBJS)
 	$(MODERN_CXX) $(MODERN_CXXFLAGS) $(MODERN_SANITIZER_FLAGS) $^ \
 		$(MODERN_SDL_LIBS) $(MODERN_LZO_LIBS) $(MODERN_PLATFORM_LIBS) \
 		$(MODERN_DEAD_STRIP_FLAGS) -fsanitize=fuzzer -o $@
 
 # Sanitizer flag changes must not leave stale objects in the fuzz tree.
-$(MODERN_OUT_DIR)/obj/fuzz/flight.o $(MODERN_OUT_DIR)/obj/flight_events.o \
-		$(MODERN_OUT_DIR)/obj/flight_input.o $(MODERN_BASE_HOST_OBJS) \
+$(MODERN_OUT_DIR)/obj/fuzz/flight.o $(MODERN_OUT_DIR)/obj/fuzz/port/input/events.o \
+		$(MODERN_OUT_DIR)/obj/fuzz/port/input/input.o $(MODERN_BASE_HOST_OBJS) \
 		$(MODERN_GAME_HOST_OBJS) $(MODERN_GAMEPLAY_OBJS) $(MODERN_IX_OBJS): Makefile
 endif
 
 -include $(MODERN_DEPFILES) $(MODERN_OUT_DIR)/obj/fuzz/flight.d \
-	$(MODERN_OUT_DIR)/obj/flight_events.d $(MODERN_OUT_DIR)/obj/flight_input.d
+	$(MODERN_OUT_DIR)/obj/fuzz/port/input/events.d $(MODERN_OUT_DIR)/obj/fuzz/port/input/input.d
 
 ifeq ($(UNAME_S),Linux)
 WIBO_PRESET = release64-clang

@@ -1,8 +1,8 @@
 #ifndef WC2_SDL_SLINT_LAUNCHER_API_H
 #define WC2_SDL_SLINT_LAUNCHER_API_H
 
-#include "../joystick_calibration.h"
-#include "../pad_bindings.h"
+#include "../input/joystick_calibration.h"
+#include "../input/pad_bindings.h"
 
 #include <stddef.h>
 
@@ -103,7 +103,7 @@ typedef struct SdlLauncherOptions {
     /* Cockpit text in a finer game font, with the enhanced renderer. */
     int hiResHudFonts;
     /* Spaceflight drawn at the display's refresh rate between the game's
-     * steps (src/sdl/interpolation.c). */
+     * steps (src/port/graphics/interpolation.c). */
     int frameInterpolation;
     int balancedDifficulty;
     int cheatMode;
@@ -128,10 +128,10 @@ typedef struct SdlLauncherOptions {
     char joystickGuid[33];
     char joystickPath[SDL_LAUNCHER_DIRECTORY_CAPACITY];
     /* Flight keys and mouse buttons changed in the controls window, one
-     * "action=bindings" line each (see src/sdl/keymap.c). */
+     * "action=bindings" line each (see src/port/input/keymap.c). */
     char keyBindings[SDL_LAUNCHER_KEY_BINDINGS_CAPACITY];
     /* The Custom joystick mode's bindings, one "control=function" line each
-     * (see src/sdl/pad_bindings.h); empty for the defaults. */
+     * (see src/port/input/pad_bindings.h); empty for the defaults. */
     char padBindings[SDL_LAUNCHER_PAD_BINDINGS_CAPACITY];
     /* Command-line values take precedence over saved GUI settings. */
     unsigned int explicitOptions;
@@ -187,7 +187,7 @@ void SdlSaveLauncherFlightFps(int halves);
 /* German UI strings in a player's German DOS WC2.EXE (0 for any other). */
 int SdlCountGermanText(const char *path);
 /* 1 when the folder has a playable MT-32 or CM-32L ROM pair, describing it;
- * otherwise 0 and the reason (src/sdl/mt32.c). */
+ * otherwise 0 and the reason (src/port/audio/mt32.c). */
 int SdlDescribeMt32Roms(const char *directory, const char *machine,
                         char *text, size_t textSize);
 
