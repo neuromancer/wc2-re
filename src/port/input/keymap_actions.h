@@ -8,8 +8,8 @@
  * a port shortcut, and the mouse buttons that fire the guns and light the
  * afterburner are handled separately. The keypad's +, - and * always work,
  * as do Escape and the 1-9 message keys. */
-#ifndef WC2_SDL_KEYMAP_ACTIONS_H
-#define WC2_SDL_KEYMAP_ACTIONS_H
+#ifndef SDL_PORT_KEYMAP_ACTIONS_H
+#define SDL_PORT_KEYMAP_ACTIONS_H
 
 #define SDL_KEYMAP_ACTION_LIST(ACTION) \
     ACTION("pitch-down", SDL_SCANCODE_UP, 0, {SDL_SCANCODE_UP}) \

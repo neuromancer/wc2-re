@@ -1,5 +1,5 @@
-#ifndef SDL_VIDEO_INTERNAL_H
-#define SDL_VIDEO_INTERNAL_H
+#ifndef SDL_PORT_VIDEO_INTERNAL_H
+#define SDL_PORT_VIDEO_INTERNAL_H
 
 #include "sdl_port.h"
 

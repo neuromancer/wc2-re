@@ -1,0 +1,54 @@
+/* Music and sound effects: the device choice and the DOS scores' playback
+ * (music.c). */
+#ifndef SDL_PORT_MUSIC_H
+#define SDL_PORT_MUSIC_H
+
+struct FixedVector;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* The music the player chose: the installation's own (Kilrathi Saga
+ * streams, or DOS AdLib), or the DOS scores on an AdLib or an MT-32. */
+enum {
+    SDL_PORT_MUSIC_INSTALLED = 0,
+    SDL_PORT_MUSIC_ADLIB = 1,
+    SDL_PORT_MUSIC_MT32 = 2
+};
+void SdlSetMusicDevice(int device);
+int SdlGetMusicDevice(void);
+/* The sound effects the player chose, apart from the music: the
+ * installation's own (Kilrathi Saga's digital effects, or DOS AdLib), or
+ * the DOS effects on an AdLib or an MT-32. */
+enum {
+    SDL_PORT_SOUND_INSTALLED = 0,
+    SDL_PORT_SOUND_ADLIB = 1,
+    SDL_PORT_SOUND_MT32 = 2
+};
+void SdlSetSoundDevice(int device);
+int SdlInitializeOriginFxAudio(int usingDosData);
+int SdlUsingOriginFxMusic(void);
+int SdlUsingOriginFxSoundEffects(void);
+int SdlHandlesGameSoundEffects(void);
+/* WC2's DOS music commands (module 003 MusicCommand, 062 PlaySongNow and
+ * QueueNextSong) for MUSIC.A00 tracks. */
+int SdlOriginFxMusicCommand(int track, int command);
+void SdlPlayOriginFxMusicNow(int track);
+void SdlLeaveOriginFxMusicAtLoop(void);
+void SdlStopOriginFxMusic(void);
+void SdlMixOriginFxAudio(short *samples, unsigned int frameCount);
+int SdlOriginalTitleMusicReady(void);
+int SdlStartOriginalTitleMusic(void);
+int SdlSoundEffectPan(const struct FixedVector *direction);
+int SdlPlayGameSoundEffect(int soundNumber, int sourceObject,
+                           int looping);
+void SdlServiceOriginFxMusic(void);
+void SdlStopDosSoundEffects(void);
+void SdlShutdownOriginFxAudio(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* SDL_PORT_MUSIC_H */

@@ -19,8 +19,8 @@
  * a stick's: the first of each pair grows to the right, as SDL reports it, and
  * the second upwards, toward SDL's negative end, which is also forward on a
  * throttle lever. */
-#ifndef WC2_SDL_PAD_BINDINGS_H
-#define WC2_SDL_PAD_BINDINGS_H
+#ifndef SDL_PORT_PAD_BINDINGS_H
+#define SDL_PORT_PAD_BINDINGS_H
 
 /* Custom's input source; Automatic keeps SDL's mapped/raw device choice. */
 enum SdlPadSource {

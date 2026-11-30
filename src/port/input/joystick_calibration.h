@@ -15,8 +15,8 @@
  * then jumps to step two. The port's setting is a percentage of travel: 11,
  * 22 and 33 are the original's whole steps; any other value gives the
  * original its whole steps and moves the edge to that percentage. */
-#ifndef WC2_SDL_JOYSTICK_CALIBRATION_H
-#define WC2_SDL_JOYSTICK_CALIBRATION_H
+#ifndef SDL_PORT_JOYSTICK_CALIBRATION_H
+#define SDL_PORT_JOYSTICK_CALIBRATION_H
 
 #include <SDL.h>
 

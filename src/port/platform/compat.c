@@ -550,7 +550,7 @@ int SdlResolvePath(const char *path, char *resolved,
 
 /*
  *  Shared by every host.  Rewriting the formats and gating the trace are not
- *  POSIX-specific concerns -- see the note in sdl_port.h.
+ *  POSIX-specific concerns.
  */
 /*
  *  Rewrite a printf format the way MSVC would have read it: drop the far/near

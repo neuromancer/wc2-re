@@ -99,9 +99,14 @@ of ScummVM's structure. Port files may be split, merged and moved freely.
 - An `SDL_PORT` block in an original file is a call into the port, or a short
   behaviour fix that names its reason: an issue number, or the expansion
   executable's address it follows. Longer logic belongs in `src/port/`.
-- A port file keeps its state `static` and does not reach into another file's
-  state. `include/sdl_port.h` declares what the port offers; `include/game.h`
-  includes it for the port only, and it stops with `#error` elsewhere.
+- A port file keeps its state `static` and declares what it offers in a header
+  beside it (`joystick.c`, `joystick.h`). It does not reach into another file's
+  state. `include/sdl_port.h` includes these headers for the original files;
+  `include/game.h` includes it for the port only, and it stops with `#error`
+  elsewhere. `platform/win32.h` holds the Win32 types and functions the game
+  uses, and `platform/compat.h` the C runtime's.
+- A header compiles on its own: it includes what it uses and forward-declares
+  the game's structs. Its guard is `SDL_PORT_<NAME>_H`.
 - Names: keep existing names. New port functions take the `Sdl` prefix and
   PascalCase, like the names around them.
 - Format: as the original files.

@@ -74,14 +74,14 @@ enum SdlLauncherFlightFps {
     SDL_LAUNCHER_FLIGHT_FPS_MAXIMUM = 64
 };
 
-/* The music the game plays (SDL_PORT_MUSIC_* in include/sdl_port.h). */
+/* The music the game plays (SDL_PORT_MUSIC_* in audio/music.h). */
 enum SdlLauncherMusic {
     SDL_LAUNCHER_MUSIC_DEFAULT = 0, /* Kilrathi Saga streams, DOS AdLib */
     SDL_LAUNCHER_MUSIC_ADLIB = 1,
     SDL_LAUNCHER_MUSIC_MT32 = 2
 };
 
-/* The sound effects the game plays (SDL_PORT_SOUND_* in include/sdl_port.h).
+/* The sound effects the game plays (SDL_PORT_SOUND_* in audio/music.h).
  * Unset, as in settings saved before the choice existed, they follow MT-32
  * music onto the MT-32 and otherwise are the installation's own. */
 enum SdlLauncherSound {
