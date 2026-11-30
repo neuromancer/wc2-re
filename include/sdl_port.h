@@ -331,6 +331,9 @@ void SdlResetShipCloakRecharge(short ship);
 int SdlObjectiveIsPendingReturn(short objective);
 void SdlNoteQueuedSceneNavPoint(int mode);
 int SdlQueuedSceneIsHere(void);
+/* Ships sent home (src/sdl/campaign.c). */
+void SdlLandShipAtHome(short obj);
+void SdlReachAbsentHome(short obj);
 /* Fixes of the star-system jumps (src/sdl/campaign.c). */
 int SdlStarSystemJumpHasDestination(void);
 void SdlFreeObjectForJumpFlash(short ship);

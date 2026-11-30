@@ -128,6 +128,29 @@ int SdlQueuedSceneIsHere(void)
            g_nSdlQueuedSceneNavPoint == g_nCurrentNavPoint;
 }
 
+/* coming_home, for a fighter at home. Landing at home ends a routed ship too;
+ * see cruise_home. */
+void SdlLandShipAtHome(short obj)
+{
+    if (g_asShipMissionType[obj] == MISSION_TYPE_ROUT &&
+        g_asShipMissionIndex[obj] >= 0 &&
+        g_asShipMissionIndex[obj] < MISSION_SHIP_COUNT)
+        g_aMissionShips[g_asShipMissionIndex[obj]].state = 3;
+    remove_object(obj);
+}
+
+/* coming_home, when home is not in this nav sphere, as for a Confed ship
+ * that arrives at the return jump point of WC2's series 4 mission 3: the ship
+ * has reached the spot where home would be. A fighter lands there; a capital
+ * ship stops. */
+void SdlReachAbsentHome(short obj)
+{
+    if (g_aeObjectClass[obj] == OBJECT_CLASS_SHIP)
+        SdlLandShipAtHome(obj);
+    else
+        approach_zero_speed(obj);
+}
+
 /* TryBeginStarSystemJump. A jump's arrival point is a jump point too, and the
  * new system's jump drive is unused, so a second jump started there; with no
  * active nav point left in another system, CompleteStarSystemJump read past

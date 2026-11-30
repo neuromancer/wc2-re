@@ -178,7 +178,9 @@ the ship itself: the player's jump never ended, and a wingman jumping along
 was lost. Where a jump arrives, `J` worked again even with no nav point left
 to jump to, as at Nav3 of Wing Commander II's series 7 mission 1, and the
 jump went to a nav point read from past the mission's list; it now reports
-"No jump point".
+"No jump point". A Confed ship sent home where its carrier is not, as at the
+return jump point of series 4 mission 3, no longer steers by an object that
+does not exist: a fighter lands and a capital ship stops.
 
 **Wing Commander I pilots:** as in the original, a new game's personnel
 database can transfer a WC1 pilot (**[T]ransfer an existing personnel

@@ -83,6 +83,13 @@ void coming_home(short obj)
         break;
     case TACTIC_HEAD_HOME:
         home = find_ship_index(g_13_stMissionHeaderBlock.homeMissionShip);
+#ifdef SDL_PORT
+        /* Home can be outside this nav sphere, and object -1 was read. */
+        if (home == -1) {
+            SdlReachAbsentHome(obj);
+            break;
+        }
+#endif
         range = distance_from_object(obj, home);
         if (g_asObjectCollisionRadius[obj] + 800 < range)
             approach_cruise_speed(obj);
@@ -92,14 +99,7 @@ void coming_home(short obj)
         if (g_aeObjectClass[obj] == OBJECT_CLASS_SHIP &&
             g_asObjectCollisionRadius[obj] + 800 > range)
 #ifdef SDL_PORT
-        {
-            /* Landing at home ends a routed ship too; see cruise_home. */
-            if (g_asShipMissionType[obj] == MISSION_TYPE_ROUT &&
-                g_asShipMissionIndex[obj] >= 0 &&
-                g_asShipMissionIndex[obj] < MISSION_SHIP_COUNT)
-                g_aMissionShips[g_asShipMissionIndex[obj]].state = 3;
-            remove_object(obj);
-        }
+            SdlLandShipAtHome(obj);
 #else
             remove_object(obj);
 #endif
