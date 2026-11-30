@@ -194,7 +194,11 @@ void TryBeginStarSystemJump(void)
         }
     }
     if (g_aMissionNavPoints[
-            g_nCurrentNavPoint].field_2e == 0) {
+            g_nCurrentNavPoint].field_2e == 0
+#ifdef SDL_PORT
+        || SdlStarSystemJumpHasDestination() == 0
+#endif
+        ) {
         set_global_message(
             _("No jump point"),
             g_cYellowColour, 3);

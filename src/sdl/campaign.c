@@ -128,6 +128,23 @@ int SdlQueuedSceneIsHere(void)
            g_nSdlQueuedSceneNavPoint == g_nCurrentNavPoint;
 }
 
+/* TryBeginStarSystemJump. A jump's arrival point is a jump point too, and the
+ * new system's jump drive is unused, so a second jump started there; with no
+ * active nav point left in another system, CompleteStarSystemJump read past
+ * the nav points. */
+int SdlStarSystemJumpHasDestination(void)
+{
+    short nav;
+
+    for (nav = 0; nav < MISSION_NAV_POINT_COUNT; nav++) {
+        if (g_aMissionNavPoints[nav].type != 0 &&
+            g_aMissionNavPoints[nav].systemIndex != g_nCurStellarSystem &&
+            g_aMissionNavPoints[nav].field_2e != 0)
+            return 1;
+    }
+    return 0;
+}
+
 /* warp, before it takes an object for the jump's flash. With none free, the
  * ship itself became the flash: the player's jump never ended, and a wingman
  * jumping along was lost. Make room by removing dust, debris, a shot or an

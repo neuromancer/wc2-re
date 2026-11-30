@@ -175,7 +175,10 @@ had bugs that the DOS and *Kilrathi Saga* releases share. A player killed
 during a jump no longer finds the controls dead in every later flight until
 the game is restarted. When every object was in use, the jump's flash took
 the ship itself: the player's jump never ended, and a wingman jumping along
-was lost.
+was lost. Where a jump arrives, `J` worked again even with no nav point left
+to jump to, as at Nav3 of Wing Commander II's series 7 mission 1, and the
+jump went to a nav point read from past the mission's list; it now reports
+"No jump point".
 
 **Wing Commander I pilots:** as in the original, a new game's personnel
 database can transfer a WC1 pilot (**[T]ransfer an existing personnel
