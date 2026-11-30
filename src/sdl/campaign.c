@@ -128,6 +128,36 @@ int SdlQueuedSceneIsHere(void)
            g_nSdlQueuedSceneNavPoint == g_nCurrentNavPoint;
 }
 
+/* warp, before it takes an object for the jump's flash. With none free, the
+ * ship itself became the flash: the player's jump never ended, and a wingman
+ * jumping along was lost. Make room by removing dust, debris, a shot or an
+ * explosion. */
+void SdlFreeObjectForJumpFlash(short ship)
+{
+    static const short expendable[] = {
+        OBJECT_CLASS_DUST, OBJECT_CLASS_DEBRIS, OBJECT_CLASS_PROJECTILE,
+        OBJECT_CLASS_EXPLOSION
+    };
+    size_t kind;
+    short obj;
+
+    if (ship != 0 && (g_bJumpSequenceActive == 0 || ship != g_nYourWingman))
+        return;
+    for (obj = 10; obj <= SPACE_LAST_MOVING_OBJECT; obj++) {
+        if (g_aeObjectClass[obj] == OBJECT_CLASS_NULL)
+            return;
+    }
+    for (kind = 0; kind < SDL_arraysize(expendable); kind++) {
+        for (obj = 10; obj <= SPACE_LAST_MOVING_OBJECT; obj++) {
+            if (g_aeObjectClass[obj] == expendable[kind]) {
+                remove_object(obj);
+                RecordCannedSceneObjectEvent(obj, 1);
+                return;
+            }
+        }
+    }
+}
+
 /* new_sphere_shapes frees the resource slots of types the next nav point or
  * wave does not preload, while a ship can still be in the sphere on one: a
  * ship travelling with the player, such as WC2's Kamekh, a survivor of the

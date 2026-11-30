@@ -173,7 +173,9 @@ elsewhere.
 **Jump fixes:** the star-system jumps of the Broadsword and the Morningstar
 had bugs that the DOS and *Kilrathi Saga* releases share. A player killed
 during a jump no longer finds the controls dead in every later flight until
-the game is restarted.
+the game is restarted. When every object was in use, the jump's flash took
+the ship itself: the player's jump never ended, and a wingman jumping along
+was lost.
 
 **Wing Commander I pilots:** as in the original, a new game's personnel
 database can transfer a WC1 pilot (**[T]ransfer an existing personnel

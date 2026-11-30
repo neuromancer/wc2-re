@@ -331,6 +331,8 @@ void SdlResetShipCloakRecharge(short ship);
 int SdlObjectiveIsPendingReturn(short objective);
 void SdlNoteQueuedSceneNavPoint(int mode);
 int SdlQueuedSceneIsHere(void);
+/* Fixes of the star-system jumps (src/sdl/campaign.c). */
+void SdlFreeObjectForJumpFlash(short ship);
 int SdlShipViewCount(short resourceType);
 short SdlUnclaimedShapeSlot(short slot);
 const char *SdlCampaignPath(const char *path);

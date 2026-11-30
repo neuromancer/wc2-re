@@ -93,6 +93,10 @@ void warp(short obj)
                   g_bPrimaryViewBufferColour);
     g_bViewportDirty = 1;
     PlaySfxWaveFileByNumber(0x34, obj, 0);
+#ifdef SDL_PORT
+    /* Never turn the jumping player or wingman into the flash. */
+    SdlFreeObjectForJumpFlash(obj);
+#endif
     effect = find_vacant_3d_object();
     if (effect != -1) {
         set_objects_data(effect, OBJECT_TYPE_HYPERSPACE_JUMP_FLASH,
