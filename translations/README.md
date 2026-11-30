@@ -96,6 +96,6 @@ and the intro title cards are local additions, marked as such.
 The editable catalogs contain the imported text and artwork changes; builds
 need neither the upstream archives nor an import tool. The imports exclude
 executables, voices, gameplay changes and the Polish voice-subtitle file.
-One Python script, `bin/compileTranslations.py`, compiles game catalogs and
+One Python script, `translations/bin/compileTranslations.py`, compiles game catalogs and
 refreshes marked UI strings. Release archives and both installers include
 the compiled catalogs and the upstream notices.

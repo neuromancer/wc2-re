@@ -1,7 +1,7 @@
 # Flight fuzzing
 
-`bin/checkFlight.c` is a libFuzzer harness for WC2, SO1 and SO2 spaceflight,
-adapted from the flight fuzzer in `../wc1-re`, and `bin/runGameTests.py` runs
+`fuzz/flight.c` is a libFuzzer harness for WC2, SO1 and SO2 spaceflight,
+adapted from the flight fuzzer in `../wc1-re`, and `fuzz/runFuzzer.py` runs
 it in a disposable installation. It uses the real SDL event handling, flight
 controls, combat simulation, cockpit and original renderer. Player damage,
 collisions, enemy AI, weapons and audio remain enabled.
@@ -83,14 +83,14 @@ reports still appear.
 
 ```sh
 # One mission, by its zero-based mission number.
-python3 bin/runGameTests.py out-modern/fuzz/flight-fuzzer /path/to/WC2 --case so2:3:1
+python3 fuzz/runFuzzer.py out-modern/fuzz/flight-fuzzer /path/to/WC2 --case so2:3:1
 
 # Keep fuzzing after crashes, timeouts and out-of-memory reports.
 make check-fuzz GAME_DATA=/path/to/WC2 \
     FUZZ_ARGS='-- -fork=1 -ignore_crashes=1 -ignore_timeouts=1 -ignore_ooms=1 -max_total_time=3600'
 
 # Replay a saved input; WC2_FLIGHT_TRACE=1 prints the travel and the end state.
-WC2_FLIGHT_TRACE=1 python3 bin/runGameTests.py out-modern/fuzz/flight-fuzzer /path/to/WC2 \
+WC2_FLIGHT_TRACE=1 python3 fuzz/runFuzzer.py out-modern/fuzz/flight-fuzzer /path/to/WC2 \
     --campaign so1 --replay out-modern/fuzz/flight-artifacts-so1/crash-<hash>
 ```
 

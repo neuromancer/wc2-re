@@ -1,6 +1,7 @@
 /* SDL-only localization. Editable UTF-8 PO files are compiled to WC2 bytes by
- * bin/compileTranslations.py. Resources are translated in memory: original
- * scene commands, conditions, timing and animation remain byte-for-byte intact. */
+ * translations/bin/compileTranslations.py. Resources are translated in memory:
+ * original scene commands, conditions, timing and animation remain
+ * byte-for-byte intact. */
 #include "game.h"
 #include "slint/launcher_api.h"
 
@@ -446,9 +447,9 @@ void SdlShutdownGermanText(void)
 
 /* The German patch for the DOS release (wc2en2de) replaces WC2.EXE with
  * Origin's German build GE1.7F. The port ships no translated text: it reads
- * the player's own executable at the offsets bin/buildExecutableText.py
- * aligned with the English strings. Returns the image with texts filled in,
- * or NULL for any other file. */
+ * the player's own executable at the offsets that
+ * translations/bin/buildExecutableText.py aligned with the English strings.
+ * Returns the image with texts filled in, or NULL for any other file. */
 static unsigned char *ReadGermanText(const char *path, const char **texts, int *count)
 {
     SDL_RWops *file;

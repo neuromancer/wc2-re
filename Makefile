@@ -677,7 +677,7 @@ modern-translations: $(MODERN_TRANSLATIONS)
 
 .PHONY: update-translations
 update-translations:
-	python3 bin/compileTranslations.py --update-ui
+	python3 translations/bin/compileTranslations.py --update-ui
 
 .PHONY: update-launcher-translations
 SLINT_TR_EXTRACTOR ?= slint-tr-extractor
@@ -692,9 +692,9 @@ update-launcher-translations:
 			$(MODERN_OUT_DIR)/launcher.pot || exit 1; \
 	done
 
-$(MODERN_OUT_DIR)/translations/%.dat: bin/compileTranslations.py \
+$(MODERN_OUT_DIR)/translations/%.dat: translations/bin/compileTranslations.py \
 		$(wildcard translations/*/*.po) $(wildcard translations/*/*.json)
-	python3 bin/compileTranslations.py --source translations/$* --output $@
+	python3 translations/bin/compileTranslations.py --source translations/$* --output $@
 
 # Slint enables full Rust LTO upstream; the small launcher does not need its
 # substantial clean-build cost.
@@ -912,15 +912,15 @@ fuzz-flight:
 		"$(FUZZ_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX)"
 
 check-fuzz: fuzz-flight
-	python3 bin/runGameTests.py "$(FUZZ_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX)" \
+	python3 fuzz/runFuzzer.py "$(FUZZ_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX)" \
 		"$(FUZZ_DATA)" --campaign wc2 $(FUZZ_ARGS)
 
 check-fuzz-so1: fuzz-flight
-	python3 bin/runGameTests.py "$(FUZZ_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX)" \
+	python3 fuzz/runFuzzer.py "$(FUZZ_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX)" \
 		"$(if $(SO1_DATA),$(SO1_DATA),$(FUZZ_DATA))" --campaign so1 $(FUZZ_ARGS)
 
 check-fuzz-so2: fuzz-flight
-	python3 bin/runGameTests.py "$(FUZZ_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX)" \
+	python3 fuzz/runFuzzer.py "$(FUZZ_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX)" \
 		"$(if $(SO2_DATA),$(SO2_DATA),$(FUZZ_DATA))" --campaign so2 $(FUZZ_ARGS)
 
 # The keyboard and mouse rebinding of src/sdl/keymap.c, on its own.
@@ -1057,7 +1057,7 @@ check-hud-fonts: $(MODERN_OUT_DIR)/hud-fonts-probe $(MODERN_TRANSLATIONS)
 		"$(abspath $(MODERN_OUT_DIR))/translations/pl.dat"
 
 ifeq ($(MODERN_FUZZING),1)
-$(MODERN_OUT_DIR)/obj/flight_fuzzer.o: bin/checkFlight.c | modern-check-deps
+$(MODERN_OUT_DIR)/obj/fuzz/flight.o: fuzz/flight.c | modern-check-deps
 	@mkdir -p $(dir $@)
 	$(MODERN_CC) $(MODERN_CPPFLAGS) $(MODERN_CFLAGS) $(MODERN_SANITIZER_FLAGS) \
 		$(MODERN_DEPFLAGS) -c $< -o $@
@@ -1077,7 +1077,7 @@ $(MODERN_OUT_DIR)/obj/flight_input.o: src/sdl/input.c | modern-check-deps
 		-DSDL_GetTicks=SdlFlightProbeGetTicks -DSDL_Delay=SdlFlightProbeDelay \
 		$(MODERN_DEPFLAGS) -c $< -o $@
 
-$(MODERN_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX): $(MODERN_OUT_DIR)/obj/flight_fuzzer.o \
+$(MODERN_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX): $(MODERN_OUT_DIR)/obj/fuzz/flight.o \
 		$(MODERN_OUT_DIR)/obj/flight_events.o $(MODERN_OUT_DIR)/obj/flight_input.o \
 		$(filter-out $(MODERN_OUT_DIR)/obj/sdl/input.o,$(MODERN_BASE_HOST_OBJS)) \
 		$(filter-out $(MODERN_OUT_DIR)/obj/sdl/events.o,$(MODERN_GAME_HOST_OBJS)) \
@@ -1087,12 +1087,12 @@ $(MODERN_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX): $(MODERN_OUT_DIR)/obj/fligh
 		$(MODERN_DEAD_STRIP_FLAGS) -fsanitize=fuzzer -o $@
 
 # Sanitizer flag changes must not leave stale objects in the fuzz tree.
-$(MODERN_OUT_DIR)/obj/flight_fuzzer.o $(MODERN_OUT_DIR)/obj/flight_events.o \
+$(MODERN_OUT_DIR)/obj/fuzz/flight.o $(MODERN_OUT_DIR)/obj/flight_events.o \
 		$(MODERN_OUT_DIR)/obj/flight_input.o $(MODERN_BASE_HOST_OBJS) \
 		$(MODERN_GAME_HOST_OBJS) $(MODERN_GAMEPLAY_OBJS) $(MODERN_IX_OBJS): Makefile
 endif
 
--include $(MODERN_DEPFILES) $(MODERN_OUT_DIR)/obj/flight_fuzzer.d \
+-include $(MODERN_DEPFILES) $(MODERN_OUT_DIR)/obj/fuzz/flight.d \
 	$(MODERN_OUT_DIR)/obj/flight_events.d $(MODERN_OUT_DIR)/obj/flight_input.d
 
 ifeq ($(UNAME_S),Linux)

@@ -1,5 +1,5 @@
-/* libFuzzer-driven WC2/SO1/SO2 flight controls, after wc1-re/bin/checkFlight.c;
- * run through runGameTests.py, which prepares a disposable installation.
+/* libFuzzer-driven WC2/SO1/SO2 flight controls, after wc1-re/fuzz/flight.c;
+ * run through fuzz/runFuzzer.py, which prepares a disposable installation.
  * Input: campaign (0 WC2, 1 SO1, 2 SO2; one per process), series (1-based),
  * mission (0-based), start, little-endian PRNG seed (4 bytes), then pairs of
  * action and hold bytes. Start bits 0-3 give the flight-path legs travelled
@@ -847,7 +847,7 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
     traceInputs = getenv("WC2_FLIGHT_TRACE") != NULL;
     if (keyBindings != NULL)
         SdlSetKeyBindings(keyBindings);
-    Require(scratch != NULL, "use runGameTests.py to prepare disposable data");
+    Require(scratch != NULL, "use fuzz/runFuzzer.py to prepare disposable data");
     if (campaignName)
         fuzzCampaign = atoi(campaignName);
     if (filter)

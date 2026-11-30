@@ -273,7 +273,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.update_ui:
-            update_ui_catalog(Path(__file__).resolve().parent.parent)
+            update_ui_catalog(Path(__file__).resolve().parents[2])
             return
         output, count, skipped = build_catalog(args.source)
         args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -314,7 +314,7 @@ Each input picks a mission, a start (later flight-path legs, a nav point or
 the cockpit) and a sequence of flight controls. The runner copies assets into
 a temporary installation, keeps the corpus and crash inputs under
 `out-modern/fuzz/`, and prints a replay command. See
-[flight fuzzing and findings](src/sdl/FLIGHT_TESTS.md) for the input format,
+[flight fuzzing and findings](fuzz/README.md) for the input format,
 replaying a failure, and coverage limits.
 
 The graphical launcher (`make -j modern-gui`) also needs CMake 3.21+, Rust

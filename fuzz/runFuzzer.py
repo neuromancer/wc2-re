@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fuzz WC2, SO1 or SO2 flights with libFuzzer in a disposable installation.
 
-Adapted from wc1-re/bin/runGameTests.py. Each fuzzer process flies one
+Adapted from wc1-re/fuzz/runFuzzer.py. Each fuzzer process flies one
 campaign, because each campaign loads its own ship and mission data; run the
 campaigns in separate processes. libFuzzer flags follow --.
 """
