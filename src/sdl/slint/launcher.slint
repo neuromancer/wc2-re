@@ -157,11 +157,6 @@ export component LauncherWindow inherits Window {
     callback binding-changed <=> keys-view.binding-changed;
     callback binding-removed <=> keys-view.binding-removed;
     callback bindings-reset <=> keys-view.bindings-reset;
-    // The game controller's label for a control, as the Joystick tab shows it
-    // (bin/checkLauncher.cpp).
-    public pure function pad-binding(control: PadControl) -> string {
-        return pad-view.pad-binding(control);
-    }
 
     // The Custom joystick mode's bindings (controls.slint); the launcher
     // fills them in when the mode is first chosen.

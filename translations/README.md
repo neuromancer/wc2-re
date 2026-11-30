@@ -51,9 +51,7 @@ packet loader and discards its cached font when the catalog changes. A blank
 replacement glyph leaves the game's original glyph visible. All accented
 characters currently used by the Spanish and Polish catalogs are covered in
 all three fonts. The Spanish 8-pixel `Ñ` and the 8- and 6-pixel `ü` are local
-additions composed from the existing letters and accent style. Run
-`make check-hud-fonts` to check translated glyph coverage, cockpit and radio
-rendering, blank fallback and catalog switching with the installed game data.
+additions composed from the existing letters and accent style.
 
 ```sh
 make modern-translations          # rebuild the external game catalogs without relinking

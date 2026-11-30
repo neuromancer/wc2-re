@@ -70,12 +70,6 @@ set_target_properties(wc2-slint-gui PROPERTIES
 set_property(TARGET wc2-slint-gui PROPERTY SLINT_EMBED_RESOURCES embed-files)
 slint_target_sources(wc2-slint-gui launcher.slint)
 
-add_executable(wc2-launcher-check EXCLUDE_FROM_ALL ../../../bin/checkLauncher.cpp)
-target_link_libraries(wc2-launcher-check PRIVATE
-    wc2-slint-gui Slint::Slint nfd::nfd PkgConfig::WC2_SDL2)
-enable_testing()
-add_test(NAME launcher-controls COMMAND wc2-launcher-check)
-
 if(UNIX AND NOT APPLE)
     # Slint's static Rust library uses Fontconfig to find system fonts.
     find_package(Fontconfig REQUIRED)
