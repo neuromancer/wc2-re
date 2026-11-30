@@ -177,6 +177,9 @@ short regulate_turn(short obj)
         return 1;
     g_acTurnRegulator[obj]--;
     if (g_aeObjectClass[obj] < OBJECT_CLASS_CAPITAL_SHIP &&
+#ifdef SDL_PORT
+        SdlShipAvoidsCollisions(obj) &&
+#endif
         handle_collisions(obj) != 0)
         return 1;
     if ((g_nSpaceFrame & 1) != 0 &&

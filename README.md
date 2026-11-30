@@ -180,7 +180,9 @@ to jump to, as at Nav3 of Wing Commander II's series 7 mission 1, and the
 jump went to a nav point read from past the mission's list; it now reports
 "No jump point". A Confed ship sent home where its carrier is not, as at the
 return jump point of series 4 mission 3, no longer steers by an object that
-does not exist: a fighter lands and a capital ship stops.
+does not exist: a fighter lands and a capital ship stops. Something in the
+way no longer holds a jump up: the jumping ship cannot steer, and avoiding a
+collision kept it at full throttle instead of stopping to jump.
 
 **Wing Commander I pilots:** as in the original, a new game's personnel
 database can transfer a WC1 pilot (**[T]ransfer an existing personnel

@@ -168,6 +168,17 @@ int SdlStarSystemJumpHasDestination(void)
     return 0;
 }
 
+/* regulate_turn. The player's ship cannot steer during its jump, so avoiding a
+ * collision only held the jump up, at full throttle, for as long as anything
+ * stayed in the way. */
+int SdlShipAvoidsCollisions(short obj)
+{
+    if (obj != 0 || g_bJumpSequenceActive == 0)
+        return 1;
+    clear_alert(0);
+    return 0;
+}
+
 /* warp, before it takes an object for the jump's flash. With none free, the
  * ship itself became the flash: the player's jump never ended, and a wingman
  * jumping along was lost. Make room by removing dust, debris, a shot or an
