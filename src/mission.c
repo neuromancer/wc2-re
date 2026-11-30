@@ -141,6 +141,13 @@ void init_mission(short series, short mission)
     g_bMissionDeathSequencePending = 0;
     for (index = 0; index < 5; index++)
         g_acJumpDriveUsedBySystem[index] = 0;
+#ifdef SDL_PORT
+    /* A player killed during a star-system jump left it running, and no
+     * later flight read the controls. */
+    g_bJumpSequenceActive = 0;
+    g_bStarSystemJumpTransition = 0;
+    g_nStarSystemJumpDelay = 0;
+#endif
     ResetWeaponDisplayPositions();
     g_nCurStellarSystem =
         g_aMissionNavPoints[

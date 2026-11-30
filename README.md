@@ -170,6 +170,11 @@ a nav point's fight to end, such as the bomb at Nav3 in *Special Operations 2*
 series 2 mission 3, plays only when that fight ends, not the next one
 elsewhere.
 
+**Jump fixes:** the star-system jumps of the Broadsword and the Morningstar
+had bugs that the DOS and *Kilrathi Saga* releases share. A player killed
+during a jump no longer finds the controls dead in every later flight until
+the game is restarted.
+
 **Wing Commander I pilots:** as in the original, a new game's personnel
 database can transfer a WC1 pilot (**[T]ransfer an existing personnel
 file**): it keeps the last name, callsign, missions and kills, asks for a
