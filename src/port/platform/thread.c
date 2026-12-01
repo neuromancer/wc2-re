@@ -1,3 +1,6 @@
+/* The Win32 threads and events the ix code uses (ix_mixer_thread_proc,
+ * ix_streamer_thread_proc and their wake events), on SDL threads, mutexes and
+ * conditions. */
 #include "sdl_port.h"
 
 enum SdlHandleType {

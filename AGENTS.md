@@ -118,6 +118,27 @@ of ScummVM's structure. Port files may be split, merged and moved freely.
 - A launcher option is defined once, in `platform/options.c`: its settings key,
   its field in `SdlLauncherOptions`, its values and its command line.
 
+### Threads
+
+Everything runs on the main thread except these:
+
+- **The audio callback** (`SdlAudioCallback`, `audio/audio.c`), on SDL's audio
+  thread, holds the ix mixer's critical section (`g_7_csMixer`) and mixes the
+  ix voices and streams, then OriginFX's music and sound effects. Those and
+  their AdLib and MT-32 synthesizers are shared under `g_pSdlDosMusicMutex`
+  (`audio/music.c`).
+- **The ix mixer thread** (`ix_mixer_thread_proc`, through the `CreateThread`
+  stand-in in `platform/thread.c`) only opens and closes that audio device.
+- **The ix streamer thread** (`ix_streamer_thread_proc`, `src/ix/thread.cpp`)
+  reads the speech in STREAMS into a stream's buffer. The streamer's state
+  is under `g_1_csStreamer`, its file queue under
+  `g_csStreamerFileFifo`, and each stream's buffer positions under the
+  stream's own critical section, which the mixer takes too.
+- **The frame timer** (`platform/timer.c`), on SDL's timer thread, runs the
+  original `FrameTimerCallback`, which clears `g_5_nFrameTimerWaitTicksValue`.
+
+New state that one of these reads needs the same lock as its neighbours.
+
 ## Comments
 
 Keep comments clean and lean, as ScummVM does. This holds for port files and for

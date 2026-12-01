@@ -34,6 +34,8 @@
 #define SDL_SOUND_AUDIBLE_VOLUME 10
 #define SDL_SOUND_CENTRE_PAN 64
 
+/* The music, the sound effects and the AdLib and MT-32 synthesizers, which
+ * the audio callback renders. */
 static SDL_mutex *g_pSdlDosMusicMutex;
 static unsigned char *g_pSdlDosMusicArchive;
 static unsigned char *g_pSdlDosAdlibTimbres;

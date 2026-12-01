@@ -5,6 +5,8 @@ static SdlAudioMixer g_pAudioMixer;
 static CRITICAL_SECTION *g_pAudioCriticalSection;
 static unsigned int *g_pAudioTick;
 
+/* On SDL's audio thread: the mixer's critical section guards the ix voices
+ * and streams, and the music's mutex OriginFX's music and sound effects. */
 static void SdlAudioCallback(void *userData, Uint8 *stream, int bytes)
 {
     (void)userData;
