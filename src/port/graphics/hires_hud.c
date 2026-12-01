@@ -1,5 +1,9 @@
 /* Hi-res HUD text (wc1-re issue 29): in flight, the enhanced renderer shows
- * the HUD's text at twice the resolution, in FONTS.FNT's conversation font.
+ * the HUD's text at twice the resolution. Text in the 6-row cockpit font is
+ * shown in Trov's double-resolution redraw of it
+ * (third_party/double-resolution-cockpit-font) while the game's cockpit font
+ * is the original English one; HUD messages, and cockpit text under a
+ * translation, in FONTS.FNT's conversation font.
  *
  * The game still draws all its text at 320x200. DrawFontGlyph records each
  * letter as it draws it: the cell, the character, its colour and the cell's
@@ -14,12 +18,22 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Generated from third_party/double-resolution-cockpit-font (CC BY 4.0). */
+extern const unsigned char g_abHiResCockpitFont[];
+extern const unsigned int g_nHiResCockpitFontSize;
+
 #define HIRES_HUD_GLYPH_CAPACITY 1024
 /* Text drawn off screen, such as the nav map's labels, until it is copied. */
 #define HIRES_HUD_OFFSCREEN_GLYPH_CAPACITY 512
 #define HIRES_HUD_CELL_WIDTH 16
 #define HIRES_HUD_CELL_HEIGHT 8
 #define HIRES_HUD_TEXT_FONT 0
+/* FONTS.FNT's cockpit font, as the Kilrathi Saga and DOS releases ship it:
+ * its size and SDL_crc32. The Spanish and Polish catalogs add their letters
+ * to it, so only English text matches. */
+#define HIRES_HUD_COCKPIT_FONT 2
+#define HIRES_HUD_COCKPIT_FONT_SIZE 4324
+#define HIRES_HUD_COCKPIT_FONT_CRC 0x9126bdacu
 
 typedef struct HiResGlyph {
     const unsigned char *buffer;
@@ -54,6 +68,9 @@ static int g_bHiResHudFonts;
 static unsigned char *g_pHiResFont;
 static size_t g_nHiResFontSize;
 static int g_bHiResFontUnavailable;
+/* 1 when the game's cockpit font is the original, -1 when it is not, 0
+ * until checked. */
+static int g_nHiResCockpitFontOriginal;
 static HiResGlyph g_aHiResGlyphs[HIRES_HUD_GLYPH_CAPACITY];
 static HiResGlyph g_aHiResOffscreenGlyphs[HIRES_HUD_OFFSCREEN_GLYPH_CAPACITY];
 /* The letters on the screen, and those drawn off screen. */
@@ -75,6 +92,42 @@ static int LoadHiResFont(void)
     return g_pHiResFont != 0;
 }
 
+/* Whether the game's cockpit font, as it loads with the selected catalog, is
+ * the original that the double-resolution font redraws: with any other, its
+ * characters may not be the redrawn ones. */
+static int HiResCockpitFontIsOriginal(void)
+{
+    unsigned char *font;
+    size_t size;
+
+    if (g_nHiResCockpitFontOriginal == 0) {
+        font = SdlLoadFontCopy(HIRES_HUD_COCKPIT_FONT, &size);
+        g_nHiResCockpitFontOriginal =
+            font != 0 && size == HIRES_HUD_COCKPIT_FONT_SIZE &&
+                    SDL_crc32(0, font, size) == HIRES_HUD_COCKPIT_FONT_CRC
+                ? 1
+                : -1;
+        free(font);
+    }
+    return g_nHiResCockpitFontOriginal > 0;
+}
+
+/* The hi-res font for text the game draws in cells this many rows tall, or
+ * NULL: the double-resolution cockpit font for the cockpit font's 6-row
+ * cells, when it applies, and otherwise the conversation font. */
+static const unsigned char *HiResFontFor(int cellHeight, size_t *size)
+{
+    if (cellHeight == 6 && HiResCockpitFontIsOriginal()) {
+        *size = g_nHiResCockpitFontSize;
+        return g_abHiResCockpitFont;
+    }
+    *size = 0;
+    if (!LoadHiResFont())
+        return 0;
+    *size = g_nHiResFontSize;
+    return g_pHiResFont;
+}
+
 /* Forgets every recorded glyph. */
 static void ForgetHiResGlyphs(void)
 {
@@ -91,15 +144,17 @@ void SdlResetHiResHudFont(void)
     g_pHiResFont = 0;
     g_nHiResFontSize = 0;
     g_bHiResFontUnavailable = 0;
+    g_nHiResCockpitFontOriginal = 0;
     ForgetHiResGlyphs();
     g_bHiResLayerVisible = 0;
 }
 
-/* The hi-res font's bitmap of a character, or NULL when it has none. */
-static const unsigned char *FindHiResGlyph(unsigned char character,
+/* A hi-res font's bitmap of a character, or NULL when it has none. */
+static const unsigned char *FindHiResGlyph(const unsigned char *data,
+                                           size_t size,
+                                           unsigned char character,
                                            int *width, int *height)
 {
-    const unsigned char *data = g_pHiResFont;
     size_t offset;
     size_t pixel;
 
@@ -110,7 +165,7 @@ static const unsigned char *FindHiResGlyph(unsigned char character,
     offset = (size_t)data[0x104 + character] |
              ((size_t)data[0x204 + character] << 8);
     if (*width == 0 || *height <= 0 || offset < 772 ||
-        offset + (size_t)*width * (size_t)*height > g_nHiResFontSize)
+        offset + (size_t)*width * (size_t)*height > size)
         return 0;
     /* Original unused code-page slots can have a width and a valid offset
      * but no ink. Preserve the game's glyph instead of covering it with a
@@ -173,6 +228,8 @@ int SdlBeginHiResGlyph(const Viewport *view, int cursorX, int y, int width,
     const HiResGlyph *previous;
     const HiResGlyphList *list;
     const unsigned char *screen;
+    const unsigned char *font;
+    size_t fontSize;
     unsigned int index;
     long offset;
     long stride;
@@ -210,8 +267,9 @@ int SdlBeginHiResGlyph(const Viewport *view, int cursorX, int y, int width,
             return 0;
         }
     }
-    if (!LoadHiResFont() ||
-        FindHiResGlyph(character, &hiResWidth, &hiResHeight) == 0)
+    font = HiResFontFor(height, &fontSize);
+    if (FindHiResGlyph(font, fontSize, character, &hiResWidth,
+                       &hiResHeight) == 0)
         return 0;
     if (view->top == y && (view->rowOffsets[y] & 0x8000) != 0)
         offset = cursorX;
@@ -383,7 +441,7 @@ static int HiResGlyphStillShown(const HiResGlyph *glyph,
 
 /* The hi-res font keeps its letter spacing in each glyph's leading columns. */
 static int HiResLeadingBlank(const unsigned char *bitmap, int width,
-                             int height)
+                             int height, unsigned char background)
 {
     int column;
     int row;
@@ -392,7 +450,7 @@ static int HiResLeadingBlank(const unsigned char *bitmap, int width,
     for (column = 0; column < width; column++) {
         for (row = 0; row < height; row++) {
             value = bitmap[row * width + column];
-            if (value != 0xff && value != g_pHiResFont[3])
+            if (value != 0xff && value != background)
                 return column;
         }
     }
@@ -507,6 +565,8 @@ static void DrawHiResRun(const HiResGlyph *run, unsigned int count)
 {
     const HiResGlyph *glyph;
     const unsigned char *bitmap;
+    const unsigned char *font;
+    size_t fontSize;
     unsigned int index;
     unsigned char value;
     unsigned char fontInk;
@@ -521,9 +581,16 @@ static void DrawHiResRun(const HiResGlyph *run, unsigned int count)
     int row;
     int column;
 
+    /* A run's cells share their height, and so their font. */
+    font = HiResFontFor(run[0].height, &fontSize);
+    if (font == 0)
+        return;
+    fontInk = font[2];
+    fontBackground = font[3];
     total = 0;
     for (index = 0; index < count; index++) {
-        if (FindHiResGlyph(run[index].character, &width, &height) != 0)
+        if (FindHiResGlyph(font, fontSize, run[index].character, &width,
+                           &height) != 0)
             total += width;
     }
     left = run[0].x * SDL_HIRES_SCALE;
@@ -533,8 +600,11 @@ static void DrawHiResRun(const HiResGlyph *run, unsigned int count)
         left -= overflow / 2;
         overflow = 0;
     } else if (overflow > 0) {
-        bitmap = FindHiResGlyph(run[0].character, &width, &height);
-        lead = bitmap != 0 ? HiResLeadingBlank(bitmap, width, height) : 0;
+        bitmap = FindHiResGlyph(font, fontSize, run[0].character, &width,
+                                &height);
+        lead = bitmap != 0
+            ? HiResLeadingBlank(bitmap, width, height, fontBackground)
+            : 0;
         if (lead > overflow)
             lead = overflow;
         left -= lead;
@@ -542,13 +612,12 @@ static void DrawHiResRun(const HiResGlyph *run, unsigned int count)
     }
     for (index = 0; index < count; index++) {
         glyph = &run[index];
-        bitmap = FindHiResGlyph(glyph->character, &width, &height);
+        bitmap = FindHiResGlyph(font, fontSize, glyph->character, &width,
+                                &height);
         if (bitmap == 0)
             continue;
-        fontInk = g_pHiResFont[2];
-        fontBackground = g_pHiResFont[3];
         if (overflow > 0 && index > 0 &&
-            HiResLeadingBlank(bitmap, width, height) >= 2) {
+            HiResLeadingBlank(bitmap, width, height, fontBackground) >= 2) {
             left--;
             overflow--;
         }

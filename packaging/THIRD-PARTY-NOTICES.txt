@@ -18,6 +18,10 @@ The SDL2 release packages may include runtime libraries from:
 - stb_image_write by Sean Barrett, under the MIT license or in the public
   domain: https://github.com/nothings/stb
   See STB-LICENSE.txt. It writes the screenshots.
+- Wing Commander I-II Double Resolution Cockpit Font by Trov, under
+  CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+  Unmodified and embedded; the hi-res HUD fonts option draws cockpit text
+  with it. Contributed in https://github.com/neuromancer/wc1-re/issues/29
 - Slint 1.18.1, under GPL-3.0-only for this GPLv3 application:
   https://github.com/slint-ui/slint/tree/v1.18.1
 - Native File Dialog Extended 1.3.0, under the zlib license:

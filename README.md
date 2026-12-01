@@ -121,7 +121,7 @@ sound effects. Optional features can be combined:
 | Cheat mode: invulnerability and no collisions | Launcher checkbox or `--cheats` |
 | OpenGL space objects rendered at output resolution | `--enhanced` |
 | Authentic 16-colour EGA dithering from the DOS installer | `--ega` |
-| Experimental: cockpit text, nav labels, HUD messages and radio subtitles in the game's larger 11-pixel font, with the enhanced renderer | Launcher checkbox or `--hires-hud` |
+| Experimental: cockpit text, nav labels, HUD messages and radio subtitles at double resolution, with the enhanced renderer: cockpit text in Trov's double-resolution cockpit font (in English), messages in the game's larger 11-pixel font | Launcher checkbox or `--hires-hud` |
 | Smooth spaceflight: frames drawn between the game's steps at the display's refresh rate, one step behind the game | Launcher checkbox or `--interpolate` |
 | Game speed: spaceflight's frame rate, 8 to 32 FPS (20 by default) | Launcher **Speed**, `[` and `]` in flight, or `--flight-fps=N` |
 | Heavy-weapon, damage, collision, and afterburner rumble | `--joystick-rumble` |
@@ -387,7 +387,9 @@ Special thanks to:
   [ymfm](https://github.com/aaronsgiles/ymfm), which powers the SDL2 port's
   AdLib emulation;
 - the [Munt project](https://github.com/munt/munt), whose libmt32emu
-  (LGPL-2.1 or later) emulates the Roland MT-32 and CM-32L; and
+  (LGPL-2.1 or later) emulates the Roland MT-32 and CM-32L;
+- Trov for the [double-resolution cockpit font](third_party/double-resolution-cockpit-font/README.md)
+  (CC BY 4.0) that the hi-res HUD shows cockpit text in; and
 - DaisenryakuFan for providing very advanced source reconstructions for the DOS releases of several Wing Commander titles.
 
 ## License

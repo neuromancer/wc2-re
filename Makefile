@@ -592,6 +592,7 @@ MODERN_MUNT_OBJS = $(patsubst %.cpp,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_MUNT_SRCS
 MODERN_GAME_HOST_OBJS = \
 	$(patsubst src/%.c,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_GAME_HOST_SRCS)) \
 	$(patsubst src/%.cpp,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_GAME_HOST_CXX_SRCS)) \
+	$(MODERN_OUT_DIR)/obj/hires_cockpit_font.o \
 	$(MODERN_YMFM_OBJS) $(MODERN_MUNT_OBJS)
 MODERN_STATIC_GUI_LAUNCHER_OBJ = \
 	$(MODERN_OUT_DIR)/obj/port/platform/launcher_gui.o
@@ -719,6 +720,20 @@ $(MODERN_OUT_DIR)/obj/%.o: src/%.cpp | modern-check-deps
 	$(MODERN_CXX) $(MODERN_CPPFLAGS) -Isrc/ix $(MODERN_CXXFLAGS) \
 		$(MODERN_SECTION_FLAGS) $(MODERN_SANITIZER_FLAGS) \
 		$(MODERN_DEPFLAGS) -c $< -o $@
+
+# The hi-res HUD's double-size cockpit font (CC BY 4.0, see its README.md).
+$(MODERN_OUT_DIR)/hires_cockpit_font.c: \
+		third_party/double-resolution-cockpit-font/cockpit-font-2x.bin \
+		bin/compileHiResFont.py
+	@mkdir -p $(dir $@)
+	python3 bin/compileHiResFont.py $@ --height 12 \
+		--font $< g_abHiResCockpitFont g_nHiResCockpitFontSize
+
+$(MODERN_OUT_DIR)/obj/hires_cockpit_font.o: \
+		$(MODERN_OUT_DIR)/hires_cockpit_font.c | modern-check-deps
+	@mkdir -p $(dir $@)
+	$(MODERN_CC) $(MODERN_CFLAGS) $(MODERN_SECTION_FLAGS) \
+		$(MODERN_SANITIZER_FLAGS) -c $< -o $@
 
 $(MODERN_OUT_DIR)/obj/port/audio/originfx.o: src/port/audio/originfx.cpp | modern-check-deps
 	@mkdir -p $(dir $@)
