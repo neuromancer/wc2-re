@@ -10,6 +10,8 @@
 
 /* Name, number, sample count, loop start and length, rate and base note. */
 #define SDL_TOWNS_SAMPLE_HEADER 32
+/* A line of the Towns COMMUNIC.YOU. */
+#define SDL_TOWNS_PLAYER_LINE 20
 
 static int g_nSdlTownsData = -1;
 static int g_bSdlTownsJapanese;
@@ -133,4 +135,34 @@ void SdlReadTownsVoice(void **buffer, size_t *size, int *rate)
     *buffer = bytes;
     *size = sample.count;
     *rate = (int)sample.rate;
+}
+
+/* The Towns COMMUNIC.YOU, which its INSULT.EXP edits, holds the player's
+ * lines in 20-byte slots, not packets; the expansions' YU2 and YU3 too. A
+ * line takes memory as LoadPacketAllocated's would. */
+void *SdlLoadPlayerCommLine(short line)
+{
+    char name[] = "communic.you";
+    char slot[SDL_TOWNS_PLAYER_LINE + 1];
+    char *text;
+    int file;
+    int bytesRead;
+
+    if (!SdlUsingTownsData())
+        return LoadPacketAllocated(name, line);
+    memset(slot, 0, sizeof(slot));
+    file = _open(name, 0x8000);
+    if (file != -1) {
+        if (line >= 0 &&
+            _lseek(file, (long)line * SDL_TOWNS_PLAYER_LINE, SEEK_SET) >= 0) {
+            bytesRead = (int)_read(file, slot, SDL_TOWNS_PLAYER_LINE);
+            if (bytesRead < 0)
+                slot[0] = 0;
+        }
+        _close(file);
+    }
+    text = (char *)AllocateTaggedMemory(sizeof(slot), 0x40);
+    if (text != 0)
+        memcpy(text, slot, sizeof(slot));
+    return text;
 }

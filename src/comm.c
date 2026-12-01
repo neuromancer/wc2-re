@@ -88,8 +88,12 @@ void AppendCommMenuChoice(const char *text, short command)
 void SendCommMenuChoice(short i)
 {
     if (g_48_apCommunicationTextPacketsTable[i] == 0)
+#ifdef SDL_PORT
+        g_48_apCommunicationTextPacketsTable[i] = SdlLoadPlayerCommLine(i);
+#else
         g_48_apCommunicationTextPacketsTable[i] =
             LoadPacketAllocated("communic.you", i);
+#endif
     AppendCommMenuChoice(g_48_apCommunicationTextPacketsTable[i], i);
 }
 

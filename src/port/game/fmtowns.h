@@ -28,6 +28,8 @@ int SdlParseTownsSample(const unsigned char *data, size_t size,
                         SdlTownsSample *sample);
 /* A voice for PlayRawSpeechBuffer, in the other releases' form. */
 void SdlReadTownsVoice(void **buffer, size_t *size, int *rate);
+/* SendCommMenuChoice's line of the player's, freed with ReleasePacketHandle. */
+void *SdlLoadPlayerCommLine(short line);
 
 #ifdef __cplusplus
 }
