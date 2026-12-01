@@ -1713,6 +1713,20 @@ typedef char BarracksAnimationState_size_must_be_0x68[
  * enum ShipObjective member. */
 #define SHIP_OBJECTIVE_NOT_ALIVE 5
 
+/* The player's ship's components, in g_apszComponentNames' order. */
+#define COMPONENT_ION_DRIVE           0
+#define COMPONENT_POWER_PLANT         1
+#define COMPONENT_SHIELD_GENERATOR    2
+#define COMPONENT_COMPUTER            3
+#define COMPONENT_INTERCOM            4
+#define COMPONENT_TARGET_TRACKING     5
+#define COMPONENT_ACCEL_ABSORBERS     6
+#define COMPONENT_EJECTOR             7
+#define COMPONENT_REPAIR_SYSTEMS      8
+#define COMPONENT_COUNT               9
+/* A component's damage level once it no longer works. */
+#define COMPONENT_DESTROYED           4
+
 /* --------------------------------------------------------------------------
  * Pilot record field order, from the DOS build's live memory layout
  * (WingCommanderArduinoBridge).  The DOS offsets themselves do not apply to

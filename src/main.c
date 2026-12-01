@@ -1161,9 +1161,10 @@ short HandleSpaceFlightControls(void)
             break;
         case 0x12:
             if (notRepeated && controlHeld != 0 &&
-                g_acPlayerComponentDamage[7] != 4) {
+                g_acPlayerComponentDamage[COMPONENT_EJECTOR] !=
+                    COMPONENT_DESTROYED) {
                 if (RandomInRange(
-                        0, g_acPlayerComponentDamage[7]) == 0)
+                        0, g_acPlayerComponentDamage[COMPONENT_EJECTOR]) == 0)
                     g_nArcadeState = 2;
                 else
                     malf_sound();

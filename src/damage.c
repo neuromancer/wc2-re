@@ -10,7 +10,7 @@ ShortPoint g_aDamageDisplayPositions[9] = {
     {36, 37}, {36, 28}, {36, 30}, {36, 23}, {36, 19},
     {36, 15}, {36, 24}, {36, 16}, {36, 22}
 }; /* 0x00490068 */
-const char *g_apszComponentNames[9] = {
+const char *g_apszComponentNames[COMPONENT_COUNT] = {
     N_("Ion drive"),
     N_("Power plant"),
     N_("Shield gen'r"),
@@ -21,7 +21,7 @@ const char *g_apszComponentNames[9] = {
     N_("Ejector system"),
     N_("Repair systems")
 }; /* 0x00490090 */
-unsigned char g_abDamageDisplayFrames[9] = {
+unsigned char g_abDamageDisplayFrames[COMPONENT_COUNT] = {
     0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28
 }; /* 0x004900b8 */
 const char *g_apszDamageSeverityNames[5] = {
@@ -41,7 +41,7 @@ void show_damage_disp(void)
 
     g_15_nDamageDisplayState = 0;
     g_cDamagedPartCount = 0;
-    for (component = 0; component < 9; component++) {
+    for (component = 0; component < COMPONENT_COUNT; component++) {
         if (g_acPlayerComponentDamage[component] >= 1)
             g_cDamagedPartCount++;
     }
@@ -98,7 +98,7 @@ void UpdateDamageDisplay(void)
 
     componentCount = (short)g_cDamagedPartCount;
     g_cDamagedPartCount = 0;
-    for (attempts = 0; attempts < 9; attempts++) {
+    for (attempts = 0; attempts < COMPONENT_COUNT; attempts++) {
         if (g_acPlayerComponentDamage[attempts] >= 1)
             g_cDamagedPartCount++;
     }
@@ -116,9 +116,9 @@ void UpdateDamageDisplay(void)
             if (g_104_nHarmDisplayPhaseValue == 1) {
                 g_68_nDamageShowTicksNumber = 25;
                 component = g_cDamageDisplayPart;
-                for (attempts = 0; attempts < 9; attempts++) {
+                for (attempts = 0; attempts < COMPONENT_COUNT; attempts++) {
                     component++;
-                    if (component >= 9)
+                    if (component >= COMPONENT_COUNT)
                         component = 0;
                     damage = g_acPlayerComponentDamage[component];
                     if (damage >= 1) {
@@ -204,9 +204,9 @@ void UpdateDamageDisplay(void)
             if (g_104_nHarmDisplayPhaseValue == 1) {
                 g_68_nDamageShowTicksNumber = 25;
                 component = g_cDamageDisplayPart;
-                for (attempts = 0; attempts < 9; attempts++) {
+                for (attempts = 0; attempts < COMPONENT_COUNT; attempts++) {
                     component++;
-                    if (component >= 9)
+                    if (component >= COMPONENT_COUNT)
                         component = 0;
                     damage = g_acPlayerComponentDamage[component];
                     if (damage >= 1) {

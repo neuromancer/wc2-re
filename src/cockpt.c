@@ -892,7 +892,7 @@ signed char damage_your_component(char component, char amount,
         (short)maximum);
     if (malf(component) != 0) {
         switch (component) {
-        case 3:
+        case COMPONENT_COMPUTER:
             vdu_malf(0, 0x18);
             vdu_malf(1, 0x18);
             break;
@@ -2016,7 +2016,7 @@ void lock_off(void)
 /* Function start: 0x43BEFF */
 short CheckTargetLockMalfunction(void)
 {
-    if (malf(5) != 0) {
+    if (malf(COMPONENT_TARGET_TRACKING) != 0) {
         g_bTargetLockActive = 0;
         lock_off();
         g_nTargetLockCountdown =
@@ -2032,7 +2032,7 @@ short decrement_lock_time(short screenX)
 {
     (void)screenX;
     if (g_nTargetLockCountdown > 0) {
-        if (malf(5) == 0) {
+        if (malf(COMPONENT_TARGET_TRACKING) == 0) {
             g_nTargetLockCountdown--;
             g_bTargetLockAcquired =
                 g_nTargetLockCountdown == 0;
@@ -2069,7 +2069,8 @@ void target_locking(signed char target)
         return;
     if (target == -1 ||
         g_asShipSide[(short)target] == g_asShipSide[0] ||
-        g_acPlayerComponentDamage[5] >= 4) {
+        g_acPlayerComponentDamage[COMPONENT_TARGET_TRACKING] >=
+            COMPONENT_DESTROYED) {
         g_bTargetLockActive = 0;
         lock_off();
         return;
@@ -2697,7 +2698,8 @@ void overlay_head_up_display(void)
             g_acShipTarget[0]] <
                 OBJECT_CLASS_CAPITAL_SHIP &&
         g_bTargetLockActive == 0 &&
-        g_acPlayerComponentDamage[5] < 4 &&
+        g_acPlayerComponentDamage[COMPONENT_TARGET_TRACKING] <
+            COMPONENT_DESTROYED &&
         g_bTargetLockMode != 0 &&
         HasInRangeGunForTargetLead(
             distance_from_object(
@@ -3045,7 +3047,7 @@ void check_target(void)
     previousTarget = target;
     if (g_bTargetLockMode != 0 &&
         g_nRenderedSpaceFrame % 8 == 0 &&
-        malf(5) != 0) {
+        malf(COMPONENT_TARGET_TRACKING) != 0) {
         g_bTargetLockMode = 0;
         g_bTargetLockActive = 0;
         malf_sound();
@@ -3881,8 +3883,8 @@ void SelectCockpitVduMode(short vdu, int mode)
     if (vdu == 1 && mode == 9 && get_mode(vdu) == mode)
         return;
     if (g_nCurrentView == 0) {
-        if (malf(3) != 0 ||
-            (mode == 4 && malf(4) != 0)) {
+        if (malf(COMPONENT_COMPUTER) != 0 ||
+            (mode == 4 && malf(COMPONENT_INTERCOM) != 0)) {
             vdu_malf(vdu, 0x17);
             return;
         }

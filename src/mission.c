@@ -338,7 +338,7 @@ void prepare_mission(void)
     }
     Set_up_ship_info(0, playerMissionShip, -1);
 
-    for (slot = 0; slot < 9; slot++)
+    for (slot = 0; slot < COMPONENT_COUNT; slot++)
         g_acPlayerComponentDamage[slot] = 0;
     g_bMissionShipInitializationInProgress = 1;
     g_nYourWingman = -1;

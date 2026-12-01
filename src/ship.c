@@ -1332,7 +1332,7 @@ void revise_shields(short obj)
 /* Function start: 0x412F90 */
 void check_computer_damage(void)
 {
-    damage_your_component(3, 1, 3);
+    damage_your_component(COMPONENT_COMPUTER, 1, 3);
 }
 
 /* Function start: 0x412FA9 */
@@ -1420,20 +1420,21 @@ short your_internal_damage(short attacker, short owner, short damage,
                 break;
             }
             if (roll < 7) {
-                damage_your_component(4, 2, 3);
-                if (g_acPlayerComponentDamage[4] >= 4)
+                damage_your_component(COMPONENT_INTERCOM, 2, 3);
+                if (g_acPlayerComponentDamage[COMPONENT_INTERCOM] >=
+                    COMPONENT_DESTROYED)
                     g_acShipCommunicator[0] = -1;
             } else {
-                damage_your_component(5, 4, 4);
+                damage_your_component(COMPONENT_TARGET_TRACKING, 4, 4);
             }
             break;
         case 0:
             if (roll < 4) {
                 pilot_hit(0);
             } else if (roll < 7) {
-                damage_your_component(7, 2, 4);
+                damage_your_component(COMPONENT_EJECTOR, 2, 4);
             } else {
-                damage_your_component(6, 4, 4);
+                damage_your_component(COMPONENT_ACCEL_ABSORBERS, 4, 4);
             }
             break;
         case 6:
@@ -1469,15 +1470,16 @@ short your_internal_damage(short attacker, short owner, short damage,
             }
             if (RandomBelowOrEqual(3) == 0)
                 return explode(attacker, 0);
-            if (damage_your_component(1, 1, 4) == 4)
+            if (damage_your_component(COMPONENT_POWER_PLANT, 1, 4) ==
+                COMPONENT_DESTROYED)
                 return explode(attacker, 0);
             break;
         case 3:
             if (roll < 9) {
-                damage_your_component(2, 1, 4);
+                damage_your_component(COMPONENT_SHIELD_GENERATOR, 1, 4);
                 revise_shields(0);
             } else {
-                damage_your_component(8, 2, 4);
+                damage_your_component(COMPONENT_REPAIR_SYSTEMS, 2, 4);
             }
             break;
         case 4:
@@ -1517,7 +1519,7 @@ short your_internal_damage(short attacker, short owner, short damage,
                 damage++;
                 break;
             }
-            damage_your_component(0, 1, 3);
+            damage_your_component(COMPONENT_ION_DRIVE, 1, 3);
             damage_ion_drive(0, 1, 3);
             break;
         }
@@ -1549,12 +1551,14 @@ void repair_internal_damage(void)
     if (RandomBelowOrEqual(500) < 2) {
         switch (RandomBelowOrEqual(2)) {
         case 0:
-            if (g_acPlayerComponentDamage[2] < 4)
-                ReportComponentRepaired(2, 1);
+            if (g_acPlayerComponentDamage[COMPONENT_SHIELD_GENERATOR] <
+                COMPONENT_DESTROYED)
+                ReportComponentRepaired(COMPONENT_SHIELD_GENERATOR, 1);
             break;
         case 1:
-            if (g_acPlayerComponentDamage[0] < 4) {
-                if (ReportComponentRepaired(0, 2) != 0)
+            if (g_acPlayerComponentDamage[COMPONENT_ION_DRIVE] <
+                COMPONENT_DESTROYED) {
+                if (ReportComponentRepaired(COMPONENT_ION_DRIVE, 2) != 0)
                     damage_ion_drive(0, -1, 3);
             }
             break;
@@ -3246,9 +3250,9 @@ void replenish_shields(short ship)
 {
     signed char shield;
 
-    if (ship == 0 && g_acPlayerComponentDamage[1] > 0 &&
+    if (ship == 0 && g_acPlayerComponentDamage[COMPONENT_POWER_PLANT] > 0 &&
         g_nSpaceFrame %
-            (g_acPlayerComponentDamage[1] + 1) != 0)
+            (g_acPlayerComponentDamage[COMPONENT_POWER_PLANT] + 1) != 0)
         return;
     for (shield = 0; shield <= 1; shield++) {
         if (g_aasShipMaximumShield[ship][shield] <
@@ -3271,9 +3275,9 @@ void replenish_weapon_energy_bank(short ship)
     short maximumShield;
     short shieldEnergy;
 
-    if (ship == 0 && g_acPlayerComponentDamage[1] != 0 &&
+    if (ship == 0 && g_acPlayerComponentDamage[COMPONENT_POWER_PLANT] != 0 &&
         (int)(unsigned short)RandomInRange(0, 4) <
-            g_acPlayerComponentDamage[1])
+            g_acPlayerComponentDamage[COMPONENT_POWER_PLANT])
         return;
     if (ship == 0 && HasShipCockpitGunDisplay(0) != 0) {
         if (g_nAimCameraMode == 0) {
@@ -3312,7 +3316,7 @@ void replenish_weapon_energy_bank(short ship)
 /* Function start: 0x41740F */
 void accelerate(short amount)
 {
-    if (malf(0) != 0) {
+    if (malf(COMPONENT_ION_DRIVE) != 0) {
         amount = (short)(amount - 2);
         if (g_nSpaceFrame % 3 == 0)
             PlaySfxWaveFileByNumber(3, -1, 0);
@@ -3327,7 +3331,7 @@ void your_afterburner(void)
     short time;
 
     if (g_anShipFuel[0] > 0) {
-        if (malf(0) != 0) {
+        if (malf(COMPONENT_ION_DRIVE) != 0) {
             PlaySfxWaveFileByNumber(3, -1, 0);
         } else {
             if (g_aeSpecialManeuver[0] !=

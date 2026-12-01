@@ -948,7 +948,8 @@ void UpdateSavedTorpedoTargetLock(void)
                  g_nFacingToTarget < 100) ||
             unactive(g_nSavedPlayerTarget) != 0 ||
             g_nTargetRange > 10000 ||
-            g_acPlayerComponentDamage[5] >= 4) {
+            g_acPlayerComponentDamage[COMPONENT_TARGET_TRACKING] >=
+                COMPONENT_DESTROYED) {
             ClearSavedTorpedoTargetLock();
             SetHudMessageText(
                 _("Torpedo Lock Lost"),

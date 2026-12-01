@@ -611,8 +611,8 @@ extern ShortPoint g_stWeaponDisplayOffset; /* 0x0049ae8c */
  * dead declaration keeps the header's symbol count. */
 extern short g_nWeaponDisplayOffsetY; /* 0x0049ae8e */
 extern ShortPoint g_aDamageDisplayPositions[9]; /* 0x00490068 */
-extern const char *g_apszComponentNames[9]; /* 0x00490090 */
-extern unsigned char g_abDamageDisplayFrames[9]; /* 0x004900b8 */
+extern const char *g_apszComponentNames[COMPONENT_COUNT]; /* 0x00490090 */
+extern unsigned char g_abDamageDisplayFrames[COMPONENT_COUNT]; /* 0x004900b8 */
 extern const char *g_apszDamageSeverityNames[5]; /* 0x004900c8 */
 /* The original damage.c holds these strings as literals (its pointer tables'
  * initializers and use sites), so nothing defines the following names.  The
@@ -1172,7 +1172,7 @@ extern short g_asObjectDistance[SPACE_OBJECT_COUNT]; /* 0x00493ae8 */
 extern FixedVector g_aShipForwardVector[SPACE_OBJECT_COUNT]; /* 0x00494208 */
 #endif
 extern HazardField *g_pActiveHazardField; /* 0x00493278 */
-extern signed char g_acPlayerComponentDamage[9]; /* 0x00493470 */
+extern signed char g_acPlayerComponentDamage[COMPONENT_COUNT]; /* 0x00493470 */
 extern short g_asShipMaximumVelocity[12]; /* 0x00495f70 */
 extern unsigned int g_anShipAlertFlags[10]; /* 0x00495f88 */
 extern signed char g_acShipAlertSource[12]; /* 0x00495fb0 */
