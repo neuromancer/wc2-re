@@ -1,7 +1,6 @@
-/* The enhanced renderer's hi-res HUD text (gl_renderer.c). The rest of the
- * renderer is declared in video_internal.h. */
-#ifndef SDL_PORT_GL_RENDERER_H
-#define SDL_PORT_GL_RENDERER_H
+/* The enhanced renderer's hi-res HUD text (hires_hud.c). */
+#ifndef SDL_PORT_HIRES_HUD_H
+#define SDL_PORT_HIRES_HUD_H
 
 struct Viewport;
 
@@ -24,4 +23,4 @@ void SdlCopyHiResGlyphs(const struct Viewport *source,
 }
 #endif
 
-#endif /* SDL_PORT_GL_RENDERER_H */
+#endif /* SDL_PORT_HIRES_HUD_H */

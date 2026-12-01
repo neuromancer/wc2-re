@@ -493,6 +493,7 @@ MODERN_GAME_HOST_SRCS = \
 	src/port/input/events.c \
 	src/port/input/flight_input.c \
 	src/port/graphics/gl_renderer.c \
+	src/port/graphics/hires_hud.c \
 	src/port/graphics/interpolation.c \
 	src/port/input/joystick.c \
 	src/port/input/pad_controls.c \

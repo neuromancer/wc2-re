@@ -42,4 +42,17 @@ int SdlGlRendererRecordSpaceSprite(const struct Viewport *viewport, float x,
                                       short frame, short angle, float scale,
                                       short flip);
 
+/* Hi-res HUD text (hires_hud.c): a layer at twice the frame's size, built on
+ * each present and drawn by the GL renderer over the frame. */
+#define SDL_HIRES_SCALE 2
+#define SDL_HIRES_WIDTH (SDL_FRAME_WIDTH * SDL_HIRES_SCALE)
+#define SDL_HIRES_HEIGHT (SDL_FRAME_HEIGHT * SDL_HIRES_SCALE)
+void SdlBuildHiResHudLayer(const unsigned char *pixels);
+const unsigned char *SdlTakeHiResHudLayer(int *changed);
+/* From the GL renderer: whether it can draw the layer, and the frame as the
+ * game drew it without the mouse cursor. */
+int SdlGlOverlayReady(void);
+void SdlCopyFrameWithoutMouse(unsigned char *destination,
+                              const unsigned char *pixels);
+
 #endif

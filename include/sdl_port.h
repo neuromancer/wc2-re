@@ -22,7 +22,7 @@
 #include "graphics/space_positions.h"
 #include "graphics/interpolation.h"
 #include "graphics/raster.h"
-#include "graphics/gl_renderer.h"
+#include "graphics/hires_hud.h"
 #include "audio/audio.h"
 #include "audio/mt32.h"
 #include "audio/originfx.h"
