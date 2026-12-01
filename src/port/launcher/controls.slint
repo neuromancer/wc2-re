@@ -5,6 +5,7 @@
 // DOS and Kilrathi Saga data, whose keys and mouse can be rebound.
 import { Button, CheckBox, ComboBox, ListView, Palette, ScrollView } from "std-widgets.slint";
 import { SteamDeckView } from "steamdeck.slint";
+import { SteamControllerView } from "steamcontroller.slint";
 import { Connector } from "control_connector.slint";
 
 export enum PadControl {
@@ -417,16 +418,19 @@ component KeyCap inherits Rectangle {
 export component ControlsView inherits Rectangle {
     min-width: root.page == 0 ? 640px : 560px;
     min-height: root.page == 0
-        ? (root.deck-view ? max(360px, deck-diagram.min-height + notes-text.preferred-height + 8px) : 360px)
+        ? (root.deck-view ? max(360px, deck-diagram.min-height + notes-text.preferred-height + 8px)
+            : root.controller-view ? max(360px, controller-diagram.min-height + notes-text.preferred-height + 8px)
+            : 360px)
         : 300px;
 
     // The launcher's joystick settings: 0 original, 1 WCAT four buttons and
-    // two axes, 2 WCAT four buttons and four axes, 3 custom, 4 Steam Deck;
-    // axis layouts 0-6.
+    // two axes, 2 WCAT four buttons and four axes, 3 custom, 4 Steam Deck,
+    // 5 Steam Controller; axis layouts 0-6.
     in property <int> joystick-mode;
     in property <int> joystick-axes;
     in property <int> joystick-source;
     property <bool> deck-view: root.joystick-mode == 4 || (root.custom && root.joystick-source == 2);
+    property <bool> controller-view: root.joystick-mode == 5 || (root.custom && root.joystick-source == 4);
     // Custom mode binds every input separately.
     property <bool> custom: root.joystick-mode == 3;
     property <int> layout-mode: root.joystick-mode == 3 ? 2 : root.joystick-mode;
@@ -1201,6 +1205,12 @@ export component ControlsView inherits Rectangle {
                 + (root.custom ? @tr("Click a binding or press its control to change it. Rear buttons mirror the D-pad.") + " " : "")
                 + @tr("Steam Input: assign L4 to ↑, L5 to ↓, R4 to ← and R5 to →. In communications, ↑/↓ choose, → sends and ← closes. L3/R3 are stick clicks. Y answers Yes; View is Escape outside flight.");
         }
+        if root.controller-view {
+            return (root.custom && root.pad-device.connected && !root.pad-device.mapped
+                    ? @tr("This device has no gamepad mapping. Choose Joystick to bind its numbered inputs.") + " " : "")
+                + (root.custom ? @tr("Click a binding or press its control to change it. The grips mirror the left pad's ← and →.") + " " : "")
+                + @tr("Without Steam, the game reads the controller itself; with Steam Input, assign the left grip to ← and the right grip to →. The right pad's click (R3) reaches the game only through Steam Input. In communications, ↑/↓ choose, → sends and ← closes. Y answers Yes; Back is Escape outside flight.");
+        }
         return (root.custom && !root.raw-view && root.pad-device.connected && !root.pad-device.mapped
                 ? @tr("This device has no gamepad mapping. Choose Joystick to bind its numbered inputs.") + " " : "")
             + (root.custom ? @tr("Press an input on the controller, or click it, to change it; changes apply when the game starts.") + " " : "")
@@ -1242,6 +1252,21 @@ export component ControlsView inherits Rectangle {
         area := Rectangle {
             vertical-stretch: 1;
 
+            controller-diagram := SteamControllerView {
+                visible: root.page == 0 && root.controller-view;
+                width: 100%;
+                height: 100%;
+                held: root.pad-held;
+                editable: root.custom;
+                control-clicked(control, title) => {
+                    if root.custom {
+                        root.choose-index(control);
+                        root.choose-title = title;
+                    }
+                }
+                binding(control) => { return root.code-label(root.pad-codes[control], control); }
+            }
+
             deck-diagram := SteamDeckView {
                 visible: root.page == 0 && root.deck-view;
                 width: 100%;
@@ -1257,7 +1282,7 @@ export component ControlsView inherits Rectangle {
                 binding(control) => { return root.code-label(root.pad-codes[control], control); }
             }
 
-            if root.page == 0 && !root.raw-view && !root.deck-view: Rectangle {
+            if root.page == 0 && !root.raw-view && !root.deck-view && !root.controller-view: Rectangle {
                 x: 0px;
                 y: 0px;
                 width: 100%;
@@ -1505,7 +1530,7 @@ export component ControlsView inherits Rectangle {
 
             // Another joystick's axes, hats and buttons by number, each lit
             // while held and each axis with its position.
-            if root.page == 0 && root.raw-view && !root.deck-view: VerticalLayout {
+            if root.page == 0 && root.raw-view && !root.deck-view && !root.controller-view: VerticalLayout {
                 x: 0px;
                 y: 0px;
                 width: 100%;

@@ -40,9 +40,10 @@ typedef enum SdlJoystickAxesMode {
 SdlJoystickDevice *SdlJoystickInSlot(int slot);
 SdlJoystickMode SdlJoystickModeSetting(void);
 SdlJoystickAxesMode SdlJoystickAxesSetting(void);
-/* The Steam Deck mode, a preset of the Custom mode, and the source chosen
- * for the Custom mode. */
-int SdlSteamDeckPreset(void);
+/* A preset mode's source (Automatic in the other modes), the source chosen
+ * for the Custom mode, and the one that applies. */
+int SdlPadPreset(void);
+int SdlPadChosenSource(void);
 int SdlPadSource(void);
 int SdlJoystickDebugging(void);
 /* The flight controls apply until spaceflight ends. */

@@ -77,9 +77,9 @@ or any folder containing `GAMEDAT`), then select **Start WC2**.
 
 - A resizable window, fullscreen, aspect-correct 4:3 presentation, and
   screenshots.
-- Gamepads, flight sticks and the Steam Deck, with rumble and WCAT-style
-  four-button controls; the launcher shows every binding, changes them, and
-  calibrates the joystick.
+- Gamepads, flight sticks, the Steam Deck and the Steam Controller, with
+  rumble and WCAT-style four-button controls; the launcher shows every
+  binding, changes them, and calibrates the joystick.
 - Fixes to the original's bugs, such as the Kilrathi Saga's missing planets,
   cloaked ships that never decloak, and a death during a jump that left the
   controls dead; see the
@@ -112,7 +112,9 @@ The launcher's **Joystick** and **Keyboard and mouse** tabs show every binding
 and change them. In the **Custom** control mode, any gamepad or flight stick
 input can take any flight action. The **Steam Deck** mode follows the layout
 from [#66](https://github.com/neuromancer/wc2-re/issues/66), with the rear
-buttons mirroring the D-pad.
+buttons mirroring the D-pad. The **Steam Controller** mode shares it, with the
+right pad for yaw and pitch, B for the next target, and the grips mirroring the
+left pad's ← and →; without Steam, the game reads the controller itself.
 
 ## Command line
 
@@ -130,7 +132,7 @@ With any option, the game starts at once from the folder it is run in;
 | `--flight-fps=N` | Spaceflight frame rate, 8 to 32 |
 | `--enhanced`, `--hires-hud`, `--interpolate`, `--ega` | Enhanced renderer, double-resolution HUD text, Smooth spaceflight, EGA colours |
 | `--balanced-difficulty`, `--cheats` | Balanced difficulty, cheat mode |
-| `--joystick-mode=original`, `4button-2axis`, `4button-4axis`, `custom`, `steam-deck` | Joystick layout |
+| `--joystick-mode=original`, `4button-2axis`, `4button-4axis`, `custom`, `steam-deck`, `steam-controller` | Joystick layout |
 | `--joystick-axes=twin-stick-roll`, `twin-stick-yaw`, `hotas-yaw`, `hotas-roll`, `linear-throttle`, `rudder-yaw`, `rudder-roll` | Joystick axes |
 | `--joystick-dead-zone=N`, `--joystick-rumble`, `--joystick-debug` | Dead zone (0 to 33%), rumble, and diagnostics on stderr |
 | `-f`, `-c` | The original's frame-rate counter and cockpitless view |

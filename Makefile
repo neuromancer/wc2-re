@@ -566,6 +566,7 @@ MODERN_GUI_SRCS = \
 	$(MODERN_GUI_SOURCE_DIR)/calibration.slint \
 	$(MODERN_GUI_SOURCE_DIR)/controls.slint \
 	$(MODERN_GUI_SOURCE_DIR)/control_connector.slint \
+	$(MODERN_GUI_SOURCE_DIR)/steamcontroller.slint \
 	$(MODERN_GUI_SOURCE_DIR)/steamdeck.slint \
 	$(MODERN_GUI_SOURCE_DIR)/steamdeck-top.svg \
 	$(MODERN_GUI_SOURCE_DIR)/launcher.cpp \
@@ -647,7 +648,8 @@ update-launcher-translations:
 	@mkdir -p $(MODERN_OUT_DIR)
 	$(SLINT_TR_EXTRACTOR) --package-name wc2-re -o $(MODERN_OUT_DIR)/launcher.pot \
 		$(MODERN_GUI_SOURCE_DIR)/launcher.slint $(MODERN_GUI_SOURCE_DIR)/controls.slint \
-		$(MODERN_GUI_SOURCE_DIR)/calibration.slint $(MODERN_GUI_SOURCE_DIR)/steamdeck.slint
+		$(MODERN_GUI_SOURCE_DIR)/calibration.slint $(MODERN_GUI_SOURCE_DIR)/steamdeck.slint \
+		$(MODERN_GUI_SOURCE_DIR)/steamcontroller.slint
 	for language in $(MODERN_TRANSLATION_LANGUAGES); do \
 		msgmerge --update --backup=none --no-fuzzy-matching --no-wrap \
 			translations/$$language/LC_MESSAGES/launcher.po \

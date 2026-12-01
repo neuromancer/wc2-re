@@ -1315,3 +1315,51 @@ msgstr "Joystick — niepodłączony"
 msgctxt "ControlsView"
 msgid "Connect a joystick to see its inputs, or edit bindings offline."
 msgstr "Podłącz joystick, aby zobaczyć jego wejścia, lub edytuj przypisania bez podłączania."
+
+msgctxt "LauncherWindow"
+msgid "Steam Controller"
+msgstr "Steam Controller"
+
+msgctxt "LauncherWindow"
+msgid "Stick: roll + speed · Right pad: yaw + pitch"
+msgstr "Gałka: przechył + prędkość · Prawy panel: odchylenie + pochylenie"
+
+msgctxt "ControlsView"
+msgid "Click a binding or press its control to change it. The grips mirror the left pad's ← and →."
+msgstr "Kliknij przypisanie lub naciśnij przycisk, aby je zmienić. Tylne przyciski mają te same przypisania co ← i → lewego panelu."
+
+msgctxt "ControlsView"
+msgid "Without Steam, the game reads the controller itself; with Steam Input, assign the left grip to ← and the right grip to →. The right pad's click (R3) reaches the game only through Steam Input. In communications, ↑/↓ choose, → sends and ← closes. Y answers Yes; Back is Escape outside flight."
+msgstr "Bez Steama gra sama odczytuje kontroler; w Steam Input przypisz lewy tylny przycisk do ←, a prawy do →. Wciśnięcie prawego panelu (R3) dociera do gry tylko przez Steam Input. W łączności ↑/↓ wybiera, → wysyła, a ← zamyka. Y odpowiada Tak; poza lotem Back działa jak Escape."
+
+msgctxt "SteamControllerView"
+msgid "Left shoulder buttons"
+msgstr "Przyciski LB / LT"
+
+msgctxt "SteamControllerView"
+msgid "Left pad"
+msgstr "Lewy panel"
+
+msgctxt "SteamControllerView"
+msgid "Stick"
+msgstr "Gałka"
+
+msgctxt "SteamControllerView"
+msgid "Left grip / pad"
+msgstr "Tył lewy / panel"
+
+msgctxt "SteamControllerView"
+msgid "Right shoulder buttons"
+msgstr "Przyciski RB / RT"
+
+msgctxt "SteamControllerView"
+msgid "Right pad"
+msgstr "Prawy panel"
+
+msgctxt "SteamControllerView"
+msgid "Buttons"
+msgstr "Przyciski"
+
+msgctxt "SteamControllerView"
+msgid "Right grip / pad"
+msgstr "Tył prawy / panel"

@@ -139,14 +139,17 @@ static int SdlParsePadFunction(int control, const char *name, size_t length,
  * layout, so the axis layout must be set first. */
 void SdlSetPadBindings(const char *text)
 {
-    const char *line = SdlSteamDeckPreset() ? NULL : text;
+    const char *line = SdlPadPreset() != SDL_PAD_SOURCE_AUTO ? NULL : text;
+    int source = SdlPadSource();
+    int presetSource = source == SDL_PAD_SOURCE_STEAM_DECK ||
+        source == SDL_PAD_SOURCE_STEAM_CONTROLLER;
     int control;
 
     for (control = 0; control < SDL_PAD_CONTROLS; control++) {
-        const char *name = (SdlSteamDeckPreset() ||
-            (SdlJoystickModeSetting() == SDL_JOYSTICK_CUSTOM && SdlPadSource() == SDL_PAD_SOURCE_STEAM_DECK &&
+        const char *name = (SdlPadPreset() != SDL_PAD_SOURCE_AUTO ||
+            (SdlJoystickModeSetting() == SDL_JOYSTICK_CUSTOM && presetSource &&
              control < SDL_PAD_GAMEPAD_CONTROLS))
-            ? SdlSteamDeckPadFunction(control)
+            ? SdlPresetPadFunction(source, control)
             : SdlDefaultPadFunction(control, SdlJoystickAxesSetting());
 
         SdlParsePadFunction(control, name, strlen(name), &g_aSdlPadBindings[control]);
@@ -183,9 +186,10 @@ void SdlSetPadBindings(const char *text)
  * axes. */
 int SdlPadDeviceControl(const SdlJoystickDevice *device, int control)
 {
-    if (!SdlSteamDeckPreset() && device->controller == 0 &&
-        (SdlPadSource() == SDL_PAD_SOURCE_GAMEPAD ||
-         SdlPadSource() == SDL_PAD_SOURCE_STEAM_DECK))
+    if (SdlPadPreset() == SDL_PAD_SOURCE_AUTO && device->controller == 0 &&
+        (SdlPadChosenSource() == SDL_PAD_SOURCE_GAMEPAD ||
+         SdlPadChosenSource() == SDL_PAD_SOURCE_STEAM_DECK ||
+         SdlPadChosenSource() == SDL_PAD_SOURCE_STEAM_CONTROLLER))
         return 0;
     return device->controller != 0 ? control < SDL_PAD_GAMEPAD_CONTROLS
                                     : control >= SDL_PAD_GAMEPAD_CONTROLS;
@@ -210,6 +214,7 @@ static int SdlPadControlHeld(SdlJoystickDevice *device, int control)
     };
 
     int index;
+    int source;
 
     if (device->joystick == 0 || !SdlPadControlTakesButton(control) ||
         !SdlPadDeviceControl(device, control))
@@ -217,10 +222,11 @@ static int SdlPadControlHeld(SdlJoystickDevice *device, int control)
     if (device->controller != 0) {
         if (control == SDL_PAD_LEFT_TRIGGER || control == SDL_PAD_RIGHT_TRIGGER)
             return SdlReadJoystickTrigger(device, control == SDL_PAD_RIGHT_TRIGGER ? 0 : 1);
-        if ((SdlSteamDeckPreset() || SdlPadSource() == SDL_PAD_SOURCE_STEAM_DECK) &&
+        source = SdlPadSource();
+        if ((source == SDL_PAD_SOURCE_STEAM_DECK || source == SDL_PAD_SOURCE_STEAM_CONTROLLER) &&
             control >= SDL_PAD_DPAD_UP) {
             for (index = 0; index < 4; index++) {
-                if (SdlSteamDeckPaddleControl(index) == control &&
+                if (SdlPresetPaddleControl(source, index) == control &&
                     SDL_GameControllerGetButton(device->controller,
                         (SDL_GameControllerButton)(SDL_CONTROLLER_BUTTON_PADDLE1 + index)))
                     return 1;

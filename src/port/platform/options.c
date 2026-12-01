@@ -12,7 +12,8 @@
 static const char *const g_apszSdlCampaigns[] = {"wc2", "so1", "so2"};
 static const char *const g_apszSdlLanguages[] = {"en", "es", "pl"};
 static const char *const g_apszSdlJoystickModes[] = {
-    "original", "4button-2axis", "4button-4axis", "custom", "steam-deck"
+    "original", "4button-2axis", "4button-4axis", "custom", "steam-deck",
+    "steam-controller"
 };
 static const char *const g_apszSdlJoystickAxes[] = {
     "twin-stick-roll", "twin-stick-yaw", "hotas-yaw", "hotas-roll",
@@ -53,7 +54,7 @@ const SdlOption g_aSdlOptions[] = {
      SDL_OPTION_CHOICES(g_apszSdlJoystickModes), .flag = "--joystick-mode=",
      .title = "joystick mode"},
     {.key = "joystick_source", SDL_OPTION_AT(joystickSource),
-     .maximum = SDL_PAD_SOURCE_JOYSTICK},
+     .maximum = SDL_PAD_SOURCE_STEAM_CONTROLLER},
     {.key = "joystick_axes", SDL_OPTION_AT(joystickAxes),
      SDL_OPTION_CHOICES(g_apszSdlJoystickAxes), .flag = "--joystick-axes=",
      .title = "joystick axes mode"},
