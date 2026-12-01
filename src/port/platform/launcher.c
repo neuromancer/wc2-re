@@ -255,6 +255,10 @@ int main(int argumentCount, char **arguments)
                                      &useEnhancedRenderer))
             return 1;
     }
+    /* Without the launcher, the Custom and Steam Deck modes still need their
+     * default bindings, for the axis layout the command line gave. */
+    if (!useLauncherGui)
+        SdlSetPadBindings(launcherOptions.padBindings);
     if (!SdlSelectCampaign(launcherOptions.campaign))
         return 1;
     SdlSetEgaDitherEnabled(launcherOptions.egaDither);

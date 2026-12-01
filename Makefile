@@ -1051,7 +1051,23 @@ UASM_SHA256 = 5f5fe810e641d118f16ba87135e4c26e4a13733c5f96dcd9db0c1edc618f34f9
 UASM_ARCHIVE = 3rdparty/uasm.tar.gz
 UASM_DIR = compilers/uasm
 UASM = $(OUT_DIR)/uasm/uasm
+
+# UASM's generic Makefile only builds for Unix (-D __UNIX__ pulls in
+# sys/mman.h, which MinGW doesn't have); its GccWin.mak targets MinGW/Cygwin
+# natively with -D__NT__ and a self-contained CC recipe, so CC is not passed
+# there.  MinGW also ships no cc, so HOST_CC defaults to gcc on those hosts.
+ifneq (,$(filter MINGW% MSYS% CYGWIN%,$(UNAME_S)))
+HOST_CC ?= gcc
+UASM_MAKEFILE := GccWin.mak
+# Newer GCC errors (not just warns) on calls to undeclared functions in
+# UASM's own sources; GccWin.mak predates that default, unlike the Unix
+# Makefile which already disables it.
+UASM_MAKE_CC_ARG := extra_c_flags="-DNDEBUG -O2 -fomit-frame-pointer -Wno-implicit-function-declaration -Wno-incompatible-pointer-types"
+else
 HOST_CC ?= cc
+UASM_MAKEFILE := Makefile
+UASM_MAKE_CC_ARG := CC=$(HOST_CC)
+endif
 
 $(UASM_ARCHIVE):
 	@mkdir -p $(dir $@)
@@ -1079,7 +1095,7 @@ $(UASM): $(UASM_DIR)/gccmod.inc
 	@echo "Building UASM..."
 	@uasm_objs="main.o $$(sed -n 's|^\$$(OUTD)/\([A-Za-z0-9_]*\.o\).*|\1|p' \
 			$(UASM_DIR)/gccmod.inc)"; \
-		$(MAKE) -C $(UASM_DIR) CC=$(HOST_CC) \
+		$(MAKE) -C $(UASM_DIR) -f $(UASM_MAKEFILE) $(UASM_MAKE_CC_ARG) \
 			OUTD=$(abspath $(dir $@)) \
 			$$(for o in $$uasm_objs; do printf '%s ' "$(abspath $(dir $@))/$$o"; done) \
 			> $(dir $@)build.log 2>&1 || (cat $(dir $@)build.log >&2; exit 1); \
