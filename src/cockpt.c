@@ -111,10 +111,8 @@ int g_bForceDamageDisplayRedraw = 0; /* 0x0049b2ec */
 char g_szAutopilotWaitReason[28] = "Wait for ??????????????????"; /* 0x0049b2f0 */
 
 
-/* Clearing the communication resources sets the speaker to -1.  WC2's
- * unchecked side-table load then treats the last two bytes of
- * g_acShipLastAttacker as a signed word.  Reassemble that
- * layout-derived value without crossing a native global's sanitizer redzone. */
+/* With the speaker at -1, WC2 reads the side from the last two bytes of
+ * g_acShipLastAttacker; build that value without reading past the array. */
 #ifdef SDL_PORT
 #define COMM_SPEAKER_SIDE(obj) \
     ((obj) != -1 \
@@ -651,11 +649,8 @@ void update_bars(void)
 short get_mode(short i)
 {
 #ifdef SDL_PORT
-    /* The depth starts at -1 for VDU 0, so until something calls set_mode on
-     * it the original indexes one slot in front of the row and reads the last
-     * component of g_vPlayerAcceleration -- zero at mission init,
-     * which is the only time this happens.  Say zero rather than read across.
-     */
+    /* VDU 0's depth is -1 until set_mode runs; the original then read the slot
+     * before the row, which held zero. */
     if (g_acVduModeStackDepth[(int)i] < 0)
         return 0;
 #endif
@@ -2001,10 +1996,8 @@ void lock_off(void)
     if (g_nTargetLockCountdown > -1) {
         g_bTargetLockReadoutDirty = 1;
 #ifdef SDL_PORT
-        /* -1 is the no-weapon-selected sentinel, and the original indexes the
-         * slot array with it anyway -- nine bytes before the array, into the
-         * ion-drive damage table, where nothing is going to read as a
-         * torpedo. */
+        /* -1 means no weapon is selected; the original indexed the slots with
+         * it anyway. */
         if (g_nSelectedReleaseWeaponIndex >= 0 &&
 #else
         if (
@@ -2094,10 +2087,8 @@ void target_locking(signed char target)
         return;
     }
 #ifdef SDL_PORT
-    /* With no release weapon selected the original indexes the slot array
-     * with -1, nine bytes in front of it, and switches on whatever the
-     * ion-drive damage table happens to hold.  That is never a missile type,
-     * so it lands on the default arm below; take it directly. */
+    /* With no release weapon selected (-1), the original indexed in front of
+     * the slots and reached the default arm below; take it directly. */
     if (g_nSelectedReleaseWeaponIndex < 0) {
         lock_off();
         return;
@@ -3210,14 +3201,9 @@ void DrawPilotHandFrame(void)
     y = (short)(g_stPilotHandOrigin.y -
                 g_3_stDashViewport.top);
 #ifdef SDL_PORT
-    /* The dash viewport is the screen, and update_cockpit runs after
-     * RunSpaceFlight clears g_bRenderingSpaceFrame, so the copy into it
-     * below presented a half-updated cockpit and waited out a space-flight
-     * frame period on every new hand pose before the flight loop presented
-     * and waited again. Steering through poses on consecutive frames cut
-     * the frame rate, and with it the per-frame game speed, by a third.
-     * Hold the flag across the copies and leave presenting to the flight
-     * loop, as the 35th Anniversary Edition's executable does. */
+    /* Hold the flag across the copies and leave presenting to the flight loop,
+     * as the 35th Anniversary Edition does: each new hand pose otherwise
+     * presented a half-drawn cockpit and slowed the flight. */
     renderingSpaceFrame = g_bRenderingSpaceFrame;
     g_bRenderingSpaceFrame = 1;
 #endif

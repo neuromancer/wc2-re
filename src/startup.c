@@ -507,10 +507,8 @@ void main(short argc, char **argv)
         case 'V':
         case 'v':
 #ifdef SDL_PORT
-            /* DOS wc2.cfg uses a bare V for VGA. With cheats enabled,
-             * the Win32 developer parser otherwise treats atoi("") as
-             * series 0 and skips New Game/Continue. Explicit V<number>
-             * arguments still select a developer campaign. */
+            /* DOS wc2.cfg's bare V means VGA, not developer series 0;
+             * V<number> still selects a series. */
             if (argv[argumentIndex][1] == 0)
                 break;
 #endif

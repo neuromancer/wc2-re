@@ -898,12 +898,8 @@ void remove_object(short obj)
              g_asObjectType[obj] == 0x33))
 #ifdef SDL_PORT
         {
-            /* get_right_shape lends these ships a view packet that their
-             * resource slot preloaded (g_abObjectShapeOwned 0), and loads
-             * one for the ship only when none was preloaded.  Retail frees
-             * either kind here, so destroying a ship frees a preloaded view
-             * under every other ship of its type showing that view.  Free
-             * only a packet this ship owns; free_ship releases the rest. */
+            /* Free only a view this ship owns: a preloaded one is shared by
+             * the ships of its type, and free_ship releases it. */
             if (g_abObjectShapeOwned[obj] != 0)
                 FreePacketAndClear(&g_apObjectShape[obj], 0);
             g_abObjectShapeOwned[obj] = 0;
@@ -1125,13 +1121,9 @@ void transform_objects_to_your_view(void)
                 range = radius + 1;
             if (g_aeObjectClass[obj] >= OBJECT_CLASS_EXPLOSION) {
 #ifdef SDL_PORT
-                /* Wing2.exe takes the screen-width-to-range ratio with only
-                 * eight fraction bits, so a distant object's scale held still
-                 * and then jumped: the Concordia's by a third at 11 km and by
-                 * a quarter at 9 km (issue #62). WC1 keeps eight more bits,
-                 * and DOS WC2 scales smoothly. Take the same scale without
-                 * truncating the ratio, in double so a ship close enough to
-                 * fill the view cannot overflow. */
+                /* The same scale without truncating the ratio to eight
+                 * fraction bits, which made distant ships jump in size
+                 * (issue #62); in double, so a close ship cannot overflow. */
                 exactZoom = (double)(unsigned short)g_asObjectScale[obj] *
                             (double)(g_nScreenWidth & ~1) * 128.0 /
                             (double)(range -
@@ -1327,10 +1319,8 @@ void get_right_shape(short obj, FixedVector *direction)
         directionIndex =
             (short)(directionIndex + DIRECTION_VIEW_COUNT * 2);
 #ifdef SDL_PORT
-        /* SO2.exe 0x40B339: Ayer's Rock (resource 48) uses the fourth table
-         * section, a view of its own for each direction. The Kilrathi Saga
-         * build lacks that section and reads past the table; DOS SO2.EXE
-         * has it. */
+        /* SO2.exe 0x40B339: Ayer's Rock (resource 48) takes its views from the
+         * table's fourth section, one for each direction. */
         if (g_nSdlCampaign == 2 && shipType == 0x30)
             directionIndex =
                 (short)(directionIndex + DIRECTION_VIEW_COUNT);

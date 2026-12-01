@@ -67,10 +67,8 @@ int SdlGetChar(void);
 int SdlTraceEnabled(void);
 void SdlTracef(const char *format, ...);
 
-/* MSVC's far/near pointer size modifiers ("%Fs", "%Fp") are a no-op in a flat
- * model, but a modern compiler reads the F as a conversion of its own and
- * consumes an argument for it, which shifts every value after it.  These
- * wrappers rewrite the format and hand the rest to the C library unchanged. */
+/* printf without MSVC's far-pointer modifiers ("%Fs", "%Fp"), which a modern C
+ * library reads as conversions. */
 int SdlPrintf(const char *format, ...);
 int SdlFprintf(FILE *stream, const char *format, ...);
 int SdlSnprintf(char *buffer, size_t size, const char *format, ...);

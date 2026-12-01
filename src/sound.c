@@ -428,48 +428,26 @@ void ServiceSoundSystem(void)
         return;
     ix_system_service_sounds();
 #ifdef SDL_PORT
-    /* This whole block is a port-only rewrite of the original's
-     * speech-completion handling (see the #else branch for that);
-     * kept behind SDL_PORT so the reference build stays byte-
-     * comparable to the original for verification.
-     *
-     * The speech sound is delete-on-stop, so the call above can have
-     * freed it already this frame. Evaluate liveness into a local
-     * before touching g_pSpeechSnd, so a same-frame free
-     * still runs the stopped-handling block below instead of being
-     * skipped because the pointer already reads as 0. */
+    /* The port's speech completion. The delete-on-stop speech sound may have
+     * been freed above this frame: test it once here, so a freed sound still
+     * counts as stopped. */
     int speechIsLive = g_pSpeechSnd != 0 &&
                         ix_sound_is_live(g_pSpeechSnd);
     if (g_pSpeechSnd != 0 &&
         (!speechIsLive || ix_sound_is_playing(g_pSpeechSnd) == 0) &&
         g_16_nSpeechCompletionDelay <= 20) {
-        /* g_16_nSpeechCompletionDelay gates re-entry instead of
-         * g_bSpeechSoundActive: it resets to 0 in
-         * PlayRawSpeechBuffer whenever a new clip starts, so this
-         * block still only fires once per stopped clip, but the reset
-         * below can run on the first frame audio is observed stopped
-         * rather than waiting for the full grace period. */
+        /* Once per stopped clip (PlayRawSpeechBuffer resets the delay), on the
+         * first frame the speech is seen stopped. */
         if (g_16_nSpeechCompletionDelay == 0) {
-            /* The cutscene script polls g_2_bMovieStringAdvanceState
-             * (opcode 0x9c, screens.c) to know when speech has
-             * finished before advancing to the next line, so clearing
-             * these here -- immediately on stop, not after the grace
-             * period below -- keeps both the mouth and the next
-             * line's start in sync with when audio actually ends. */
+            /* Clear these as the speech stops, not after the grace period:
+             * opcode 0x9c waits on them to start the next line. */
             g_bSpeechSoundActive = 0;
             if (g_1_bSpaceFlightActive == 0) {
                 g_bCutsceneSpeechActive = 0;
                 g_2_bMovieStringAdvanceState = 0;
                 g_pszCutsceneSpeechCursor = 0;
-                /* g_pCurrentCutsceneSprite is whichever
-                 * object happens to be executing its own script
-                 * opcodes at the moment this runs (set/restored
-                 * around every sprite/plane's dispatch) -- not
-                 * necessarily the speaker. g_pLinkedCutsceneSprite_
-                 * 00499c64 is the sprite opcode 0x8a actually armed
-                 * for mouth animation, the same one
-                 * AnimateCutsceneSpeakerMouth (screens.c) itself
-                 * resets to frame 11 on its own early-return paths. */
+                /* Close the mouth of the sprite opcode 0x8a armed, which need
+                 * not be the sprite running now. */
                 if (g_pLinkedCutsceneSprite != 0) {
                     g_pLinkedCutsceneSprite->currentFrame = 11;
                     g_pLinkedCutsceneSprite->waitTicks = 0;

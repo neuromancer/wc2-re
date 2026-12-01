@@ -8,11 +8,9 @@
 short g_nAutopilotFormationShipCount = 0; /* 0x00493060 */
 short g_bAutopilotSequenceActive = 0; /* 0x00493064 */
 
-/* WC2's auto.c declares the autopilot debug flag two bytes wide where every
- * other translation unit declares it as a char.  In the retail image the byte
- * above it is padding, so the value is the same and only the load width
- * differs; on the port the byte above it is the sanitizer's redzone, so read
- * the flag at its own width there. */
+/* auto.c declares the autopilot debug flag two bytes wide where the other
+ * units declare a char; the port reads it at its own width, since the byte
+ * above is a sanitizer redzone there. */
 #ifdef SDL_PORT
 #define g_nAutopilotDebugEnabled g_bAutopilotDebugEnabled
 #else
@@ -51,12 +49,8 @@ void visit_the_cinema(int view, int obj, short frames)
         Update_3Space();
         if (skipRequested != 0)
             continue;
-        /* Retail renders this view with g_bRenderingSpaceFrame clear, so
-         * the copy to the screen in dump_buffer_to_screen presents the
-         * frame and the DIBslamReal below presents it again. Each present
-         * waits out a space-flight frame period, which slowed the fly-by
-         * to half the space-flight frame limit. Mark the render the way
-         * RunSpaceFlight does, so each frame is presented once. */
+        /* Mark the render as RunSpaceFlight does: retail presented each fly-by
+         * frame twice, at half the frame rate. */
         g_bRenderingSpaceFrame = 1;
         RenderSpaceViewFrame();
         g_bRenderingSpaceFrame = 0;

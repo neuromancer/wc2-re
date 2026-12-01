@@ -125,6 +125,8 @@ Keep comments clean and lean, as ScummVM does. This holds for port files and for
 - Comment only what the code cannot say for itself. Point to an issue (`#9`) rather
   than retell it.
 - A file's header says what the file is for, in a few lines.
+- For example, not a page of capture timings above the title's frame rates, but
+  `/* The title's loops have no clock, so the port paces them. */`.
 
 ## Behaviour
 

@@ -634,16 +634,8 @@ void real_vid_transmit(short obj, short message)
         size < g_nDigiSampleBytes) {
         DismissHudMessageIfShowing();
 #ifdef SDL_PORT
-        /* See issue #27: DismissHudMessageIfShowing() only arms the "-1"
-         * wait-for-speech sentinel (via set_message_time) when a HUD
-         * message was already showing. vid_equiv() only starts a new
-         * comm transmission once message_showing() is already false, so
-         * on the normal path the sentinel never gets armed here:
-         * check_message() then never sees g_9_nScreenMessageTimeNumber ==
-         * -1 and so never notices g_bSpeechPlaybackDone go
-         * true, leaving the comm portrait/VDU stuck once the speech line
-         * finishes playing. Arm the sentinel unconditionally so playback
-         * completion always gets observed. */
+        /* Arm the wait-for-speech sentinel whether or not a message was
+         * showing, so check_message sees the speech end (issue #27). */
         set_message_time(-1);
 #endif
         LoadAndPlaySpeechPacket(packetFile, message);

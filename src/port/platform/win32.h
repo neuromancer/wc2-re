@@ -83,14 +83,9 @@ typedef struct SdlDirectDraw2 *LPDIRECTDRAW2;
 typedef struct SdlDirectDrawSurface *LPDIRECTDRAWSURFACE;
 typedef struct SdlDirectDrawPalette *LPDIRECTDRAWPALETTE;
 
-/* The port stands in for a slice of the Win32 API with SDL.  A native Windows
- * host already has kernel32, user32, gdi32, advapi32 and winmm exporting those
- * same names, and its idea of a HANDLE, an HWND or a CRITICAL_SECTION is not
- * the port's, so defining our own would either collide at link time or bind
- * the game to a real entry point that does not understand these structures.
- * Give the port's versions their own names on every host and let the game's
- * Win32 spellings reach them through these macros; the shims below are
- * declared after the renaming, so they carry the prefixed names too. */
+/* The port's Win32 stand-ins take names of their own, so they meet neither a
+ * Windows host's libraries nor its structures; the game's Win32 spellings
+ * reach them through these macros. */
 #define CloseHandle SdlCloseHandle
 #define CreateEventA SdlCreateEventA
 #define CreateFileA SdlCreateFileA

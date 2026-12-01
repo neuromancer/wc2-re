@@ -92,10 +92,9 @@ short CanShipWeaponDamageTarget(short ship, short target)
 {
     if (g_aeObjectClass[ship] == OBJECT_CLASS_SHIP) {
 #ifdef SDL_PORT
-        /* fire() runs without a target (-1) when a ship that has lost its
-         * own fires at what it faces, such as a missile closing on it. The
-         * original then reads the four bytes in front of this table, which
-         * WC2, SO1 and SO2 all fill with ship 9's maximum shields. */
+        /* fire() can run without a target (-1); the original then read the
+         * four bytes in front of this table, ship 9's maximum shields in every
+         * release. */
         if (target < 0)
             return g_aasShipMaximumShield[9][0] < 1000 &&
                    g_aasShipMaximumShield[9][1] < 1000;
@@ -2402,11 +2401,9 @@ void fire(short obj, short target)
                             }
                         }
 #ifdef SDL_PORT
-                        /* The scan above measured other ships; this measures
-                         * the target again for the remaining weapons. With
-                         * no target the original measures index -1 of the
-                         * position, radius and heading tables, which hold no
-                         * ship, so restore what the caller aimed at. */
+                        /* Measure the target again for the remaining weapons;
+                         * with none, restore what the caller aimed at rather
+                         * than measure index -1. */
                         if (target < 0) {
                             g_nTargetRange = nearestRange;
                             g_nFacingToTarget = aimFacing;
@@ -2611,10 +2608,8 @@ short fire_turrets(short obj)
     for (turret = 0;
          turret < (signed char)g_aShipWeapons[obj][0];
 #ifdef SDL_PORT
-         /* WC2 walks the fitting pointer forward here before anything sets it -
-          * this loop indexes the array directly and the loop below starts the
-          * pointer over - and advancing an indeterminate pointer is undefined
-          * behaviour the sanitizers catch.  Leave it alone on the port. */
+         /* WC2 advances the fitting pointer before anything sets it, which is
+          * undefined behaviour; this loop indexes the array instead. */
          turret++) {
 #else
          turret++, fitting++) {
@@ -2857,10 +2852,9 @@ short fire_weapon(short obj, short weapon)
                 g_acShipTarget[missile] =
                     g_acShipTarget[obj];
 #ifdef SDL_PORT
-                /* View 4 is the player's torpedo-lock view.  Retail tests
-                 * only the view, so a torpedo any ship launches meanwhile
-                 * takes the player's saved lock, or -1 when none is saved.
-                 * Keep that lock for the player's own shot. */
+                /* View 4 is the player's torpedo-lock view: only the player's
+                 * torpedo takes its lock, not one another ship launches
+                 * meanwhile. */
                 if (obj == 0 && g_nCurrentView == 4)
 #else
                 if (g_nCurrentView == 4)

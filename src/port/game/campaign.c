@@ -5,10 +5,6 @@ int g_nSdlCampaign;
  * scene has already shown the player's death. */
 short g_bSdlScriptedDeath;
 
-/* SO1.exe 0x4509AB, 0x450A36 and 0x450AF9 (identical in SO2.exe): a Confed
- * ship with comm portrait 28, Thrakhath in SO1 series 4 mission 3, is out of
- * contact while it flies to its warp point. The expansions index the tables
- * without checking the ship number; outside them nothing is departing. */
 /* SO2.exe 0x4389C5: capital ships and bases load 37 views, but SO2's Ayer's
  * Rock (resource 48) has 62. The 25 beyond the usual set follow the four
  * records in sections 37-40, in sections 41-65. */
@@ -17,6 +13,9 @@ int SdlShipViewCount(short resourceType)
     return g_nSdlCampaign == 2 && resourceType == 0x30 ? 0x3e : 0x25;
 }
 
+/* SO1.exe 0x4509AB, 0x450A36 and 0x450AF9 (the same in SO2.exe): a Confed
+ * ship with comm portrait 28, Thrakhath's in SO1 series 4 mission 3, is out of
+ * contact while it flies to its warp point. */
 int SdlIsDepartingCommContact(short ship)
 {
     return g_nSdlCampaign != 0 && ship >= 0 &&
@@ -26,13 +25,9 @@ int SdlIsDepartingCommContact(short ship)
            g_asShipMissionType[ship] == MISSION_TYPE_GOTO_WARP;
 }
 
-/* Cloaked ships. A cloaked ship decloaks only when it fires (fire,
- * 0x414DC0), and nothing else ends a cloak: one that stops attacking, or never
- * gets a shot at an evading player, stays invisible for the rest of the
- * mission while autopilot still counts it as near (issue #9). After a minute
- * cloaked it decloaks as firing would, through ResetShipCloakState so that the
- * flight recorder sees it, then waits half a minute before cloaking again.
- * In the flight harness nearly every cloak ends by firing within 400 frames. */
+/* A cloaked ship decloaks only when it fires, so one that never fires stays
+ * hidden all mission (issue #9): after a minute it decloaks as firing would,
+ * then waits half a minute before cloaking again. */
 #define SDL_CLOAK_LIMIT_FRAMES 1200
 #define SDL_CLOAK_RECHARGE_FRAMES 600
 
@@ -63,16 +58,10 @@ void SdlResetShipCloakRecharge(short ship)
         g_asSdlCloakRecharge[ship] = 0;
 }
 
-/* Objectives that bring the flight path back to a nav point. The objective
- * sweep (update_cockpit) marks any objective the player passes within 1500 m
- * of as visited, current or not, and set_next_destination later skips it. A
- * flight path that leaves a nav point and comes back to it, as SO1 series 1
- * mission 4's return to Rigel's jump point does, so lost its way home on the
- * way out: after Nav1 the nav computer pointed at the other system and
- * autopilot answered "Jump Point" (issue #9). Such a later visible nav-point
- * objective, still ahead on the flight path, with another nav point between it
- * and the earlier visible objective at the same nav point, is not visited by
- * passing it. */
+/* Passing within 1500 m of a nav-point objective marks it visited, which lost
+ * the way home on a path that returns to the same nav point (issue #9): such a
+ * later objective, with another nav point between it and the earlier one, is
+ * not visited by passing it. */
 int SdlObjectiveIsPendingReturn(short objective)
 {
     short nav;
@@ -103,14 +92,9 @@ int SdlObjectiveIsPendingReturn(short objective)
     return 0;
 }
 
-/* Scenes queued for a nav point's fight. A wave command queues a mid-flight
- * scene to play once the last Kilrathi of the sphere is gone, but the scene
- * stayed queued after the player left, and the next sphere cleared of
- * Kilrathi played it: SO2 series 2 mission 3's bomb at Nav3 killed a player
- * who had heeded the warning and then cleared Nav1 (issue #9). The scene now
- * arms only in the sphere that queued it; it stays queued meanwhile, so a
- * player who returns and finishes that fight still gets it, as the missions
- * that end the flight with scene 117 need. */
+/* A queued mid-flight scene plays when a sphere is cleared of Kilrathi: only
+ * in the sphere that queued it (issue #9). It stays queued until then, for the
+ * missions that end the flight with scene 117. */
 static short g_nSdlQueuedSceneNavPoint = -1;
 
 /* ProcessMissionWaveCommands, for each scene command. Modes 0-3 and 5 queue
@@ -139,10 +123,8 @@ void SdlLandShipAtHome(short obj)
     remove_object(obj);
 }
 
-/* coming_home, when home is not in this nav sphere, as for a Confed ship
- * that arrives at the return jump point of WC2's series 4 mission 3: the ship
- * has reached the spot where home would be. A fighter lands there; a capital
- * ship stops. */
+/* coming_home, when home is not in this sphere: the ship has reached where
+ * home would be. A fighter lands; a capital ship stops. */
 void SdlReachAbsentHome(short obj)
 {
     if (g_aeObjectClass[obj] == OBJECT_CLASS_SHIP)
@@ -151,10 +133,8 @@ void SdlReachAbsentHome(short obj)
         approach_zero_speed(obj);
 }
 
-/* TryBeginStarSystemJump. A jump's arrival point is a jump point too, and the
- * new system's jump drive is unused, so a second jump started there; with no
- * active nav point left in another system, CompleteStarSystemJump read past
- * the nav points. */
+/* TryBeginStarSystemJump: a jump needs an active nav point in another system,
+ * or CompleteStarSystemJump reads past the nav points. */
 int SdlStarSystemJumpHasDestination(void)
 {
     short nav;
@@ -179,9 +159,8 @@ int SdlShipAvoidsCollisions(short obj)
     return 0;
 }
 
-/* warp, before it takes an object for the jump's flash. With none free, the
- * ship itself became the flash: the player's jump never ended, and a wingman
- * jumping along was lost. Make room by removing dust, debris, a shot or an
+/* warp, before it takes an object for the jump's flash: with none free the
+ * ship itself became the flash, so remove dust, debris, a shot or an
  * explosion. */
 void SdlFreeObjectForJumpFlash(short ship)
 {
@@ -209,14 +188,10 @@ void SdlFreeObjectForJumpFlash(short ship)
     }
 }
 
-/* new_sphere_shapes frees the resource slots of types the next nav point or
- * wave does not preload, while a ship can still be in the sphere on one: a
- * ship travelling with the player, such as WC2's Kamekh, a survivor of the
- * last wave, or one still dying.  The ship reaches its type only through the
- * slot's index, so it takes the records of whatever type is loaded there
- * next, and get_right_shape loads a capital ship's views from that type's
- * file.  Given get_shape_slot's choice, prefer a free slot that no object
- * uses; keep the choice when every free slot is used. */
+/* new_sphere_shapes frees the slots of types the next nav point does not
+ * preload, while ships of those types may stay in the sphere and would take
+ * the next type's records. Prefer a free slot no object uses; keep
+ * get_shape_slot's choice when every free slot is used. */
 short SdlUnclaimedShapeSlot(short slot)
 {
     short candidate;
@@ -236,11 +211,9 @@ short SdlUnclaimedShapeSlot(short slot)
     return slot;
 }
 
-/* Both expansions' STARTGLB files use campaign slot zero, like the base game.
- * Select their files at the host boundary rather than changing the serialized
- * campaign globals or the retail engine's campaign numbering. Only bare game
- * filenames are redirected; explicit paths (including pilot imports) are not.
- * Keep saves and temporary state separate from the base campaign. */
+/* The expansions use campaign slot zero, like WC2: give their bare file names
+ * their own files, saves and temporary state included; explicit paths are left
+ * alone. */
 const char *SdlCampaignPath(const char *path)
 {
     static const char *const names[][3] = {
@@ -464,19 +437,10 @@ int SdlTryImportExpansionPilot(void)
     return 1;
 }
 
-/* Issue #71. A new pilot can be a WC1 pilot: the personnel database's
- * [T]ransfer lists the player's pilot of each WC1 game in SAVEGAME.WLD, asks
- * for a first name and keeps the last name, callsign, missions and kills. The
- * Kilrathi Saga offers its own WC1, which the registry places ("Installed To:"
- * plus wc1\gamedat, GetLegacyGameDataPath), or a DOS one whose path the player
- * types, 25 characters at most. The port has neither that registry nor such
- * short paths, so it looks for WC1's GAMEDAT: for [W]ing Commander, the folder
- * wc1-re's launcher keeps in launcher.ini, in the settings folder this port
- * shares, then a Kilrathi Saga copy beside WC2's own install; for the [D]os
- * version, a DOS copy beside it, before asking. Beside is GOG's layout, Wing
- * Commander I next to Wing Commander II with Kilrathi_Saga and DOS inside, or
- * the Kilrathi Saga's wc1 next to wc2. A folder counts if it holds
- * SAVEGAME.WLD. */
+/* Issue #71: the personnel database's [T]ransfer takes a WC1 pilot from WC1's
+ * SAVEGAME.WLD. With no registry to find it, look for WC1's GAMEDAT: wc1-re's
+ * folder from its launcher.ini, then a Kilrathi Saga or, for [D]os, a DOS copy
+ * beside WC2's install, before asking. */
 #define SDL_LEGACY_PATH_SIZE 0x400
 
 /* folder/SAVEGAME.WLD in any case: the folder as found, for the transfer to

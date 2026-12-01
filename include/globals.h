@@ -1194,11 +1194,8 @@ extern short g_anYawGoal[12]; /* 0x004954c0 */
 extern short g_asObjectCounter[SPACE_OBJECT_COUNT]; /* 0x00494be0 */
 extern short g_nTargetShip; /* 0x004931a0 */
 #ifdef SDL_PORT
-/* Read and written by object index throughout the game -- objects run to 66 --
- * while the original's array has room for twelve ships and simply runs into
- * the per-ship arrays that follow it in .data.  The port gives it the extent
- * its indices actually need, so those accesses stay inside it; the reference
- * build keeps the original's twelve and its original neighbours. */
+/* Indexed by object, up to SPACE_OBJECT_COUNT; the original's twelve entries
+ * run into the arrays after it. */
 extern short g_aeSpecialManeuver[SPACE_OBJECT_COUNT]; /* 0x00495600 */
 #else
 extern short g_aeSpecialManeuver[12]; /* 0x00495600 */

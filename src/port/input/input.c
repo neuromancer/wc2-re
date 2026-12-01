@@ -223,10 +223,8 @@ int SdlGetAsyncKeyState(int virtualKey)
     case 0xbe:
         scanCode = SDL_SCANCODE_PERIOD;
         break;
-    /* WC2 polls five keys WC1 never did.  Space and Return are the fire and
-     * lock buttons the flight loop reads through KeyboardMousePump, and the
-     * keypad three set the cursor step; without them the shim answered "up"
-     * for every one of them. */
+    /* Space and Return, the fire and lock keys KeyboardMousePump reads, and
+     * the keypad's cursor-step keys. */
     case VK_SPACE:
         scanCode = SDL_SCANCODE_SPACE;
         break;

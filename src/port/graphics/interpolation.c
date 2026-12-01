@@ -1,26 +1,7 @@
-/* Spaceflight frame interpolation (issue #69), after wc1-re's.
- *
- * WC2 steps its spaceflight once per frame. RunSpaceFlight waits for its
- * frame timer (g_nSpaceFramePeriod, 50 ms in the port) and DIBslamReal for
- * the frame rate cap (g_fSpaceFlightFrameRate, 20 by default), so flight
- * advances about 18 times a second. This keeps that step and its timing,
- * and fills the wait before the next step with frames drawn between the
- * last two steps: each object is moved and turned part of the way from
- * where the previous step left it, and the view is drawn again and
- * presented. The cockpit around the view keeps the step's own drawing.
- * The autopilot's fly-by and the death camera, which step the simulation
- * in loops of their own paced by the cap alone, are filled in the same way.
- *
- * An in-between frame runs the drawing half of RenderSpaceViewFrame with
- * the state it writes saved and restored, so the simulation never sees it.
- * What RunSpaceFlight drew over the view after it -- update_cockpit's
- * instruments, which the full-screen HUD draws over the view every step,
- * and the HUD message -- is laid over the new view as the step drew it,
- * and the message is drawn again. The mouse-steering pointer is drawn
- * where the mouse is at the time. The frame does not respawn stars or place
- * exhaust, which call rand(), nor advance the missile lock, engage the ITTS
- * or blink the target bracket, and it never loads a capital ship's view.
- * What is shown runs one step behind the simulation. */
+/* Smooth spaceflight (issue #69): between the steps, frames drawn with each
+ * object part of the way from its previous pose, the cockpit as the step drew
+ * it. An in-between frame restores everything it writes, so the simulation is
+ * the same with or without it; the view runs one step behind. */
 #include "game.h"
 
 #include "video_internal.h"
@@ -43,14 +24,7 @@ typedef struct SavedRange {
 
 #define SAVED(name) {(void *)&(name), sizeof(name)}
 
-/* Everything an in-between frame writes: the poses it moves, the slot
-   draw_nav_pointer takes or frees, what the view transform, sorting and
-   drawing produce, the HUD's lock, lead and bracket state, the HUD
-   message's, the cockpit display mode RenderSpaceViewFrame swaps around
-   its copy, the mouse-steering pointer, the screen's stale flag, which
-   drawing to the screen sets after the step's present has cleared it, and
-   the screen viewport, whose top dump_buffer_to_screen moves around its
-   copy: the death camera's frames run inside that copy, which presents. */
+/* Everything an in-between frame writes, restored after it. */
 static const SavedRange g_aSavedFlightState[] = {
     SAVED(g_aeObjectClass), SAVED(g_acObjectOwner), SAVED(g_nNavPointerObject),
     SAVED(g_aShipPosition), SAVED(g_aShipForwardVector),
@@ -86,10 +60,9 @@ static int g_bPreviousPosesValid;
 static int g_bStepFrameDrawn;
 static int g_bStepDrewObjects;
 static DWORD g_dwStepStartTicks;
-/* Whether the step is one of RunSpaceFlight's own: those wait for its
-   frame timer as well as the frame rate cap, and draw the instruments and
-   the pending HUD message over the view. The autopilot's fly-by and the
-   death camera wait for the cap alone and draw nothing over the view. */
+/* Whether the step is RunSpaceFlight's own, which also waits for its frame
+   timer and draws the instruments and the HUD message over the view; the
+   fly-by's and the death camera's do neither. */
 static int g_bFlightLoopStep;
 /* The steps' period as measured, a running average: SDL fires the frame
    timer a little later than its period asks. */
@@ -260,11 +233,9 @@ void SdlCaptureFlightView(void)
     g_bFlightViewCaptured = 1;
 }
 
-/* Before the step's frame is presented: when the step drew one,
-   DIBslamReal leaves its present to ThrottleFrameAndDrawFps, which
-   interpolates up to it. flightLoop tells RunSpaceFlight's own steps, which
-   draw over the view after SdlCaptureFlightView, from the fly-by's and the
-   death camera's, which draw nothing over it. */
+/* Before the step's frame is presented: DIBslamReal leaves the present to
+   ThrottleFrameAndDrawFps, which interpolates up to it. flightLoop is set for
+   RunSpaceFlight's own steps. */
 void SdlDeferFlightFrame(int flightLoop)
 {
     const unsigned char *screen;
@@ -407,11 +378,10 @@ static int64_t EyeStepSpeed(void)
     return speed;
 }
 
-/* Moves each object part of the way back to its previous pose. A slot whose
-   object changed, a jump its velocity does not explain (a respawn, the
-   autopilot or a jump) and a sharp turn (a view change) show the step's own
-   pose. Stars and dust are respawned by direction, and children follow
-   their parents. */
+/* Moves each object part of the way back to its previous pose. A new object, a
+   jump its velocity does not explain or a sharp turn keeps the step's pose;
+   stars and dust are respawned by direction, and children follow their
+   parents. */
 static void InterpolatePoses(int alpha)
 {
     int64_t moved;
@@ -565,11 +535,9 @@ void SdlDrawInterpolatedFlightFrame(int alpha)
     RestoreFlightState();
 }
 
-/* ThrottleFrameAndDrawFps, before waiting for the frame rate cap: frames
-   until the step is due, each drawn at its expected display time. The step
-   is due when both the cap's deadline and RunSpaceFlight's frame timer,
-   started with the step, have passed. The last frame ends at the step
-   itself, as the game would have presented it. */
+/* ThrottleFrameAndDrawFps, before waiting for the frame rate cap: frames until
+   the step is due (the cap's deadline and RunSpaceFlight's frame timer both
+   passed), the last at the step itself. */
 void SdlPresentInterpolatedFlightFrames(DWORD deadline, long interval)
 {
     long timerInterval;

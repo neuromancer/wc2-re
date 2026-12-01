@@ -689,18 +689,9 @@ void InitializeCockpitResources(short shipType)
     LoadShapeSet(g_aCockpitCommonShapeResources, 0,
                  g_7_szCockpitAssetFilenameText);
 #ifdef SDL_PORT
-    /* See issue #30: LoadShapeSet aborts the whole list on the first
-     * missing resource, and g_1_pDashWeaponPicture (the ship's
-     * cockpit weapon-display shape, section 12 of the ship-specific
-     * pcshipNN.v file) is legitimately absent for ship types that have
-     * no cockpit weapon display -- code elsewhere already null-checks it
-     * before use. But that abort also skips every later entry in the
-     * same list, including g_18_pCockpitIndicatorShape (the target
-     * VDU's shield-strength indicator sprite, cockpit.vga section 4),
-     * which has nothing to do with the ship-specific failure and is
-     * always present. The result: any ship without a cockpit weapon
-     * display never shows shield strength on a locked target, even at
-     * full shields. Load it directly if the set above left it null. */
+    /* LoadShapeSet stops at the first missing shape, and a ship without a
+     * cockpit weapon display has none, so the target VDU's shield indicator
+     * after it was never loaded (issue #30). */
     if (g_18_pCockpitIndicatorShape == 0) {
         g_18_pCockpitIndicatorShape =
             FetchDiskPacketRetrying("cockpit.vga", 4, 0x40);

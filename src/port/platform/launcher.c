@@ -553,10 +553,8 @@ int main(int argumentCount, char **arguments)
     g_196_nInputTimerTicks = 0;
     AllocateApplicationScratchBuffer();
     g_bApplicationControllerActive = 1;
-    /* RunGameApplication receives the number of arguments after argv[0].
-     * Its recovered option loader starts copying at argv[1], then preserves
-     * WC2's original one-token lookahead by exposing one fewer argument to
-     * the game's parser. */
+    /* The arguments after argv[0]; the option loader shows the game's parser
+     * one fewer, as WC2's one-token lookahead expects. */
     SdlRunGameApplication(argumentCount, arguments);
     g_bApplicationShutdownStarted = 1;
     ReleaseApplicationScratchBuffer();

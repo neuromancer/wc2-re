@@ -133,10 +133,8 @@ int SdlChangeDirectory(const char *path)
 }
 
 /*
- *  The game removes a file by the name it writes, but a case-sensitive host
- *  can be holding it under the case the install shipped.  Resolve first, the
- *  way SdlOpen does, or the removal quietly misses and the next create
- *  runs into whatever was left behind.
+ *  Resolve the name's case first, as SdlOpen does: a case-sensitive host may
+ *  hold the file under the install's case.
  */
 int SdlUnlink(const char *path)
 {
@@ -252,10 +250,8 @@ char *SdlUltoa(unsigned long value, char *text, int radix)
 }
 
 /*
- *  MSVC's _findfirst/_findnext directory walk.  WC2 uses it to enumerate the
- *  pilot and saved-game files, so the shim only has to honour the shell-style
- *  patterns the game actually passes ("*.PLT", "SAVE*.*", ...) and fill in the
- *  name and size fields; the timestamps stay zero because nothing reads them.
+ *  MSVC's _findfirst/_findnext, for the game's pilot and saved-game patterns
+ *  ("*.PLT", "SAVE*.*"); only the name and size are filled in.
  */
 typedef struct SdlFindHandle {
     DIR *directory;
@@ -549,14 +545,11 @@ int SdlResolvePath(const char *path, char *resolved,
 #endif
 
 /*
- *  Shared by every host.  Rewriting the formats and gating the trace are not
- *  POSIX-specific concerns.
+ *  For every host: the format rewriting and the trace.
  */
 /*
- *  Rewrite a printf format the way MSVC would have read it: drop the far/near
- *  pointer size modifiers, which are meaningless in a flat model but which
- *  clang treats as conversions in their own right.  Anything the state machine
- *  does not recognise is copied through untouched.
+ *  Rewrites a printf format as MSVC read it, without the far/near pointer size
+ *  modifiers; anything else is copied unchanged.
  */
 static const char *SdlPortableFormat(const char *format, char *scratch,
                                         size_t scratchSize)
@@ -665,8 +658,7 @@ int SdlFprintf(FILE *stream, const char *format, ...)
 }
 
 /*
- *  There is no console to read on any host, so the acknowledgement wait
- *  becomes a pump of the SDL event queue.
+ *  No host has a console to read: pump the events instead.
  */
 int SdlGetChar(void)
 {
@@ -675,8 +667,7 @@ int SdlGetChar(void)
 }
 
 /*
- *  The game changes into its data directory on the way in, so a file it
- *  cannot open says more with the directory it was looking in.
+ *  The directory the game looked in, for its file errors.
  */
 #define SDL_WORKING_DIRECTORY_SIZE 4096
 

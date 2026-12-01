@@ -64,9 +64,8 @@ enum SdlLauncherExplicitOption {
 };
 
 /* Spaceflight's frame rate, which the game's speed follows, in half frames a
- * second: Normal is the Kilrathi Saga's 20, Slow 15, the pace its frame timer
- * held the Kilrathi Saga's WC2 to, and [ and ] in flight set any rate from 8
- * to 32 in half steps. */
+ * second: Normal is the Kilrathi Saga's 20 and Slow its frame timer's 15; in
+ * flight, [ and ] set 8 to 32. */
 enum SdlLauncherFlightFps {
     SDL_LAUNCHER_FLIGHT_FPS_MINIMUM = 16,
     SDL_LAUNCHER_FLIGHT_FPS_SLOW = 30,

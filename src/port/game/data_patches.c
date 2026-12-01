@@ -1,15 +1,7 @@
-/* SDL-only corrections to decoded Origin packets. Adapted from wc1-re.
- * No disk writes.
- * Both GetPacketSize and PacketLoad go through OpenPacketSection, so callers
- * allocating their own buffers see exactly the same size as the reader.
- *
- * Patches identify a filename, packet section, length and CRC32.
- * Unknown or already corrected assets pass through unchanged. Edits
- * are relative to the original decoded section.
- * See data_patch_table.h and bin/buildDataPatches.py for the documented fixes,
- * mission_patches.h for mission data the original games cannot load, and
- * cutscene_patches.h for cutscene shots whose motion is counted in drawn
- * frames (bin/buildCutscenePatches.py). */
+/* Corrections to decoded Origin packets, in memory only. Each patch names its
+ * file and section, with the original's length and CRC32; anything else passes
+ * unchanged. See data_patch_table.h, mission_patches.h and
+ * cutscene_patches.h. */
 #include "game.h"
 
 typedef struct SdlDataEdit {

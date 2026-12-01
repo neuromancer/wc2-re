@@ -1,8 +1,6 @@
 /*
- * Portable counterparts for the hand-written raster library.  The Win32 build
- * assembles the original routines from src/raster.asm; the SDL build compiles
- * these instead.  The library's tables are defined for this build in
- * src/globals.c.
+ * Portable counterparts of the hand-written raster library (src/raster.asm in
+ * the Win32 build); its tables are in src/globals.c.
  */
 #include "game.h"
 

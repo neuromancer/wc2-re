@@ -850,10 +850,9 @@ int GetNextInputEvent(InputEventState *state)
         FlushInputEvents();
     g_nNextInputQueueFlushTick = g_196_nInputTimerTicks + 20;
 #ifdef SDL_PORT
-    /* Retail reads the first queued motion event and then drops the whole
-     * queue behind it, so a key or click made while the mouse moved was
-     * lost. Skip motion that later motion replaces instead, so the newest
-     * position is the one read, and keep the keys and clicks (below). */
+    /* Retail dropped the queue behind the first motion event, losing keys and
+     * clicks made while the mouse moved: skip only motion that later motion
+     * replaces. */
     while (g_pInputEventHead != 0 &&
            g_pInputEventHead->type == INPUT_EVENT_MOUSE_MOVE) {
         for (later = g_pInputEventHead->next;
@@ -1830,12 +1829,9 @@ void draw_sorted_objects_to_buffer(void)
             break;
 #ifdef SDL_PORT
         objectClass = g_aeObjectClass[object];
-        /* The enhanced backend records each sprite at a sub-pixel position
-         * instead of stamping it into the indexed buffer.  Redo the
-         * perspective divide in double precision, and only trust the result
-         * when it rounds to the screen position the game already computed --
-         * that is what proves it is the same projection and not an object the
-         * game placed some other way. */
+        /* The enhanced renderer places sprites at sub-pixel positions: redo
+         * the projection in floating point, and trust it only when it rounds
+         * to the game's own position. */
         enhancedScreenX = (float)(short)(
             g_asObjectScreenX[object] + g_15_nStoredScreenViewCentreX);
         enhancedScreenY = (float)(short)(
@@ -1844,10 +1840,8 @@ void draw_sorted_objects_to_buffer(void)
             objectClass != OBJECT_CLASS_FIXED_OBJECT &&
             object != g_nNavPointerObject &&
             g_aObjectViewPosition[object].z != 0) {
-            /* transform_objects_to_your_view's own divide, which truncates
-             * toward zero. WC1's form, ending in ">> 8", rounds down: left
-             * of and above the centre it never matched, so those objects
-             * moved a whole game pixel at a time (issue #62). */
+            /* transform_objects_to_your_view's divide, which truncates toward
+             * zero (issue #62). */
             projectedScreenX = (short)DivideFixed(
                 MultiplyFixed(g_nScreenWidth >> 1,
                               g_aObjectViewPosition[object].x),
@@ -2373,11 +2367,8 @@ void FlushPendingInputEvents(void)
 long GetNamedPacketSize(const char *filename, short section)
 {
 #ifdef SDL_PORT
-    /* GetPacketSize reports a missing packet as (unsigned int)-1, which
-     * retail's 32-bit long turns into -1. A 64-bit long widens it to
-     * 4294967295 instead, so a "> 0" test passes and the caller loads the
-     * missing packet and exits; real_vid_transmit does for a speaker with
-     * no communic.t file. Keep retail's -1. */
+    /* Keep retail's 32-bit -1 for a missing packet, which a 64-bit long would
+     * widen to a size. */
     return (int)GetPacketSize(filename, section);
 #else
     return GetPacketSize(filename, section);

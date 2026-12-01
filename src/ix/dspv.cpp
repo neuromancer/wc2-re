@@ -47,10 +47,8 @@ void ix_dspv_clear_active(int voice)
         exit(-1);
     }
 #ifdef SDL_PORT
-    /* Retail clears the flag without the mixer lock.  Callers free the
-     * voice's sample next (stop_all_sounds deletes every sample), and the
-     * SDL callback may be partway through mixing it; waiting for the lock
-     * lets that pass finish first. */
+    /* Take the mixer lock, unlike retail: the caller frees the voice's sample
+     * next, and the audio callback may be mixing it. */
     EnterCriticalSection(&g_7_csMixer);
     g_2_voices[voice].flags &= ~IX_VOICE_ACTIVE;
     LeaveCriticalSection(&g_7_csMixer);

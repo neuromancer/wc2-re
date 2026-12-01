@@ -54,11 +54,8 @@ short CreateDataFile(const char *path)
         return 0;
     }
 #ifdef SDL_PORT
-    /* WC2 stores the descriptor in a word and then compares it against a
-     * full -1, so a failed open never reaches the branch above and the caller
-     * reports a bare error code instead.  The port says which file it could
-     * not create and why, because on a host the reason is usually the
-     * directory's permissions. */
+    /* The test above never sees a failed open (the descriptor is a word): say
+     * which file could not be created, and why. */
     if ((short)fd == -1) {
         fprintf(stderr, "Unable to create '%s' in '%s': %s\n", path,
                 SdlDescribeWorkingDirectory(), strerror(errno));

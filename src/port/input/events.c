@@ -258,21 +258,16 @@ static void SdlQueueMouseMotion(unsigned short x, unsigned short y,
 {
     InputEvent *queued;
 
-    /* WC2's motion event is type 3 -- that is what MainWindowProc queues for
-     * WM_MOUSEMOVE, and what QueueInputEvent watches for when it updates the
-     * cursor position the game draws and reads.  Queueing WC1's type 13 left
-     * the pointer pinned wherever the last click had put it. */
+    /* WC2's motion event is type 3, as MainWindowProc queues it for
+     * WM_MOUSEMOVE. */
     queued = g_pInputEventTail;
     if (queued != 0 && queued->type == INPUT_EVENT_MOUSE_MOVE) {
         queued->x = (short)x;
         queued->y = (short)y;
         queued->primaryButton = (short)primaryButton;
         queued->secondaryButton = (short)secondaryButton;
-        /* Same bits QueueInputEvent sets: primary is bit 0, secondary is
-         * bit 1.  WC1 put them one place higher, and player_input reads
-         * modifiers & 2 as "secondary held" to mean afterburner and roll --
-         * so with WC1's numbering, dragging with the left button engaged the
-         * afterburner instead of pitching and yawing. */
+        /* The button bits QueueInputEvent sets: bit 0 primary, bit 1
+         * secondary. */
         queued->modifiers &= ~(unsigned int)(
             INPUT_MOD_PRIMARY_BUTTON | INPUT_MOD_SECONDARY_BUTTON);
         if (primaryButton != 0)
@@ -326,11 +321,8 @@ void SdlResumeMouseGrab(void)
     SdlApplyMouseGrab();
 }
 
-/* Issue #72: mouse steering centres on the reticle, the view's centre.
- * Retail centred it on the middle of the view's rectangle: in the cockpit
- * that is the reticle, but the cockpitless view (F1) fills the screen and
- * keeps the cockpit's reticle, so flying straight took the pointer 31 pixels
- * below it, and switching views moved that point under the pointer. */
+/* Mouse steering centres on the reticle (issue #72), not on the middle of the
+ * view's rectangle, which F1's full-screen view moves. */
 void SdlCentreFlightMouse(void)
 {
     SetPersonnelMousePosition(g_15_nStoredScreenViewCentreX, g_37_nViewCenterY);
@@ -433,17 +425,9 @@ static void SdlToggleFullscreen(Uint32 windowId)
         SDL_SetWindowMouseGrab(window, SDL_TRUE);
 }
 
-/* WM_CHAR's contribution: the typed character, shift applied.  The game only
- * reads it for text entry, and the virtual key covers everything else.
- *
- * Real WM_CHAR also fires for Backspace, Tab, Enter and Escape, with their
- * usual C0 control codes (0x08, 0x09, 0x0d, 0x1b) -- TranslateMessage()
- * does not restrict itself to printable output. GetNextInputEvent's type-4
- * handling (eventmgr.c) surfaces this value, not the virtual key, as the
- * event's final value, so zeroing those four here made WaitForAnyInputPress
- * see 0 -- "no key yet" -- for them, and its caller would loop past the
- * keypress waiting for a different one that never came. See issue #21
- * (Enter never submits a pilot-name text field). */
+/* WM_CHAR's character, shift applied. Backspace, Tab, Enter and Escape keep
+ * their control codes, as with TranslateMessage: WaitForAnyInputPress reads
+ * this value (issue #21). */
 static int SdlKeyCharacter(Uint16 modifiers, int virtualKey)
 {
     int shifted;
@@ -512,10 +496,9 @@ static int SdlIsAltRadioHotkey(int virtualKey)
         virtualKey == 'F' || virtualKey == 'H' || virtualKey == 'T';
 }
 
-/* In flight, the original reads an Alt chord as a system key
- * (MainWindowProc's WM_SYSKEYDOWN): a wingman command's chord latches the
- * command and is not queued as a key press, so Alt+A does not also engage
- * the autopilot. Its release is dropped with it. */
+/* In flight a wingman command's Alt chord latches the command without queuing
+ * a key press, as WM_SYSKEYDOWN did, so Alt+A does not also engage the
+ * autopilot; its release is dropped too. */
 static Uint8 g_abSdlRadioChordKeys[SDL_NUM_SCANCODES];
 
 /* When each game key last went down, for SdlSustainHeldFlightKeys. */
@@ -561,12 +544,9 @@ static void SdlQueueGameKey(SDL_Scancode key, SDL_Keycode symbol,
     if (pressed && scanCode == 1)
         g_bSceneEscapeRequested = 1;
     if (scanCode != 0) {
-        /* WC2 queues one event per key, the way MainWindowProc does: type 4
-         * for a press and 5 for a release, the virtual key in value -- which
-         * is what WaitForAnyInputPress hands back and ReadTextInput reads as
-         * a character -- with the scan code and the character alongside it.
-         * WC1's numbering put presses on type 3, which is WC2's mouse move,
-         * so a keypress read as a pointer twitch and Enter never arrived. */
+        /* One event per key, as MainWindowProc queues it: type 4 for a press
+         * and 5 for a release, with the virtual key, scan code and
+         * character. */
         /* TakeInputPressCount consumes and clears pending presses. A key
          * release must not cancel an unconsumed key or mouse press. */
         if (pressed && repeat == 0)
@@ -652,19 +632,10 @@ static void SdlRepeatMouseKeys(void)
     }
 }
 
-/* The controls a player holds in flight: the afterburner (Tab, keypad *), the
- * guns (Space) and the throttle (+ and -, on the keypad too). The game acts on
- * one key a frame, the one its latest key event named, and drops it on the
- * next frame without mouse motion, while the system repeats only the key
- * pressed last. A held key therefore acted on its press, then waited out the
- * system's repeat delay, and once another key went down it stopped for good:
- * steering with the arrow keys silenced the guns and put out the afterburner
- * until their key was pressed again (issue #6). HandleSpaceFlightControls
- * calls this before it acts on the frame's key, and each of these controls
- * whose key is held acts too, unless that key is the frame's own. The
- * throttle first waits a quarter of a second, as the port's mouse and
- * controller buttons do before repeating a key, so that a tap still moves it
- * one step; Ctrl with + or -, the frame skip, steps only on key events. */
+/* The afterburner, guns and throttle keys act while held (issue #6): the game
+ * acts on one key a frame, and the system repeats only the last key pressed.
+ * The throttle first waits a quarter of a second, so that a tap moves it one
+ * step. */
 #define SDL_HELD_KEY_DELAY 250
 
 /* The game's clock (SdlGetTicks), which the flight fuzzer simulates. */
@@ -701,14 +672,10 @@ void SdlSustainHeldFlightKeys(int controlHeld)
 
 static void (*g_pfnSdlFlightFpsSaver)(int halves);
 
-/* RunSpaceFlight waits for its frame timer, g_nSpaceFramePeriod 60ths of a
- * second (SetMultimediaTimerCallback; AdjustSpaceFramePeriod's readout,
- * written for DOS, prints it plus one), as well as for the frame rate cap.
- * Retail ships 4, 15 steps a second at most whatever the cap; the port's 3
- * allows the cap's 20, which visibly smooths flight. Above 20 FPS that timer
- * would still hold flight at 20 steps a second, so there it runs at its
- * shortest and the cap alone sets the pace. Set here rather than in
- * globals.c so that file stays a faithful mirror of the image's data. */
+/* RunSpaceFlight also waits for its frame timer, in 60ths of a second:
+ * retail's 4 held flight to 15 steps a second. 3 allows the default cap's 20,
+ * and above that the timer runs at its shortest so the cap alone sets the
+ * pace. */
 static void SdlFollowFlightFrameRate(void)
 {
     g_nSpaceFramePeriod = g_fSpaceFlightFrameRate > 20.0f ? 1 : 3;
@@ -743,15 +710,8 @@ static int SdlHandleKeyboardEvent(const SDL_KeyboardEvent *event)
             SdlToggleFullscreen(event->windowID);
         return 0;
     }
-    /* In flight, [ and ] (the two keys right of P, by position, whatever the
-       layout prints on them) lower and raise spaceflight's frame rate cap by
-       half a frame a second, within 8 to 32, as the Kilrathi Saga's Alt+N
-       and Alt+M do, and the game's speed follows it. Holding them repeats,
-       and the game never sees the key, unless the player bound an action to
-       it. The window procedure takes Alt+N and Alt+M on any screen, but away
-       from flight the HUD message they leave runs cockpit code for a flight
-       that has ended the next time, so these work in flight. On release the
-       launcher keeps the rate, as its Speed choice. */
+    /* In flight, [ and ] change the frame rate cap by half a frame a second,
+       from 8 to 32, like the Kilrathi Saga's Alt+N and Alt+M. */
     if ((event->keysym.scancode == SDL_SCANCODE_LEFTBRACKET ||
          event->keysym.scancode == SDL_SCANCODE_RIGHTBRACKET) &&
         (event->keysym.mod & (KMOD_CTRL | KMOD_ALT | KMOD_GUI | KMOD_MODE)) == 0 &&
@@ -908,12 +868,9 @@ void SdlStartEventPump(void)
     g_16_bMainWindowRunning = 1;
 }
 
-/* Whether the autopilot's fly-by or travel is running, whose loops read the
- * keys through SdlServiceAutopilotInput. auto_pilot_sequence sets
- * g_bAutopilotSequenceActive before auto_pilot_valid and leaves it set when
- * that refuses, until an autopilot runs to the end; both loops run with
- * g_nTrainSimActive at 4, as the game itself tests, and nothing else sets
- * that. */
+/* Whether the autopilot's fly-by or travel is running:
+ * g_bAutopilotSequenceActive stays set after a refused autopilot, so test
+ * g_nTrainSimActive too, as the game does. */
 int SdlAutopilotSequenceRunning(void)
 {
     return g_bAutopilotSequenceActive != 0 && g_nTrainSimActive == 4;

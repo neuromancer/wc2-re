@@ -445,11 +445,9 @@ void SdlShutdownGermanText(void)
     memset(germanTexts, 0, sizeof(germanTexts));
 }
 
-/* The German patch for the DOS release (wc2en2de) replaces WC2.EXE with
- * Origin's German build GE1.7F. The port ships no translated text: it reads
- * the player's own executable at the offsets that
- * translations/bin/buildExecutableText.py aligned with the English strings.
- * Returns the image with texts filled in, or NULL for any other file. */
+/* Reads the German texts from the player's own German DOS WC2.EXE (GE1.7F,
+ * from the wc2en2de patch), at the offsets buildExecutableText.py aligned.
+ * Returns the image, or NULL for any other file. */
 static unsigned char *ReadGermanText(const char *path, const char **texts, int *count)
 {
     SDL_RWops *file;

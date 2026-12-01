@@ -30,10 +30,9 @@ extern FixedVector g_vExternalViewOffset; /* 0x005d3200 */
     (((objectMass) - (partnerMass)) << 8)
 #endif
 
-/* Only slots 0-11 have ship maximum-velocity state, but WC2 indexes that
- * table with any colliding object.  Slot 15 reaches the zero high word of the
- * adjacent alert flags in the retail layout; make that zero result explicit
- * for every non-ship slot instead of crossing a native global's redzone. */
+/* WC2 reads a ship maximum velocity for any colliding object, though only
+ * slots 0-11 have one; the retail layout gives zero beyond them, which the
+ * port returns. */
 #ifdef SDL_PORT
 #define COLLISION_MAXIMUM_VELOCITY(obj) \
     ((unsigned short)(obj) < 12 \

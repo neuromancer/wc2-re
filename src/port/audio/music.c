@@ -1,32 +1,7 @@
-/* SDL2-only OriginFX playback of WC2's DOS music and sound effects on an
- * AdLib or an MT-32, for DOS data and, by choice, Kilrathi Saga data.
- *
- *  A DOS install carries its music as GAMEDAT/MUSIC.A00: sixty-seven packet
- *  sections, one standard MIDI file each, indexed by the very track number the
- *  music script hands to ProcessMusicScriptCommand.  Eighteen of those sections
- *  are empty because the AdLib set never recorded a sequence for the track.
- *  GAMEDAT/WING2.TIM section 1 holds the hundred and twenty-four AdLib timbres
- *  the sequences play through.
- *  The orchestral title is the marker-synchronized sequence in MUSIC.R00
- *  section 19; it uses the same synthesizer and timbre bank here.
- *
- *  Sound effects are not sampled at all.  The game still carries the eight-byte
- *  OriginFX command records the DOS release drove its FM chip with, so the port
- *  reads that table straight out of the game's own memory and synthesizes the
- *  effects on the same YM3812 the music runs on.
- *
- *  The Kilrathi Saga release normally uses recordings.  It nevertheless
- *  retains the DOS music and timbre archives, which supply the restored title
- *  sequence while the regular Win32 streams and wave effects remain active.
- *  The player can choose the DOS scores instead, and the DOS sound effects,
- *  each on an AdLib or an MT-32.
- *
- *  An MT-32 plays MUSIC.R00 (R01 and R02 for the expansions) with WING2.TIM
- *  section 0's instruments, as WC2.EXE does with sound option R, and the
- *  sound effects through its own channels (src/port/audio/mt32.c). It plays the
- *  music, the effects or both, as the player chose; together they share its
- *  channels as in WC2.EXE.
- */
+/* OriginFX playback of WC2's DOS music and sound effects on an AdLib or an
+ * MT-32, for DOS data and, by choice, Kilrathi Saga data, which keeps the DOS
+ * archives for the restored title sequence. The music and the effects each
+ * play on the device the player chose. */
 #include "game.h"
 
 #include <stdio.h>
@@ -406,14 +381,10 @@ int SdlHandlesGameSoundEffects(void)
     return 1;
 }
 
-/* The music script normally queues a Kilrathi Saga stream here.  A DOS install
- * has no streams, so the track number becomes the MUSIC.A00 section the service
- * loop below plays, commanded as WC2's DOS MusicCommand (003:00fd) did: while
- * another track is queued, or for the one already playing, nothing happens.
- * Otherwise 1 and 3 queue the track to follow the playing song from that
- * song's next exit (QueueNextSong), so flight music changes on the beat and a
- * launch theme is not cut off.  0 plays at once, and so does 2, whose
- * cross-fade the game always asks to last one tick. */
+/* WC2's DOS MusicCommand (003:00fd) for a MUSIC.A00 track: nothing while
+ * another track is queued or for the one playing; 1 and 3 queue the track to
+ * follow the playing song from its next exit (QueueNextSong), and 0 and 2 play
+ * it at once. */
 int SdlOriginFxMusicCommand(int track, int command)
 {
     if (g_bSdlOriginFxMusicSelected == 0 || track < 0)
@@ -526,10 +497,8 @@ static int SdlStartDosSoundEffect(int soundNumber, int volume, int pan,
     return result;
 }
 
-/* The pan, 0 left to 127 right as the DOS and Kilrathi Saga effect players
- * take it, for a unit direction from the camera. Its component along the
- * camera's right vector is positive for objects drawn right of the view's
- * centre. */
+/* The pan, 0 (left) to 127 (right), for a unit direction from the camera: from
+ * its component along the camera's right vector. */
 int SdlSoundEffectPan(const FixedVector *direction)
 {
     int scaledPan;
@@ -610,11 +579,8 @@ int SdlPlayGameSoundEffect(int soundNumber, int sourceObject, int looping)
 
 void SdlStopDosSoundEffects(void)
 {
-    /* stop_all_sounds calls this port-only hook before a cutscene releases
-     * its object resources.  The armed mouth sprite is a non-owning pointer
-     * into those resources, so it must not survive that sound teardown: a
-     * later speech clip can otherwise make ServiceSoundSystem write through
-     * the freed pointer when playback finishes. */
+    /* stop_all_sounds runs before a cutscene frees its resources: forget the
+     * mouth sprite, which points into them. */
     g_pLinkedCutsceneSprite = 0;
     g_3_bAfterburnerSfxActive = 0;
     if (g_pSdlDosMusicMutex == 0 ||
@@ -724,10 +690,9 @@ void SdlServiceOriginFxMusic(void)
     musicArchive = g_pSdlDosMusicArchive;
     musicArchiveSize = g_nSdlDosMusicArchiveSize;
     section = desiredTrack;
-    /* Both expansions append MUSIC.R01 sections 0, 1, 2 after the 67 base
-     * tracks. SO2 also appends MUSIC.R02 section 0. The AdLib archives use
-     * the same section numbers as these GAMEFLOW MUS tables; with an MT-32
-     * these archives are the Roland ones themselves. */
+    /* The expansions' tracks 67-69 are MUSIC.R01's sections 0-2, and SO2's
+     * track 70 is MUSIC.R02's section 0, in the AdLib or the Roland
+     * archives. */
     if (g_nSdlCampaign != 0 && desiredTrack >= 67 && desiredTrack <= 69) {
         musicArchive = g_pSdlSo1MusicArchive;
         musicArchiveSize = g_nSdlSo1MusicArchiveSize;

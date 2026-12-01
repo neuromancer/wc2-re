@@ -8,29 +8,9 @@ static SDL_Texture *g_pSdlFrameTexture;
 static Uint32 g_adwSdlFramePixels[
     SDL_FRAME_WIDTH * SDL_FRAME_HEIGHT];
 
-/* EGA compatibility filter (--ega). WC2's own reconstructed engine is
- * hardcoded to MCGA/VGA mode 0x13 (g_szRasterDriverName is always
- * "MCGA.DLL", and several LogDisplayMode("not MCGA")-style fatal checks
- * abort on anything else) -- unlike WC1, no EGA path exists anywhere in
- * what this project reconstructs. But WC2's *original* 1991 floppy
- * release (predating the VGA-only "Kilrathi Saga" CD-ROM release this
- * project is based on) did ship a real EGA installer, confirmed directly:
- * its own INSTALL.EXE (from an original install disk) has a genuine
- * VGA->EGA conversion routine, structurally identical to WC1's (traced
- * live under a paused DOSBox Staging debugger session, same technique as
- * WC1's --ega filter) -- a 256-entry table where each byte packs two 4-bit
- * EGA color indices (high nibble / low nibble), with the per-pixel loop
- * alternating (`xor bx, 100h`) between the two on every pixel, checkerboard
- * -seeded per scanline. The table itself was read directly out of live
- * DOSBox memory mid-conversion. Unlike WC1's table, WC2's own reserves its
- * first 16 VGA palette indices as an exact identity mapping onto the EGA
- * palette (byte i == (i << 4) | i for i in 0..15) -- no dithering needed
- * for those indices, only for the rest of the 256-color palette.
- * The per-scanline checkerboard seed `(x+y)&1` reproduces the confirmed
- * "toggle every pixel" mechanism; the installer's own precise seed
- * computation was not independently re-derived bit-for-bit, so this is the
- * standard ordered-dither seed, not a byte-exact trace of that one
- * instruction sequence. */
+/* EGA filter (--ega): the DOS release's installer converted the art through a
+ * table of two EGA colours per VGA colour, alternated pixel by pixel in a
+ * checkerboard; the frame goes through the same table. */
 static int g_bEgaDitherEnabled;
 static unsigned char g_abEgaDitherPixels[
     SDL_FRAME_WIDTH * SDL_FRAME_HEIGHT];
@@ -232,10 +212,9 @@ int SdlCanDrawMenuCursor(void)
 {
     const Viewport *inputViewport = g_16_stEventQueuePointerData.viewport;
 
-    /* DIBmakeDIB installs the pixels before InitializeDIBScreenViewport
-     * supplies their row offsets. Palette loading waits for vertical blank
-     * in between, when the cursor shape is already loaded but drawing is
-     * not safe yet. Freed input viewports must also stop cursor redraws. */
+    /* Draw the cursor only into a complete input viewport: palette loading
+     * waits for vertical blank between DIBmakeDIB and
+     * InitializeDIBScreenViewport, and freed viewports must stop redraws. */
     return g_nMouseCursorDrawDepth > 0 &&
         g_16_stEventQueuePointerData.shape != 0 &&
         inputViewport != 0 && inputViewport != &g_27_stViewScratchInfo &&

@@ -1194,11 +1194,9 @@ static void SdlApplyLinearThrottle(Sint16 raw)
 
 static void SdlQueueScanCodePress(unsigned short scanCode);
 
-/* One of the Custom mode's axes: its step, -9 to 9 (0 to 9 for a trigger),
- * and its position, 0 to 65535, both growing to the right, upwards or as a
- * trigger is pressed. The right stick is whatever SdlReadExtraJoystickAxes
- * reads: a raw joystick's third and fourth axes, or the other joystick's
- * first two. 0 when the device has no such axis. */
+/* One of the Custom mode's axes: its step, -9 to 9 (0 to 9 for a trigger), and
+ * its position, 0 to 65535, growing right, up or pressed; the right stick
+ * comes from SdlReadExtraJoystickAxes. 0 when the device has no such axis. */
 static int SdlReadPadAxis(const SdlJoystickDevice *device, int control,
                           const Sint16 *extra, int extraCount,
                           int *step, int *position)
@@ -1265,12 +1263,9 @@ static int SdlClampTurn(int turn)
     return turn < -9 ? -9 : turn > 9 ? 9 : turn;
 }
 
-/* A frame of WC2's flight in the Custom mode. The axes add up per function;
- * while a roll-and-speed button is held, yaw rolls and pitch changes speed,
- * as the original joystick's second button makes them. An axis steers while
- * it is off centre and once more as it returns, so that the keys and the
- * mouse steer while the sticks rest. A throttle sets the speed every frame,
- * as the HOTAS layouts do. */
+/* A frame of WC2's flight in the Custom mode: the axes add up per function,
+ * and roll-and-speed turns yaw into roll and pitch into speed. A centred axis
+ * leaves steering to the keys and the mouse. */
 static void SdlApplyPadFlightControls(SdlJoystickDevice *device)
 {
     Sint16 extra[2] = {0, 0};
@@ -1384,16 +1379,9 @@ const Uint8 *SdlPadKeyboardState(const Uint8 *keys)
     return copied ? heldKeys : keys;
 }
 
-/* Issue #67: the Kilrathi Saga's WC2 steers from key events. Each press or
- * system repeat of a steering key turns one step harder, and any key's
- * release levels every axis, so a held key turned only as fast as the
- * system repeated it, and letting go of one of two directions stopped the
- * other. WC1's Kilrathi Saga build reads the held keys every frame through
- * the same PollKeyboardState instead, as the reporter found DOS WC2 to
- * behave; WC2 itself does so only while a joystick moves. player_input calls
- * this on the frames it reads no joystick: while the keyboard holds the axes
- * it releases each one none of whose keys is held, then turns the held keys
- * one step, as a repeat of them would. */
+/* Issue #67: steer with the held arrow keys every frame, as WC1's Kilrathi
+ * Saga build and DOS WC2 do; WC2 turned only on key events. player_input calls
+ * this on the frames it reads no joystick. */
 void SdlSteerWithHeldKeys(void)
 {
     static signed char lastSteeringKey = (signed char)0x80;
@@ -1596,14 +1584,9 @@ static void SdlQueueScanCodePress(unsigned short scanCode)
     QueueInputEvent(INPUT_EVENT_KEY_DOWN, 0, 0, scanCode, 0, 0, 0, scanCode, 0);
 }
 
-/* In flight the View (Back) button steps through the views of F1-F5:
- * front, left, right, rear and chase, then front again. F2 shows view 2,
- * F3 view 1, F4 view 3 and F5 view 5. On a ship with turrets the side and
- * rear keys may show a turret instead, which is view 4 for all of them; the
- * cockpit new_view loaded for it (initialize_cockpit) still names the key's
- * view. In the front view F1 would turn the cockpit off, so it is only sent
- * from another view, with the latch its handler checks (as a key press sets
- * it). */
+/* The View (Back) button steps through F1-F5's views: front, left, right, rear
+ * and chase. F1 is sent only from another view, since in the front view it
+ * turns the cockpit off. */
 static void SdlCycleFlightView(void)
 {
     unsigned short scanCode;
@@ -1717,10 +1700,9 @@ static unsigned short SdlFlightScanCodeForButton(int button)
     return 0;
 }
 
-/* A Custom button pressed in flight presses its action's key once, as the
- * WCAT layouts' buttons do, and SdlPadKeyboardState holds the key while the
- * button is down. The guns, the afterburner and the roll-and-speed modifier
- * work while held instead (SdlReadJoystick, SdlApplyPadFlightControls). */
+/* A Custom button presses its action's key once, and SdlPadKeyboardState holds
+ * it while the button is down; the guns, the afterburner and roll-and-speed
+ * act while held. */
 static void SdlPressPadControl(int button)
 {
     const SdlPadBinding *binding;

@@ -28,10 +28,8 @@
  * forever; the port ends it instead. */
 #define ORIGINFX_SEQUENCER_EVENT_LIMIT 65536U
 
-/* STRAX.DRV 0000:01dc-020e.  Logical voices 6-10 are the five OPL2
- * rhythm voices after the driver reduces the melodic allocator to six
- * channels.  The second half of each operator table is selected in that
- * mode; snare, tom, cymbal, and hi-hat each program only one operator. */
+/* STRAX.DRV 0000:01dc: in rhythm mode, logical voices 6-10 are the OPL2's five
+ * rhythm voices; snare, tom, cymbal and hi-hat program one operator each. */
 static const unsigned char g_abOriginFxRhythmBits[5] = {
     0x10, 0x08, 0x04, 0x02, 0x01
 };
@@ -46,11 +44,9 @@ static const unsigned char g_abOriginFxModulatorOffsets[20] = {
     0, 1, 2, 8, 9, 10, 16, 20, 18, 21, 17
 };
 
-/* An OriginFX sound record is flags, program + 1, note, velocity, a
- * little-endian 60 Hz duration, a glide target and an unused byte.  WC2 keeps
- * its own table of them in the image at 0x49bf18, and rewrites entries in
- * place while it runs, so the player reads the game's array rather than a
- * copy.  WC.EXE holds the same shape at 2231:051e. */
+/* An OriginFX sound record: flags, program + 1, note, velocity, a 60 Hz
+ * duration, a glide target and an unused byte. The game rewrites its table
+ * (0x49bf18) as it runs, so the player reads the game's array. */
 #define ORIGINFX_SOUND_RECORD_SIZE 8U
 
 /* WC.EXE 2231:7967 and 2231:79b4 translate MIDI channel 10 into
@@ -1459,12 +1455,9 @@ static int OriginFxAllTracksDone(const SdlOriginFxPlayer *player)
     return 1;
 }
 
-/* WC2's sequencer (DOS 062:0ba4 MidiSequencer), once per 60 Hz tick: it
- * plays the events due within the tick and follows Origin's 0xFE control
- * events. Type 0 loops back unless the song is to end, 1 ends it then, and 2
- * jumps to the song's ending only then; 3 sets the marker the title sequence
- * follows; 4 and 5 branch on the gameflow's music branch. QueueNextSong sets
- * the song to end. Returns 1 when the song has ended. */
+/* WC2's sequencer (DOS 062:0ba4), once per 60 Hz tick: plays the events due
+ * and follows Origin's 0xFE control events (loops, song ends, the title's
+ * markers and the gameflow's branches). Returns 1 when the song has ended. */
 static int OriginFxRunSequencer(SdlOriginFxPlayer *player)
 {
     OriginFxEvent event;
@@ -1739,11 +1732,8 @@ SdlOriginFxPlayer *SdlCreateOriginFxMt32Player(
     return player;
 }
 
-/* Advances an MT-32 song by one output frame, which SdlMixMt32 renders: the
- * sequencer's 60 Hz ticks of OriginFxAdvanceService, without the OPL2's
- * voices; the MT-32 plays the effects itself. The song starts with
- * RewindSong's controller reset (DOS 062:137c) and ends with StopSong
- * (062:11ee). */
+/* Advances an MT-32 song by one output frame for SdlMixMt32, with RewindSong's
+ * reset (062:137c) at its start and StopSong (062:11ee) at its end. */
 int SdlStepOriginFxPlayer(SdlOriginFxPlayer *player)
 {
     if (player == 0 || player->mt32 == 0 || player->finished != 0)

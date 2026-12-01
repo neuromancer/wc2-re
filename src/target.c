@@ -13,10 +13,8 @@ ShortRect g_aTargetArmorClipRects[4] = {
 }; /* 0x0049b470 */
 char g_szEmptyTargetDisplayText[4] = ""; /* 0x0049b490 */
 
-/* WC2 reads the manoeuvre slot before it has checked the target, so with
- * nothing targeted it reads the two bytes in front of the array.  What lives
- * there is not the blowing-up marker, so the port answers "no manoeuvre" for
- * an unset target rather than reproduce the overrun. */
+/* With nothing targeted, WC2 reads the two bytes in front of the manoeuvre
+ * array, never the blowing-up marker; the port answers "no manoeuvre". */
 #ifdef SDL_PORT
 #define SPECIAL_MANEUVER_OF(obj) \
     ((obj) != -1 ? g_aeSpecialManeuver[obj] \
@@ -93,16 +91,9 @@ void show_target_disp(void)
     }
     if (g_asShipIdentified[ship] != 0) {
 #ifdef SDL_PORT
-        /* See issue #30: retail anchors the target silhouette (ship outline,
-         * armor overlay, and shield indicator all draw from this same x) 1
-         * pixel right of dead centre in the 72px-wide right VDU viewport
-         * (0x25 == 37, but half of a 72px-wide viewport is 0x24 == 36).
-         * That single native pixel is invisible at DOS's native resolution,
-         * but the port upscales the cockpit, which turns it into a visible
-         * rightward bias -- the shield bracket's right arc clips against the
-         * panel edge while its left arc has a matching gap. Center it
-         * properly; ship, armor, and shield all still share this one x, so
-         * they stay aligned with each other. */
+        /* Centre the target silhouette in the 72-pixel right VDU; retail
+         * placed it a pixel right, which the port's scaling makes visible
+         * (issue #30). */
         x = (short)(g_4_stRightVduView.left + 0x24);
 #else
         x = (short)(g_4_stRightVduView.left + 0x25);

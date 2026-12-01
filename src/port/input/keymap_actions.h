@@ -1,13 +1,6 @@
-/* The WC2 flight inputs that the launcher's keyboard and mouse table can
- * rebind, shared by keymap.c and joystick.c. Each entry names the input as
- * the launcher settings and the table do, the key and modifier that the
- * game's own handler reads, and the original bindings: a key by position,
- * its other side for modifier keys, a modifier, a mouse button, and a wheel
- * direction. The arrows steer like a stick, so up
- * pitches the nose down. The names follow the reference card. Full screen,
- * a port shortcut, and the mouse buttons that fire the guns and light the
- * afterburner are handled separately. The keypad's +, - and * always work,
- * as do Escape and the 1-9 message keys. */
+/* WC2's rebindable flight inputs, shared by keymap.c and joystick.c: each
+ * input's id, the key the game reads and the original bindings. The arrows
+ * steer like a stick: up pitches the nose down. */
 #ifndef SDL_PORT_KEYMAP_ACTIONS_H
 #define SDL_PORT_KEYMAP_ACTIONS_H
 

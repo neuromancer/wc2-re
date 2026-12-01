@@ -52,31 +52,18 @@
 #include <time.h>
 #endif
 
-/* The original stores addresses in dwords -- IdentityDword is its identity
- * helper for them, and the high-memory paragraph is one such address.  A dword
- * is exactly a pointer on Win32; on LP64 it is half of one, so anything that
- * has to hold an address takes this alias instead and keeps the reference
- * build's `unsigned int` untouched. */
+/* A dword that holds an address, as IdentityDword's and the high-memory
+ * paragraph do: pointer-wide on the port. */
 #ifdef SDL_PORT
 typedef uintptr_t DwordPtr;
 #else
 typedef unsigned int DwordPtr;
 #endif
 
-/* The in-flight replay snapshots 0x493130-0x4961A4 -- a contiguous 12404-byte
- * span of the original's .data -- in single copies, and restores it the same
- * way.  The reconstruction declares that span as several hundred separate C
- * objects, and no linker is going to lay them out in the original's order, so
- * the copies would move unrelated memory in either direction.  The port leaves
- * the replay recording alone rather than write the wrong bytes to disk and
- * read them back over its own globals; restoring it needs the whole span laid
- * out contiguously first. */
-/* The span runs from g_dwCannedSceneSnapshotStart up to the marker
- * g_dwCannedSceneSnapshotEnd, which follows
- * g_asViableTargetDistance just before the sound lists at 0x4961A8.
- * The original computes the width as the difference of the two marker
- * addresses (MOV EAX,0x4961A4 / SUB EAX,0x493130 at every use); the port,
- * whose globals are laid out by the host linker, spells out the width. */
+/* The replay snapshot is 0x493130-0x4961A4 of the original's .data, whose
+ * width the original takes from the markers' addresses. The port's linker lays
+ * those globals out in its own order, so the port spells the width out and
+ * records no replay. */
 #ifdef SDL_PORT
 #define CANNED_SCENE_SNAPSHOT_BYTES 0x3074u
 #else
@@ -85,14 +72,8 @@ typedef unsigned int DwordPtr;
      (char *)&g_dwCannedSceneSnapshotStart)
 #endif
 
-/* Loading an object-type record.  The record on disk has the original's
- * layout: 0xF3 bytes, with the animation, shapeSet and shape pointers taking
- * four bytes each.  The reference build's struct matches that exactly, so the
- * packet is read straight into it.  On LP64 the same struct is wider and every
- * field past `animation` sits four bytes late -- weaponLoadout among them,
- * which is why a ship loaded with no guns -- so the port unpacks instead.  The
- * three pointer fields are junk in the packet and every caller overwrites them
- * immediately, so neither path preserves them. */
+/* The struct is wider than the 0xF3-byte record on LP64, so the port unpacks
+ * the record (SdlLoadObjectTypeRecord). */
 #ifdef SDL_PORT
 #define LOAD_OBJECT_TYPE_RECORD(fileName, section, record) \
     SdlLoadObjectTypeRecord((fileName), (section), (record))
@@ -101,33 +82,15 @@ typedef unsigned int DwordPtr;
     LoadPacketIntoBuffer((fileName), (section), (record), 0)
 #endif
 
-/* One mouth position per cinematic frame is what the original animates.
- * Nearly every entry in the mouth-duration table is a single 60Hz tick, so
- * without a floor the clock gate only bites at 60 positions a second --
- * the port has to name a cadence instead of inheriting one from however
- * fast the host happens to draw, or the mouth runs the line out well
- * before the speech does. Was 3 ticks (one frame at 20fps, the rate
- * PlayRawSpeechBuffer sets while speech is playing) -- correct for
- * voiced lines, where actual audio length is the real pacing reference
- * regardless of this floor's exact value, but unvoiced lines have
- * nothing else limiting their pace, and 3 measured twice too fast there.
- * 6 ticks (10 positions/sec) is the current best empirical value for the
- * unvoiced case; not derived from a DOS trace. */
+/* The fewest 60 Hz ticks a mouth position shows: the duration table's single
+ * ticks need a floor on a host that draws much faster. */
 #define CUTSCENE_MOUTH_MIN_TICKS 6
 
-/* Same class of bug as CUTSCENE_MOUTH_MIN_TICKS above, but for the general
- * sprite/plane wait opcodes (0x44, 0xaa) that every cutscene object -- not
- * just the speaker's mouth -- uses to pace its own script. A script-authored
- * wait of a tick or two relied on the DOS host's own draw speed to look
- * right; the port's clock gate can resolve it dozens of times a second.
- * Starting from the mouth's proven value as a first guess, not tuned
- * separately yet. */
+/* The same floor for the sprite and plane wait opcodes (0x44, 0xaa). */
 #define CUTSCENE_SPRITE_MIN_TICKS 6
 
-/* Tables of host pointers -- scene and cutscene resources, packet reference
- * groups -- are sized four bytes an element throughout, because that is what a
- * pointer was.  On LP64 the same table has to be twice as wide or every entry
- * past the first runs off the end of the allocation. */
+/* An entry of the game's pointer tables (scene resources, packet reference
+ * groups), which it sizes at four bytes. */
 #ifdef SDL_PORT
 #define HOST_POINTER_SIZE ((short)sizeof(void *))
 #else
@@ -135,20 +98,9 @@ typedef unsigned int DwordPtr;
 #endif
 
 #ifdef SDL_PORT
-/* Two things the reconstruction inherits from MSVC have to be corrected on the
- * way to a modern C library, and both of them corrupt a diagnostic exactly
- * when something has already gone wrong.
- *
- * The game formats into the original's fixed-size buffers, and the messages
- * that carry a whole file path run past them; on the original that scribbled
- * over dead stack, here it smashes the frame.  __builtin_object_size bounds
- * each one by the size the compiler can prove, and yields (size_t)-1 when it
- * cannot, which leaves the call behaving exactly as it did before.
- *
- * The formats themselves also still carry MSVC's far-pointer modifiers
- * ("%Fs", "%Fp").  Those are a no-op in a flat model, but clang reads the F as
- * a conversion and consumes an argument for it, shifting every value after it.
- * The shims strip the modifier and hand the rest to the C library. */
+/* sprintf is bounded by the buffer size the compiler can prove, since a whole
+ * file path overruns the original's buffers; the wrappers also drop MSVC's
+ * far-pointer modifiers ("%Fs"), which clang reads as conversions. */
 #define printf   SdlPrintf
 #define fprintf  SdlFprintf
 #define sprintf(buffer, ...) \

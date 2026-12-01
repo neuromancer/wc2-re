@@ -1,22 +1,7 @@
-/* SDL2-only Roland MT-32 output for WC2's DOS music and sound effects,
- * through Munt's libmt32emu (third_party/munt) and the player's own control
- * and PCM ROMs. After wc1-re's: WC2 revised WC1's driver and sequencer
- * without changing what they send.
- *
- * STRAX.DRV is three OriginFX drivers in one Origin packet file, and the
- * configured device picks a section (LoadSoundDriver, 062:1477): 0 drives an
- * MT-32 through an MPU-401, 1 an AdLib and 2 the PC speaker. WING2.TIM holds
- * their instruments in the same order. Section 0 passes the MIDI it is given
- * straight on (note 0000:03b1, controller 03eb, pitch bend 045c, program
- * 0496: the status byte for channel n - 1, then the data bytes); its bank
- * loader (02ea) initializes the MT-32, which SdlCreateMt32Synth reproduces.
- *
- * Above the driver, WC2.EXE's sequencer (module 062) shares MIDI channels
- * 2-9 between the music and the sound effects. An effect claims a free
- * channel, or the oldest busy one whose priority is not higher, and the
- * music gets it back when the effect ends. The functions below follow it
- * on one MT-32, with the channel numbers it uses: 1-16 for MIDI channels
- * 0-15. */
+/* Roland MT-32 output for WC2's DOS music and sound effects, through Munt's
+ * libmt32emu and the player's ROMs. It follows STRAX.DRV's MT-32 section and
+ * WC2.EXE's sequencer, which shares MIDI channels 2-9 between music and
+ * effects; channels here are numbered 1-16. */
 #include "game.h"
 
 #include <stdarg.h>
@@ -489,10 +474,8 @@ static void SdlMt32PitchBend(SdlMt32Synth *synth, unsigned int channel,
     SdlSendMt32(synth, 0xe0 | ((channel - 1) & 0x0f), low, high);
 }
 
-/* STRAX.DRV section 0, 0000:0163: a Roland DT1 message to the MT-32 (device
- * 0x10, model 0x16), at most 256 data bytes each, the 21-bit address
- * advancing in 7-bit bytes. The driver waits after each for the hardware;
- * the emulator takes them at once. */
+/* STRAX.DRV 0000:0163: Roland DT1 messages to the MT-32, at most 256 data
+ * bytes each. */
 static void SdlMt32SendDataSet(mt32emu_context context, unsigned long address,
                                const unsigned char *data, size_t size)
 {
@@ -533,10 +516,8 @@ static unsigned long SdlMt32Address(unsigned int high, unsigned int middle,
     return ((unsigned long)high << 14) | ((unsigned long)middle << 7) | low;
 }
 
-/* Section 0's bank loader, 0000:02ea-0388: reset every parameter (any
- * address in the 7F area resets the MT-32), show the system's name, then
- * install each WING2.TIM section 0 instrument (028c). A record is a 246-byte
- * timbre and the program, plus one, that plays it; WC2 has 58. */
+/* STRAX.DRV's bank loader (0000:02ea): reset the MT-32, show the name, then
+ * install each WING2.TIM timbre (246 bytes and its program + 1). */
 static void SdlInitializeMt32Driver(mt32emu_context context,
                                     const unsigned char *timbres,
                                     size_t timbreSize)
@@ -891,11 +872,9 @@ static void SdlServiceMt32Effects(SdlMt32Synth *synth)
     }
 }
 
-/* StartSoundEffect (062:04dd) for game sound 1 to the record count, at the
- * given volume (0-127) and pan. An effect with the same id stops and gives
- * its channels to the new one; otherwise the effect claims a channel at its
- * priority. The port passes no PlayEffect flags, so an effect is never
- * stereo, and WC2's second channel for one is not needed. */
+/* StartSoundEffect (062:04dd): an effect with the same id gives its channels
+ * to the new one; otherwise it claims a channel at its priority. Effects are
+ * never stereo here. */
 int SdlStartMt32Effect(SdlMt32Synth *synth, unsigned int soundNumber, int volume,
                        int pan, int id, int priority)
 {
@@ -1084,10 +1063,9 @@ void SdlDestroyMt32Synth(SdlMt32Synth *synth)
     SDL_free(synth);
 }
 
-/* Mixes the MT-32 into the samples, or replaces them. Each frame first
- * lets the caller step its song, then runs the 60 Hz effects service, as
- * WC2.EXE's timer interrupt (062:125c) does; whatever they send plays at
- * that frame. */
+/* Mixes the MT-32 into the samples, or replaces them; each frame steps the
+ * song, then the 60 Hz effects service, as WC2.EXE's timer interrupt
+ * (062:125c) does. */
 void SdlMixMt32(SdlMt32Synth *synth, short *samples, unsigned int frameCount,
                 int addToOutput, void (*stepMusic)(void *context), void *context)
 {

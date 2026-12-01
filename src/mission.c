@@ -471,12 +471,9 @@ void load_ship(short resourceType, short objectType,
 
     if (resourceType != -1) {
 #ifdef SDL_PORT
-        /* The capital-ship branch below never sets the slot's shapeSet, so
-         * this check passes again on every call.  load_all_slots runs at
-         * each nav sphere, and retail then refetches the slot's 41 packets
-         * over the previous set, which is never freed.  Their handles fill
-         * the table until PushMemoryStackFrame exits with "qq mem push
-         * overflow".  Keep a capital slot that still holds this ship. */
+        /* Keep a capital slot that still holds this ship: the branch below
+         * never sets its shapeSet, and refetching at every nav sphere leaked
+         * until "qq mem push overflow". */
         if (g_aObjectResourceSlots[slot].shapeSet == 0 &&
             g_aObjectResourceSlots[slot].shape != 0 &&
             g_aObjectResourceSlots[slot].resourceType == resourceType &&
@@ -726,11 +723,8 @@ void free_ship(short slot)
             &g_aObjectResourceSlots[slot].shape, 8);
         g_aObjectTypeData[slot].shape = 0;
 #ifdef SDL_PORT
-        /* new_sphere_shapes frees a slot the next nav does not preload, but
-         * its ships can stay in the sphere, still drawn: get_right_shape
-         * loads their views itself.  Retail leaves their exhaust records,
-         * and the type's for the next load_all_slots, in the freed
-         * packet; place_exhaust_on_ships then reads it. */
+        /* Ships of a freed slot can stay in the sphere: clear their exhaust
+         * records and the type's, which point into the freed packet. */
         for (obj = 0; obj < 10; obj++) {
             if (g_apObjectExhaustShape[obj] ==
                 g_aObjectResourceSlots[slot].animation)
@@ -1106,17 +1100,10 @@ void set_up_action_sphere(short navPoint)
             else
                 remove_object(leftover);
 #ifdef SDL_PORT
-            /* new_sphere_shapes below frees the resource slots of types the
-             * new nav point does not preload and loads its own types into
-             * them.  explode spares an ace's first kill and a Confed capital
-             * ship with an ejection scene, such as SO1's Concordia, and leaves
-             * a ship it destroys on its slot while it dies.  A ship left
-             * there takes the records and shapes of whatever type reuses the
-             * slot, and get_right_shape then loads a capital ship's views
-             * from that type's file.  A fighter's has five sections, so the
-             * game exits with a disk error ("ship.v05 #17") or draws one of
-             * its records as a view.  Remove the ship, as off-screen
-             * leftovers are; its explosion, if any, has begun. */
+            /* Remove a ship explode left on its slot while it dies, as
+             * off-screen leftovers are: new_sphere_shapes may give the slot to
+             * another type, whose file the ship would then load its views
+             * from. */
             if (g_aeObjectClass[leftover] >= OBJECT_CLASS_SHIP)
                 remove_object(leftover);
 #endif
@@ -1528,14 +1515,10 @@ void init_intelligence_data(short obj)
         }
 #ifdef SDL_PORT
         if (index < 0 || index >= MISSION_NAV_POINT_COUNT) {
-            /* No nav point lists this target, so index is still its
-             * mission-ship number.  Retail reads that "nav point" past the
-             * ten-entry table: six bytes of padding later, the mission-ship
-             * records start 0x3F8 bytes after the table, at 0x492290.  The
-             * raiders aimed at targets 10 and 15 in series 6's first and
-             * series 4's fourth missions take their spot from those record
-             * bytes.  Copy the same bytes; an index whose read would leave
-             * the records keeps the current nav point. */
+            /* Retail read this target's nav point past the table, from the
+             * mission-ship records 0x3F8 bytes on, and two series' raiders
+             * depend on it: copy those bytes, and keep the current nav point
+             * beyond the records. */
             int retailOffset = index * (int)sizeof(MissionNavPoint) +
                                (int)offsetof(MissionNavPoint, position) -
                                0x3f8;
@@ -1577,10 +1560,8 @@ void init_intelligence_data(short obj)
         if (g_asPilotLevel[obj] == RATING_ACE_SPIRIT) {
             intelNum = g_acShipPortrait[obj];
 #ifdef SDL_PORT
-            /* SO1's portrait-21 aces (Landis in S4M0, Zoe in S5M0) have no
-             * INTEL.021 in any release, and retail exits with a disk error
-             * if one becomes the player's wingman (see cruise_home).  Fly
-             * them on their ship type's file, as other pilots fly. */
+            /* No release has INTEL.021 for SO1's portrait-21 aces (Landis,
+             * Zoe): they fly on their ship type's file, like other pilots. */
             snprintf(filename, sizeof(filename), "intel.0%02d", intelNum);
             if (GetNamedPacketSize(filename, 0) <= 0) {
                 intelNum = g_aObjectTypeData[
@@ -1639,14 +1620,9 @@ void init_intelligence_data(short obj)
                 0);
             if (obj == g_nYourWingman) {
 #ifdef SDL_PORT
-                /* Section 1 is a twelve-byte ShipIntelligenceMetadata, and
-                 * the original reads it straight over the run of wingman
-                 * behaviour shorts starting at 0x496138 -- the record's first
-                 * eight bytes are those four modes.  They are separate
-                 * objects here, so read the record and place them by hand.
-                 * The music and comm fields that follow are only ever read
-                 * from the meta copy in the branch below, so nothing
-                 * wants the last four bytes on this path. */
+                /* The original read section 1's record straight over the four
+                 * wingman modes that follow it in memory; they are separate
+                 * objects here, so place them by hand. */
                 /* A ship type's file has no section 1; such a wingman keeps
                  * the modes init_mission cleared. */
                 if (shipIntelFile == 0) {

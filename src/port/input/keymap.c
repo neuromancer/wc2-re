@@ -1,24 +1,7 @@
-/* Keyboard rebinding for WC2's flight keys, after wc1-re's.
- *
- * The launcher's controls window passes the bindings that differ from the
- * original keys as "action=bindings" lines. Each value lists up to two
- * bindings separated by commas, each a key or "modifier+key". A key is what
- * it types on the player's layout ("e", "ñ") or a name for other keys ("up",
- * "f1", "ctrl"); bytes outside a-z, 0-9 and "-" are percent-encoded.
- *
- * Actions the player did not change keep the game's own handling, which
- * follows key positions. During flight, the keys of a changed action are
- * looked up on the current layout and stand in for the key the game reads,
- * and the action's original keys stop working. Escape keeps its meanings.
- * The wingman commands are Alt chords that the event loop latches, so a key
- * bound to one carries Alt with it, and a key bound to anything else drops
- * a held Alt.
- *
- * Mouse buttons and the wheel can be bound like keys ("mouse-back",
- * "wheel-up"); in flight they press the action's key. Two rows choose the
- * game's own mouse buttons: "mouse-guns", which fires the guns and with the
- * other fires a missile, and "mouse-afterburner", which lights the
- * afterburner on a double-click and rolls and changes speed while dragged. */
+/* Keyboard and mouse rebinding for WC2's flight keys. The launcher passes
+ * changed actions as "action=bindings" lines: up to two comma-separated
+ * bindings, each a key, "modifier+key", a mouse button or a wheel direction.
+ * In flight a changed action's bindings replace its original keys. */
 #include "sdl_port.h"
 #include "keymap_actions.h"
 

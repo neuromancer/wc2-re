@@ -372,11 +372,9 @@ int SdlOriginalTitleSequenceAvailable(void)
                timbreCandidates, 2, 1, 1);
 }
 
-/* Tell a DOS install from a Kilrathi Saga one by the flag byte on a packet
- * directory entry.  The Saga conversion rewrote every 0xc1 flag to 0xe0 -- it
- * is the only difference in 115 of the shared files, which are otherwise byte
- * for byte the same -- so any packet carrying 0xc1 came off the floppies.
- * COCKPIT.VGA is one of them and the game cannot run without it. */
+/* A DOS install's packets flag their sections 0xc1, which the Kilrathi Saga's
+ * conversion rewrote to 0xe0; COCKPIT.VGA, which every install has, tells them
+ * apart. */
 int SdlUsingDosData(void)
 {
     unsigned char header[8];
@@ -412,12 +410,9 @@ void SdlCompleteDosInstallTable(DiskFileRecord *records)
 }
 
 /*
- *  An object-type record on disk is 0xF3 bytes laid out the way the original's
- *  ObjectTypeData is, with four bytes for each of its three pointer fields.
- *  On LP64 the host struct is wider, so the packet is read into a buffer with
- *  the original's shape and the two pointer-free runs are copied across at
- *  their own offsets.  The pointers themselves hold nothing worth keeping --
- *  every caller assigns the real ones straight after this returns.
+ *  An object-type record on disk is 0xF3 bytes with four-byte pointer slots:
+ *  read it in that shape and copy the pointer-free runs across. Every caller
+ *  sets the pointers afterwards.
  */
 #define OBJECT_DATA_RECORD_BYTES 0xf3
 #define OBJECT_DATA_HEAD_BYTES   0x2e  /* displayName..cruiseVelocity */

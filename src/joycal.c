@@ -70,10 +70,9 @@ short LoadJoystickCalibrationFile(short horizontalRange,
                 _unlink("j.cal");
         }
 #ifdef SDL_PORT
-        /* Ignore a j.cal for a missing joystick or from another device, such
-         * as the DOS game's gameport counts, or one that would take slot 0's
-         * place from a joystick chosen in the launcher; take SDL's full
-         * range instead. */
+        /* Ignore a j.cal for a missing joystick, another device (such as DOS
+         * gameport counts) or one that would displace the launcher's choice;
+         * use SDL's full range. */
         if (fileError == 0 &&
             !SdlAcceptJoystickCalibration(activeDevice, minX, minY, maxX, maxY,
                                           restX, restY)) {

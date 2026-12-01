@@ -22,12 +22,9 @@ void cruise_home(short obj)
             g_asShipSide[obj] == g_asShipSide[0] &&
             distance_from_object(obj, 0) > 16000) {
 #ifdef SDL_PORT
-            /* set_up_action_sphere records a routed ship it removes as gone
-             * (state 3).  A team member travels with the player and leaves
-             * only here, so retail keeps its record at 0 and the next set-up
-             * of its first nav point brings it back.  In SO1 S4M0, with
-             * Hobbes dead, that makes Landis the player's wingman, and his
-             * INTEL.021 is in no release: the game exits. */
+            /* Record a routed team member as gone (state 3), as
+             * set_up_action_sphere does for other ships; retail let it rejoin,
+             * and in SO1 S4M0 the game then exits. */
             if (g_asShipMissionType[obj] == MISSION_TYPE_ROUT &&
                 g_asShipMissionIndex[obj] >= 0 &&
                 g_asShipMissionIndex[obj] < MISSION_SHIP_COUNT)

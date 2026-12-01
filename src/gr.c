@@ -877,11 +877,9 @@ void CaptureSpriteBackground(Viewport *viewport, unsigned char *background,
             screenX = x + xDelta;
             row = y + yDelta;
 #ifdef SDL_PORT
-            /* WC2 forms the row pointer before it knows the row is on screen,
-             * so a sprite straddling the top or bottom edge reads one entry
-             * off the end of the row-offset table.  Nothing is copied unless
-             * the row passes the same test below, so on the port take the
-             * offset only when it is in range. */
+            /* Take the row's offset only when the row is on screen: WC2 read
+             * past the table for a sprite on the edge, though it copied
+             * nothing there. */
             if (minY <= row && maxY >= row)
                 screenRow = viewport->rowOffsets[row] + screenX + pixels;
             else
@@ -1046,11 +1044,9 @@ void RestoreSpriteBackground(Viewport *viewport, unsigned char *background,
             screenX = x + xDelta;
             row = y + yDelta;
 #ifdef SDL_PORT
-            /* WC2 forms the row pointer before it knows the row is on screen,
-             * so a sprite straddling the top or bottom edge reads one entry
-             * off the end of the row-offset table.  Nothing is copied unless
-             * the row passes the same test below, so on the port take the
-             * offset only when it is in range. */
+            /* Take the row's offset only when the row is on screen: WC2 read
+             * past the table for a sprite on the edge, though it copied
+             * nothing there. */
             if (minY <= row && maxY >= row)
                 screenRow = viewport->rowOffsets[row] + screenX + pixels;
             else
@@ -1179,11 +1175,9 @@ void CopyViewportContents(Viewport *source, Viewport *destination)
     if (source->left < 0)
         return;
 #ifdef SDL_PORT
-    /* ValidateViewportBounds screens left but not top, and the wipe hands it
-     * a viewport a row above the buffer as it steps: rowOffsets[-1].  The
-     * original read the word in front of the table; skip the copy instead.
-     * Screening here rather than in the validator keeps the surface and clip
-     * it fills in from being left undefined for the blit below. */
+    /* The wipe passes viewports that start above the buffer, and
+     * ValidateViewportBounds checks only the left edge: skip the copy rather
+     * than read rowOffsets[-1]. */
     if (destination->top < 0 || source->top < 0)
         return;
 #endif

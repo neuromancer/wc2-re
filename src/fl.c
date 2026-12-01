@@ -68,10 +68,8 @@ void (*g_apManeuverHandlers[50])(short, short) = {
     /* 49 */ (void (*)(short, short))Mreset
 };
 
-/* WC2 indexes the reroll table with the ship's current manoeuvre without
- * checking it, and MANEUVER_NONE is -1.  The byte in front of the table is
- * zero in the retail image, so the port answers zero rather than reproduce
- * the overrun. */
+/* WC2 also indexes the reroll table with MANEUVER_NONE (-1), reading the zero
+ * byte in front of it; the port answers zero. */
 #ifdef SDL_PORT
 #define MANEUVER_REROLL_CHANCE(m) \
     ((m) != MANEUVER_NONE ? g_abManeuverRerollChance[m] : 0)
@@ -79,10 +77,8 @@ void (*g_apManeuverHandlers[50])(short, short) = {
 #define MANEUVER_REROLL_CHANCE(m) g_abManeuverRerollChance[m]
 #endif
 
-/* WC2 adds the target's collision radius before it has checked the target, so
- * with nothing targeted it reads the word at 0x4950e6, in the zero-filled
- * alignment gap before the radius table.  Make that result explicit on the
- * native port rather than cross a global's sanitizer redzone. */
+/* With nothing targeted, WC2 adds a zero word from in front of the radius
+ * table; the port adds zero. */
 #ifdef SDL_PORT
 #define COLLISION_RADIUS_OF(obj) \
     ((obj) != -1 ? g_asObjectCollisionRadius[obj] : 0)

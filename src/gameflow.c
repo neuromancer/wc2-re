@@ -24,14 +24,8 @@ const char *g_apszCutsceneObjectTypeNames[4] = {
 }; /* 0x00499c18 */
 
 #ifdef SDL_PORT
-/* Not an original engine flag -- tracks whether any speech clip has
- * actually played yet in the cutscene currently running (reset once per
- * RunLoadedCutscene call, set the first time AnimateCutsceneSpeakerMouth
- * observes g_bSpeechSoundActive go active). Most cutscenes have
- * no voice audio at all, so AnimateCutsceneSpeakerMouth needs a way to
- * tell "this line's audio hasn't started yet" (wait) apart from "this
- * cutscene has no audio" (animate from text, same as the original always
- * did) -- otherwise every unvoiced line blocks forever. */
+/* Whether a speech clip has played yet in the running cutscene: most have no
+ * voice, and their lines animate from the text, as in the original. */
 static signed char g_bCutsceneSpeechAudioSeen = 0;
 #endif
 
@@ -70,35 +64,18 @@ void AnimateCutsceneSpeakerMouth(SceneFlicObject *sprite)
         return;
     }
 #ifdef SDL_PORT
-    /* The two gates below have no original-engine equivalent -- the
-     * reference build always animated the mouth straight from text,
-     * regardless of audio. Kept port-only so the reference build stays
-     * byte-comparable to the original for verification; see the PR
-     * discussion this note is based on. */
+    /* Port-only: the original animated the mouth from the text alone. */
     if (g_bSpeechSoundActive != 0) {
         g_bCutsceneSpeechAudioSeen = 1;
     } else if (g_bCutsceneSpeechAudioSeen != 0) {
-        /* Opcode 0x8a arms text-advance independently of when the paired
-         * speech clip (opcode 0xb0) actually starts producing audio --
-         * 0xb0's own cache miss falls back to a synchronous blocking disk
-         * load (LoadAndPlaySpeechPacket, music.c). Hold the current frame
-         * instead of animating from text alone until
-         * g_bSpeechSoundActive is set, which happens only once
-         * real playback begins (PlayRawSpeechBuffer, sound.c). Only applies
-         * once this cutscene is known to have voice audio at all (see
-         * g_bCutsceneSpeechAudioSeen) -- most cutscenes have none, and
-         * text-driven animation with no audio to wait for is correct for
-         * those, same as the original engine always did. */
+        /* In a voiced cutscene, hold the mouth until the line's speech starts:
+         * its clip may still be loading. */
         return;
     }
     if (g_pSpeechSnd != 0 &&
         ix_sound_is_playing(g_pSpeechSnd) == 0) {
-        /* g_bSpeechSoundActive clears only after
-         * ServiceSoundSystem's (sound.c) grace period, which exists to
-         * decide when to force-advance the script, not whether the mouth
-         * should keep moving. Check the sound object's own playing state
-         * directly instead, so the mouth stops the instant playback
-         * actually stops. */
+        /* Stop the mouth when the speech stops, not after ServiceSoundSystem's
+         * grace period. */
         return;
     }
 #endif
@@ -469,18 +446,8 @@ void WaitForCutsceneInputEvent(void)
                     break;
             }
 #ifdef SDL_PORT
-            /* See issue #33.  Escape is the one input this loop can
-             * never see: it only exits on a queued mouse-up (2) or
-             * key-up (5), and once g_bSceneEscapeRequested is
-             * set the ServiceInputDevices() poll returns 1 immediately
-             * (eventmgr.c) -- so if the Escape key-up event is flushed
-             * before this loop looks for it (ServiceInputDevices()
-             * flushes the queue on its poll-tick path, and returns 1
-             * from it), the loop spins at full CPU with no way out but
-             * another keypress.  Adding an exit can only shorten the
-             * wait, never block one: the caller returns to the
-             * interpreter loop, whose top-of-loop check converts the
-             * pending Escape. */
+            /* Leave on a pending Escape too: its key-up may be flushed before
+             * this loop sees it (issue #33). */
             if (g_bSceneEscapeRequested != 0)
                 break;
 #endif
@@ -736,13 +703,8 @@ void LoadCutsceneSpeechSlot(short resourceIndex, short slot)
     resourceTable = FindActiveCutsceneFileResources(
         g_pCutsceneSpeechResources);
 #ifdef SDL_PORT
-    /* See issue #33 (review on PR #34): bailing out here while the
-     * cache is still busy must not fall through to releasing/replacing
-     * this slot below -- a still-in-flight fetch may be filling it.
-     * g_wDigiPlaying is never set nonzero anywhere in
-     * this reconstruction today, so this loop cannot actually break
-     * early yet -- guarded correctly anyway rather than leaving
-     * unsound-if-ever-live code here. */
+    /* An Escape while the cache is busy must not release this slot: a fetch
+     * may still be filling it (issue #33). */
     while (g_wDigiPlaying != 0) {
         PumpWindowMessages(0);
         if (g_bSceneEscapeRequested != 0)
@@ -1025,24 +987,9 @@ void RunLoadedCutscene(void)
     short previousMemoryStatus;
 
 #ifdef SDL_PORT
-    /* None of these are reset by the previous cutscene's own teardown
-     * (ReleaseCutsceneSpeechPackets only clears the precache slot
-     * arrays), so a cutscene torn down while its last line was still
-     * speaking leaves them stale here. ServiceSoundSystem (sound.c) keys
-     * its whole grace-period/mouth-reset/force-advance block on
-     * g_pSpeechSnd alone being non-null -- it does not care
-     * whether THIS cutscene has any speech of its own -- so a stale
-     * pointer makes that block fight this cutscene's own (audio-less)
-     * mouth animation and force-advance its lines early. Dropping the
-     * reference here (not stopping or releasing the sound itself, which
-     * risks touching an already-freed object -- see the delete-on-stop
-     * comment in ServiceSoundSystem) is enough: if it is still genuinely
-     * playing, it finishes on its own and self-deletes via
-     * ix_sound_set_delete_on_stop, just no longer tracked here. Also
-     * done unconditionally in stop_all_sounds (sound.c) now, but that is
-     * not reliably called between every cutscene, so this stays too. Port
-     * only, like the mouth-gating logic it protects -- the original never
-     * reset any of this here. */
+    /* Drop the previous cutscene's speech state, which its teardown leaves
+     * behind and ServiceSoundSystem would act on; a sound still playing
+     * deletes itself when it ends. */
     g_pSpeechSnd = 0;
     g_bSpeechSoundActive = 0;
     g_16_nSpeechCompletionDelay = 0;
@@ -1131,12 +1078,8 @@ void RunLoadedCutscene(void)
         fclose(g_pMemoryLogFile);
     g_cShowMemoryStatus = (signed char)previousMemoryStatus;
 #ifdef SDL_PORT
-    /* PlayRawSpeechBuffer drops the cinematic rate to 20 frames per second
-     * for a voiced line, and the port no longer raises it back to 70 when
-     * the line ends (see ServiceSoundSystem), so after one spoken line
-     * every menu and later cutscene stayed at 20 until a flight ended.
-     * Hand whatever follows this cutscene the default rate. Scenes played
-     * during spaceflight keep the space-flight rate. */
+    /* A voiced line leaves the cinematic rate at 20 frames a second: hand what
+     * follows the default rate, except during spaceflight. */
     if (g_1_bSpaceFlightActive == 0)
         SetDefaultFrameTiming();
 #endif
@@ -1468,11 +1411,8 @@ void ExecuteCutsceneSequence(CutsceneSequence *sequence,
                    (int)g_196_nInputTimerTicks) {
             PumpWindowMessages(0);
 #ifdef SDL_PORT
-            /* See issue #33 (review on PR #34): this sequence-presentation
-             * wait is purely clock-driven -- no shared/pending resource is
-             * involved, so unlike the speech-cache waits elsewhere there is
-             * nothing to leave in an inconsistent state by bailing out
-             * early. */
+            /* A clock-driven wait: an Escape can end it at once
+             * (issue #33). */
             if (g_bSceneEscapeRequested != 0)
                 break;
 #endif
@@ -2062,75 +2002,11 @@ signed char RunCutsceneScript(unsigned char **scriptCursor,
     }
     for (;;) {
 #ifdef SDL_PORT
-        /* See issue #33 (ESC feels slow or dead during cutscenes).
-         *
-         * The original escape-to-skip conversion is the block further down
-         * ("handle_queued_cutscene_input" and the TakeInputPressCount()
-         * block below it).  Neither of them reads
-         * g_bSceneEscapeRequested on its own: both first require a
-         * still-queued key or button press, or a
-         * still-pending press count, and only then look at the escape flag.
-         * The escape flag is a level that stays set until somebody converts
-         * it, but the two things that gate it are one-shot and are routinely
-         * destroyed before the conversion ever gets to look at them:
-         *
-         *   - opcode 0xa4 (cases 0 and 1, the script's own "stop skipping
-         *     this line" reset) calls FlushPendingInputEvents(), which frees
-         *     the whole queue including the Escape keydown event;
-         *   - the non-escape keypress path below calls FlushInputEvents()
-         *     for the same reason;
-         *   - ServiceInputDevices() (eventmgr.c) itself calls
-         *     FlushInputEvents() on its poll-tick path -- and returns 1 from
-         *     that path, so the caller believes there is input to look at in
-         *     a queue that was just emptied;
-         *   - the press count is decremented again by the Escape KEYUP, so
-         *     TakeInputPressCount() is back to 0 by the time the loop looks.
-         *
-         * On top of that both blocks sit inside "skipframe == 0", so while
-         * the player is already skipping a line (skipframe == 1, which is
-         * exactly when they are most likely to hit Escape) the conversion is
-         * not even reached, and by the time the script clears skipframe at
-         * the next 0xa4 that same 0xa4 has just flushed the queue.
-         *
-         * Net effect: Escape gets latched in the flag and then never
-         * converted.  The scene does not end; it merely races (all the
-         * script-timed waits key off the flag now, see 0x6b/0x7c below)
-         * while still doing every load and decode, which is the "many
-         * seconds, sometimes needs three presses" behaviour in the issue --
-         * pressing Escape again just re-queues an event and re-races the
-         * same lottery.
-         *
-         * Fix: read the level directly, at the top of the interpreter loop,
-         * and run the ORIGINAL conversion body verbatim (same calls, same
-         * flags, same "return 0", see the identical sequence below).
-         *
-         * Why this cannot get stuck the way the earlier "force skipframe=1"
-         * attempt did:
-         *   - it does not set a flag and keep looping.  It performs the
-         *     complete transition and returns, so it executes at most once
-         *     per RunCutsceneScript activation;
-         *   - it clears g_bSceneEscapeRequested itself, so it
-         *     cannot re-fire;
-         *   - it cannot starve the original blocks below: when the flag is
-         *     clear this is a no-op, and when it is set the original block
-         *     would have produced exactly this state anyway;
-         *   - the state it leaves behind (skipall = 1, skipframe = 1,
-         *     escape = 0, return 0) is bit-for-bit the state a successful
-         *     Escape already produces today, so all the existing unwinding
-         *     (ExecuteCutsceneSequence's "while (continueSequence != 0)",
-         *     ExecuteCutsceneScene's "if (skipall == 0)", the branch opcodes
-         *     forcing value = 0 under skipall) applies unchanged.
-         *
-         * Still gated on g_bCutsceneViewportPreallocated == 0, and
-         * that guard is load-bearing rather than cosmetic: preallocated == 1
-         * marks the headless state-advance pass RunCampaignGameLoop
-         * (brains.c) runs before the chalkboard, where drawing, audio,
-         * palette work and nested scene playback are all suppressed.  The
-         * player cannot see or hear that pass, so there is nothing there to
-         * skip, and cutting it short with skipall would leave the campaign
-         * globals it exists to compute half-written.  RunCampaignScript
-         * (screen.c) clears the escape flag on the way out of that pass, so
-         * a press made during it does not leak into the real cutscene. */
+        /* Convert a pending Escape at the top of the loop, as the original
+         * conversion below does; that one needs a queued press, which flushes
+         * often discard first (issue #33). The headless pass before the
+         * chalkboard (a preallocated viewport) is not cut short: it computes
+         * the campaign's state. */
         if (g_bSceneEscapeRequested != 0 &&
             g_bCutsceneViewportPreallocated == 0) {
             SdlTracef("[cutscene] escape converted: objectType=%d "
@@ -2973,23 +2849,8 @@ cutscene_input_processed:
                            g_pCurrentCutsceneSequence->waitTicks) {
                     PumpWindowMessages(0);
 #ifdef SDL_PORT
-                    /* See issue #33 (ESC feels slow to skip cutscenes):
-                     * this loop only pumps the OS message queue, which is
-                     * what actually sets g_bSceneEscapeRequested
-                     * (sdl/events.c) the instant Escape is pressed -- but
-                     * nothing here ever reads that flag. The real
-                     * escape-to-skip conversion lives in the outer script
-                     * loop above (the queued-input dispatch), which only
-                     * runs BETWEEN opcodes.
-                     * A long wait (this opcode is script-timed, often
-                     * paced to the scene's music/dialogue) blocks that
-                     * outer loop from ever running again until the wait
-                     * naturally elapses, so Escape sits pending and
-                     * ignored for however long is left. Bail out of the
-                     * wait itself the instant Escape is pending, the same
-                     * way case 0x7e already does for its own wait, and
-                     * let the outer loop perform the real conversion on
-                     * its very next iteration. */
+                    /* End the wait on a pending Escape, as case 0x7e does, so
+                     * the loop above converts it (issue #33). */
                     if (g_bSceneEscapeRequested != 0)
                         break;
 #endif
@@ -3160,16 +3021,8 @@ cutscene_input_processed:
             break;
         case 0xb0: {
 #ifdef SDL_PORT
-            /* See issue #33 (review on PR #34): breaking out here while the
-             * cache is still busy must NOT fall through to the "use and
-             * clear" logic below as if the fetch had finished -- that would
-             * read g_3_apSceneSpeechPacketsList[value] before it is
-             * valid and then clear the still-in-flight fetch's own
-             * bookkeeping (g_12_apszMovieSpeechFiles[value] etc.),
-             * silently dropping it. g_wDigiPlaying is never
-             * set nonzero anywhere in this reconstruction today, so this
-             * loop cannot actually break early yet -- guarded correctly
-             * anyway rather than leaving unsound-if-ever-live code here. */
+            /* An Escape while the cache is busy must not use or clear this
+             * entry as if the fetch had finished (issue #33). */
             signed char cacheStillBusy = 0;
 #endif
             while (g_wDigiPlaying != 0) {
@@ -3336,11 +3189,8 @@ cutscene_input_processed:
                    g_nNextCutsceneFrameClock) {
                 PumpWindowMessages(0);
 #ifdef SDL_PORT
-                /* See issue #33; same fix as case 0x6b above. This
-                 * runs every cutscene frame, so most frames' delay is
-                 * short enough not to matter, but a shot with a long
-                 * configured frame delay (e.g. paced to music) can
-                 * still eat a pending Escape the same way 0x6b did. */
+                /* As in case 0x6b: a long frame delay must not hold a pending
+                 * Escape (issue #33). */
                 if (g_bSceneEscapeRequested != 0)
                     break;
 #endif
@@ -3362,15 +3212,9 @@ cutscene_input_processed:
                 (g_bCutsceneSkipFrame != 0 ||
                  g_bCutsceneViewportPreallocated != 0)) {
 #ifdef SDL_PORT
-                /* A FLIC sprite only advances, and reaches its last frame
-                 * and goes inactive, when it is drawn.  A key press ends
-                 * the FLICs already playing (ReleaseSceneFlicPackets), but
-                 * one the script starts while the skip is still in force is
-                 * never drawn.  A sequence waiting for it to finish then
-                 * loops forever without reading input: SO1's mid-flight
-                 * pickup scene hangs if Space is pressed before its
-                 * pickup.v00 animation starts.  End such a FLIC as if its
-                 * last frame had played. */
+                /* A FLIC started while a skip is in force is never drawn, so
+                 * it never ends, and a sequence waiting for it hangs (SO1's
+                 * pickup scene): end it as if its last frame had played. */
                 if (g_bCutsceneSkipFrame != 0 &&
                     g_bCutsceneViewportPreallocated == 0) {
                     SceneFlicObject *skippedSprite;
@@ -3541,27 +3385,9 @@ cutscene_input_processed:
         case 0x8f:
             g_4_nCutsceneResourceScratchValue = *(short *)scriptBytes;
             scriptBytes += 2;
-            /* The original divides by 0x3b (59), not 0x3c (60).
-             * g_196_nInputTimerTicks (what this delay is measured against,
-             * see PumpWindowMessages/winmain.c) ticks in exact 1/60s units
-             * -- confirmed independently by CUTSCENE_MOUTH_MIN_TICKS=3
-             * meaning exactly 3/60s=50ms=one 20fps frame elsewhere in this
-             * file. Converting a requested-fps `value` to a tick delay is
-             * 60/value, not 59/value; the sibling opcode 0x8d (above) takes
-             * an already-computed tick delay straight from the script with
-             * no arithmetic at all, so this is specifically the "set rate
-             * by fps" formula and nothing else. With integer division,
-             * 59/value truncates to a smaller (i.e. faster) delay than
-             * 60/value for nearly every value -- e.g. a scene requesting
-             * 20fps gets 59/20=2 ticks/frame (~30fps, 50% too fast)
-             * instead of the correct 60/20=3 (20fps). Different requested
-             * rates truncate by different amounts, which is consistent
-             * with cutscenes running at inconsistent, scene-dependent
-             * speeds rather than a single uniform offset. Corrected on the
-             * port only -- the reference build keeps the original's own
-             * 0x3b so it stays byte-comparable for verification.
-             * https://github.com/schlangz/openwc2/blob/main/docs/wc2re_cross_reference.md
-             */
+            /* The original divides 59 ticks, not 60, by the requested rate, so
+             * scenes ran faster than they asked; the port takes the rate's own
+             * delay. */
 #ifdef SDL_PORT
             g_nCutsceneFrameDelay =
                 (unsigned short)(0x3c / g_4_nCutsceneResourceScratchValue);

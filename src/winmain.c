@@ -883,16 +883,9 @@ void *AllocateGuardedMemory(unsigned int size)
     g_9_pGuardedAllocationLastRef->next = 0;
     g_9_pGuardedAllocationLastRef->size = size;
 #ifdef SDL_PORT
-    /* The 0x400-byte 0xAB fences the original hand-rolls are what ASan's
-     * redzones already provide, and ASan reports the write that runs past the
-     * block instead of the free that finds the damage long afterwards.  Drop
-     * them so the sanitizer, not this bookkeeping, catches an overrun.
-     *
-     * One word of the tail has to stay, though: the IFF form walk probes for a
-     * "FORM" tag one word past the last form and stops when it does not find
-     * one, so the original's fence was load-bearing there.  Four bytes is the
-     * least that probe needs and still leaves any store wider than a tag --
-     * every pointer-width mistake included -- landing in ASan's redzone. */
+    /* Leave overruns to the sanitizer's redzones, but keep four fence bytes:
+     * the IFF form walk probes for a "FORM" tag one word past the last
+     * form. */
     g_9_pGuardedAllocationLastRef->block = malloc(size + 4);
     memset(g_9_pGuardedAllocationLastRef->block, 0, size);
     memset((unsigned char *)g_9_pGuardedAllocationLastRef->block + size,

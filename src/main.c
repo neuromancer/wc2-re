@@ -23,10 +23,8 @@ void SetPersonnelCursorPosition(int x, int y, short unused1,
 /* Function start: 0x46579D */
 short LogMemoryUsage(void)
 {
-    /* WC2's system.c declares the canned-scene tape file as a pointer where
-     * it is really the string itself, so the unlink is handed the first four
-     * bytes of "tape.tmp" and always fails.  The port cannot dereference a
-     * 32-bit value as a pointer, so it removes the file as intended. */
+    /* WC2 declares the tape file's name as a pointer, so unlink gets its first
+     * four bytes as an address and fails; the port removes the file. */
 #ifdef SDL_PORT
     _unlink(g_szCannedSceneTapeFile);
 #else
@@ -765,13 +763,9 @@ short player_input(void)
 
     buttons = mouse->secondaryButton * 2 | mouse->primaryButton;
 #ifdef SDL_PORT
-    /* Retail releases g_cCurrentKey only on a frame with no mouse motion
-     * queued, or with a key release. A click made while steering therefore
-     * kept the guns firing until the mouse stopped, and kept Enter down, so
-     * pressing both buttons again fired no missile. Release the key that the
-     * mouse buttons pressed once a button that chose it is up. Read the held
-     * buttons, not the release event: GetNextInputEvent discards the rest of
-     * the queue after a motion event. */
+    /* Release the key a mouse button pressed once that button is up, from the
+     * held buttons: retail waited for a frame without mouse motion, so
+     * steering kept the guns firing. */
     if ((g_cSdlMouseButtonKey == 0x39 &&
          (buttons & INPUT_BUTTON_PRIMARY) == 0) ||
         (g_cSdlMouseButtonKey == 0x1c && buttons != INPUT_BUTTON_BOTH)) {

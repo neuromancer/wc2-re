@@ -680,13 +680,8 @@ void DIBslamReal(void)
 #endif
 
 #ifdef SDL_PORT
-        /* Flight directs input to the offscreen space-view buffer while
-         * retaining the menu cursor shape; every other screen -- including
-         * menus that compose into the secondary view buffer, such as the
-         * campaign chalkboard, barracks, and personnel screens -- directs
-         * input to something that does end up on the presented screen.
-         * Stamp the arrow only when input isn't targeting the flight
-         * buffer specifically. */
+        /* Stamp the arrow except when input goes to flight's offscreen view
+         * buffer; every other screen's input reaches the presented screen. */
         if (SdlCanDrawMenuCursor()) {
             /* A menu can present several times per game frame. Refresh the
              * host position for each presentation, even if vsync leaves no

@@ -305,10 +305,8 @@ static const GLchar g_spriteFragmentShaderSource[] =
     "        discard;\n"
     "}\n";
 
-/* Hi-res HUD text (wc1-re issue 29): cockpit text, nav labels and HUD
- * messages use FONTS.FNT's 11-pixel conversation font (section 0) at native
- * size on a 640x400 layer. Each recorded cell stays covered while the frame
- * shows it, with the mouse cursor composited above the text. */
+/* Hi-res HUD text (wc1-re issue 29): HUD text drawn with FONTS.FNT's
+ * conversation font on a 640x400 layer, the mouse cursor above it. */
 #define GL_HIRES_SCALE 2
 #define GL_HIRES_WIDTH (SDL_FRAME_WIDTH * GL_HIRES_SCALE)
 #define GL_HIRES_HEIGHT (SDL_FRAME_HEIGHT * GL_HIRES_SCALE)
@@ -555,10 +553,9 @@ static int SdlHiResHudFontsActive(void)
         g_renderer.overlayProgram != 0 && g_1_bSpaceFlightActive != 0;
 }
 
-/* Called by DrawFontGlyph before it draws a HUD-font character: keeps what
- * the cell showed. The address follows the game's own first-row rule, and
- * only a cell laid out in plain rows of its buffer is taken. Text drawn off
- * screen keeps its buffer's coordinates until SdlCopyHiResGlyphs. */
+/* DrawFontGlyph, before it draws a HUD-font character: keeps what the cell
+ * showed. Text drawn off screen keeps its buffer's coordinates until
+ * SdlCopyHiResGlyphs. */
 int SdlBeginHiResGlyph(const Viewport *view, int cursorX, int y, int width,
                        int height, unsigned char character,
                        unsigned char colour, unsigned char background,
@@ -642,11 +639,9 @@ int SdlBeginHiResGlyph(const Viewport *view, int cursorX, int y, int width,
     for (row = 0; row < height; row++)
         memcpy(glyph->before + row * width,
                view->pixels + offset + (long)row * stride, (size_t)width);
-    /* Transparent HUD text is redrawn every flight frame, but the cockpit
-     * copy may leave some of its old pixels in place, especially at a line's
-     * ends. Reuse the clean background under surviving ink instead of
-     * capturing the old low-resolution letter as part of that background.
-     * Compare per pixel because the copy can cut through a glyph's cell. */
+    /* Transparent text is redrawn every flight frame over pixels the cockpit
+     * copy may have kept: reuse the clean background recorded under them,
+     * pixel by pixel. */
     if (background == 0xff) {
         recorded = view->pixels == screen ? g_aHiResGlyphs : g_aHiResOffscreenGlyphs;
         count = view->pixels == screen ? g_nHiResGlyphCount : g_nHiResOffscreenGlyphCount;
@@ -728,10 +723,8 @@ void SdlEndHiResGlyph(void)
                         GL_HIRES_OFFSCREEN_GLYPH_CAPACITY, glyph);
 }
 
-/* After CopyViewportContents copied an off-screen buffer to the screen:
- * the glyphs that buffer still shows within the copied area follow it,
- * shifted from the source's corner to the destination's. The ones it no
- * longer shows there are forgotten. */
+/* After CopyViewportContents copied an off-screen buffer to the screen: the
+ * glyphs it still shows there follow it; the others are forgotten. */
 void SdlCopyHiResGlyphs(const Viewport *source, const Viewport *destination)
 {
     const unsigned char *screen;
@@ -831,10 +824,8 @@ static void SetHiResPixel(int x, int y, unsigned char index)
     pixel[1] = 0xff;
 }
 
-/* Reuse the cursor's restore spans as an opacity mask, including clipping
- * and its hotspot. Comparing the frame before/after drawing would miss
- * opaque cursor pixels whose colour matches the background. Copy the
- * already drawn cursor above the text at the base frame's 2x scale. */
+/* Copy the drawn cursor above the text at twice its size, masked by the
+ * cursor's restore spans. */
 static void CompositeHiResMouseCursor(const unsigned char *pixels)
 {
     unsigned char coverage[sizeof(g_abInputCursorBehind)];
@@ -875,13 +866,9 @@ static void CompositeHiResMouseCursor(const unsigned char *pixels)
     }
 }
 
-/* Drops the glyphs the frame no longer shows, then paints the others: each
- * cell's background at double size first, and then the hi-res glyphs. A run
- * of adjacent cells is set with the hi-res font's own spacing, centred when
- * the game centred it and otherwise from its left edge. A run a few pixels
- * wider than its cells, as digits are, starts in its first glyph's leading
- * blank columns and then closes gaps of two or more blank columns; ink is
- * never cut. */
+/* Drops the glyphs the frame no longer shows and paints the others: each
+ * cell's background at double size, then the hi-res glyphs, a run of cells
+ * with the font's own spacing, centred when the game centred it. */
 static void BuildHiResLayer(const unsigned char *pixels)
 {
     const GlHiResGlyph *glyph;
@@ -1651,10 +1638,8 @@ static void BuildSpaceViewMask(const ScreenViewportGeometry *geometry,
         x = *run++;
         y = *run++;
         length = (unsigned short)*run++;
-        /* CopyViewportRuns copies each run with one memcpy into a screen whose
-           rows are 320 contiguous bytes, so the count is a byte length and
-           a run may cover whole rows: the mode 4 geometry copies 320x128
-           as the single run (0, 24, 40960). */
+        /* A run's count is a byte length that may cover whole rows, as
+           CopyViewportRuns copies it with one memcpy. */
         start = y * SDL_FRAME_WIDTH + x;
         if (start < 0) {
             length += start;
@@ -1915,11 +1900,8 @@ int SdlGlRendererRecordSpaceSprite(const Viewport *viewport, float x,
     if (width <= 0 || height <= 0)
         return 0;
     pixelCount = (size_t)(unsigned short)width * (unsigned short)height;
-    /* RotateRLEImage rasterises through a 0xfa00-byte scratch buffer and
-       refuses any frame larger than that, so the shipped renderer draws
-       nothing.  Its unrotated fast path has no such limit.  MIDGAME.V03
-       holds two 325x325 frames that reach this, so keep the same silence
-       instead of drawing what the original never shows. */
+    /* RotateRLEImage draws nothing for a frame over its 0xfa00-byte buffer
+       unless unrotated: draw nothing too. */
     if (pixelCount > 0xfa00 &&
         !(angle == 0 && (short)scale == 0x100 && flip == 0))
         return 0;
@@ -1959,13 +1941,9 @@ int SdlGlRendererPresent(const unsigned char *pixels,
 
     if (pixels == 0 || palette == 0 || g_renderer.context == 0)
         return 0;
-    /* Mouse redraws can present the same game frame more than once.  Compare
-       cursor-free copies so the recorded object layer survives those redraws
-       but is discarded as soon as the underlying game frame changes outside
-       spaceflight.  WC2 presents repeatedly while update_cockpit incrementally
-       redraws the indexed base, so a completed space layer remains current for
-       the whole flight frame and is replaced only by the next completed layer
-       or the explicit flight teardown. */
+    /* Keep the recorded object layer across presents of the same frame, such
+       as mouse redraws: outside spaceflight until the frame without the cursor
+       changes, in flight until the next layer is done or the flight ends. */
     drawSprites = 0;
     if (g_renderer.frameState == GL_FRAME_COMPLETE) {
         CopyBaseWithoutMouse(g_renderer.spaceFrameBase, pixels);

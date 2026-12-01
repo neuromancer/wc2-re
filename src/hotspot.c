@@ -172,16 +172,8 @@ short PollSceneHotspotInput(void *scenePacket, short offsetX,
                             short maximumSelection)
 {
 #ifdef SDL_PORT
-    /* GetNextInputEvent leaves state->type untouched when the queue is
-     * empty (it only ever sets x/y in that case) -- fine for its other
-     * callers, who already know an event is waiting, but this function
-     * falls back to &polled below whenever FindQueuedInputEvent finds
-     * no click anywhere in the queue, then calls GetNextInputEvent(&polled)
-     * regardless of whether anything is actually queued. An uninitialized
-     * polled.type that happens to equal 1 reads as a real click at the
-     * current cursor position, with no input at all -- the main screen
-     * and mission-select door hotspots advancing with zero input. See
-     * issue #22. */
+    /* GetNextInputEvent leaves the type unset when the queue is empty, which
+     * could read as a click (issue #22). */
     InputEventState polled = {0};
 #else
     InputEventState polled;
