@@ -10,6 +10,9 @@ Every reference build checks the complete executable against the retail SHA-256
 and fails on a mismatch:
 `f5e133e8eca8eb1a02e21a7d1afbb44d082e384a38d39db58a694371fa583bbe`.
 
+[Original bugs](@ref original_bugs) lists bugs of the original game that this
+source keeps, and how the SDL2 port fixes them.
+
 ## Source files
 
 Each group lists its files in link order, the order of their code in
