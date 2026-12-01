@@ -1,0 +1,31 @@
+/* FM Towns data and its sound format (fmtowns.c). */
+#ifndef SDL_PORT_FMTOWNS_H
+#define SDL_PORT_FMTOWNS_H
+
+#include <stddef.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* A sample in the Towns sound format: its 8-bit sign-magnitude samples,
+ * their count and rate, and its loop (loopEnd 0 for none). */
+typedef struct SdlTownsSample {
+    const unsigned char *samples;
+    unsigned int count;
+    unsigned int rate;
+    unsigned int loopStart;
+    unsigned int loopEnd;
+} SdlTownsSample;
+
+int SdlUsingTownsData(void);
+int SdlParseTownsSample(const unsigned char *data, size_t size,
+                        SdlTownsSample *sample);
+/* A voice for PlayRawSpeechBuffer, in the other releases' form. */
+void SdlReadTownsVoice(void **buffer, size_t *size, int *rate);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* SDL_PORT_FMTOWNS_H */

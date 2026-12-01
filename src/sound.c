@@ -300,9 +300,16 @@ void playWAVE(const char *filename, int looping, int volume)
 void PlayRawSpeechBuffer(void *buffer, size_t size, int interrupt)
 {
     int index;
+#ifdef SDL_PORT
+    int rate = 0x29ab;
+#endif
 
     if (buffer == 0)
         return;
+#ifdef SDL_PORT
+    /* An FM Towns voice carries its own sample format and rate. */
+    SdlReadTownsVoice(&buffer, &size, &rate);
+#endif
     for (index = 0; index < (int)size; index++) {
         ((unsigned char *)buffer)[index] =
             (unsigned char)(((unsigned char *)buffer)[index] + 0x80);
@@ -328,8 +335,13 @@ void PlayRawSpeechBuffer(void *buffer, size_t size, int interrupt)
     }
     g_1_pVoiceWav = AllocateWaveTableEntry();
     g_1_pVoiceWav->sample = ix_system_new_sample();
+#ifdef SDL_PORT
+    g_1_pVoiceWav->sample->ix_sample_load_raw(
+        buffer, size, rate, 8, 1);
+#else
     g_1_pVoiceWav->sample->ix_sample_load_raw(
         buffer, size, 0x29ab, 8, 1);
+#endif
     g_pSpeechSnd = ix_system_new_sound(
         g_1_pVoiceWav->sample);
     g_pSpeechSnd->ix_sound_set_delete_on_stop(1);

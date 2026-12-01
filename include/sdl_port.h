@@ -37,6 +37,7 @@
 #include "game/saves.h"
 #include "game/cutscene.h"
 #include "game/difficulty.h"
+#include "game/fmtowns.h"
 /* Last, so that its C runtime renamings reach none of the declarations
  * above. */
 #include "platform/compat.h"

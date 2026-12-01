@@ -490,6 +490,7 @@ MODERN_GAME_HOST_SRCS = \
 	src/port/game/saves.c \
 	src/port/game/cutscene.c \
 	src/port/game/difficulty.c \
+	src/port/game/fmtowns.c \
 	src/port/input/events.c \
 	src/port/input/flight_input.c \
 	src/port/graphics/gl_functions.c \
