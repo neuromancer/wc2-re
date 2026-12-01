@@ -12,6 +12,8 @@ void DrawCinematicFontCharacter(char character)
     short frame;
 
 #ifdef SDL_PORT
+    if (SdlDrawTownsCharacter((unsigned char)character))
+        return;
     character = (char)SdlCinematicFontCharacter(character);
 #endif
     if (IsCinematicFontCharacterPrintable((short)(signed char)character) == 0) {
@@ -50,6 +52,10 @@ void DrawWrappedCinematicText(char *text)
     short advance;
     short ch;
 
+#ifdef SDL_PORT
+    if (SdlDrawTownsText(text, g_29_pCurrentTextContext->viewport->left))
+        return;
+#endif
     lineStart = text;
     viewportWidth = (short)(
         g_29_pCurrentTextContext->viewport->right -

@@ -491,6 +491,7 @@ MODERN_GAME_HOST_SRCS = \
 	src/port/game/cutscene.c \
 	src/port/game/difficulty.c \
 	src/port/game/fmtowns.c \
+	src/port/game/towns_text.c \
 	src/port/input/events.c \
 	src/port/input/flight_input.c \
 	src/port/graphics/gl_functions.c \
@@ -595,6 +596,7 @@ MODERN_GAME_HOST_OBJS = \
 	$(patsubst src/%.c,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_GAME_HOST_SRCS)) \
 	$(patsubst src/%.cpp,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_GAME_HOST_CXX_SRCS)) \
 	$(MODERN_OUT_DIR)/obj/hires_cockpit_font.o \
+	$(MODERN_OUT_DIR)/obj/towns_font.o \
 	$(MODERN_YMFM_OBJS) $(MODERN_MUNT_OBJS)
 MODERN_STATIC_GUI_LAUNCHER_OBJ = \
 	$(MODERN_OUT_DIR)/obj/port/platform/launcher_gui.o
@@ -734,6 +736,18 @@ $(MODERN_OUT_DIR)/hires_cockpit_font.c: \
 
 $(MODERN_OUT_DIR)/obj/hires_cockpit_font.o: \
 		$(MODERN_OUT_DIR)/hires_cockpit_font.c | modern-check-deps
+	@mkdir -p $(dir $@)
+	$(MODERN_CC) $(MODERN_CFLAGS) $(MODERN_SECTION_FLAGS) \
+		$(MODERN_SANITIZER_FLAGS) -c $< -o $@
+
+# FM Towns Japanese text's Misaki font (see third_party/misaki/LICENSE.txt).
+$(MODERN_OUT_DIR)/towns_font.c: third_party/misaki/misaki.bin \
+		translations/bin/compileTownsFont.py
+	@mkdir -p $(dir $@)
+	python3 translations/bin/compileTownsFont.py $< $@
+
+$(MODERN_OUT_DIR)/obj/towns_font.o: \
+		$(MODERN_OUT_DIR)/towns_font.c | modern-check-deps
 	@mkdir -p $(dir $@)
 	$(MODERN_CC) $(MODERN_CFLAGS) $(MODERN_SECTION_FLAGS) \
 		$(MODERN_SANITIZER_FLAGS) -c $< -o $@

@@ -653,12 +653,15 @@ void real_vid_transmit(short obj, short message)
      * naming a missing "palcomm.st8". Change the extension's letter instead,
      * so that PALCOMM.T08's text appears. */
     strrchr(packetFile, '.')[1] = 't';
+    if (SdlLoadCommMessageText(packetFile, commFile, message,
+                               g_szCommMessageTextText,
+                               sizeof(g_szCommMessageTextText)) > 0) {
 #else
     packetFile[9] = 't';
-#endif
     if (GetNamedPacketSize(packetFile, message) > 0) {
         LoadPacketIntoBuffer(packetFile, message,
                              g_szCommMessageTextText, 0);
+#endif
         if (g_asShipIdentified[obj] != 0)
             sprintf(callsign, g_apShipMissionRecord[obj]->name);
         else

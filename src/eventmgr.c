@@ -293,6 +293,10 @@ void DrawTextString(const char *text)
         return;
     g_29_pCurrentTextContext->cursorX =
         g_29_pCurrentTextContext->viewport->left;
+#ifdef SDL_PORT
+    if (SdlDrawTownsText(text, g_29_pCurrentTextContext->cursorX))
+        return;
+#endif
     while (isDone == 0) {
         pixelWidth = g_29_pCurrentTextContext->cursorX;
         while (*cursor == ' ')
@@ -382,6 +386,10 @@ void DrawTextCharacter(char character)
 
     if (g_29_pCurrentTextContext == 0)
         return;
+#ifdef SDL_PORT
+    if (SdlDrawTownsCharacter((unsigned char)character))
+        return;
+#endif
     if (character == '\n') {
         g_29_pCurrentTextContext->cursorX =
             g_29_pCurrentTextContext->viewport->left;
