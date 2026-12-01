@@ -113,6 +113,8 @@ of ScummVM's structure. Port files may be split, merged and moved freely.
 - Format: as the original files.
 - Include another area's header by its path from `src/port/`
   (`"graphics/video_internal.h"`); the launcher's C++ reaches them relatively.
+- A launcher option is defined once, in `platform/options.c`: its settings key,
+  its field in `SdlLauncherOptions`, its values and its command line.
 
 ## Comments
 
