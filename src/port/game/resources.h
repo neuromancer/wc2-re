@@ -35,6 +35,10 @@ void *SdlLoadLzwPacketSection(struct PacketSectionHandle *handle,
                               void *destination, short flags);
 /* LocateStreamsDirOnDisc: the STREAMS folder, in path. */
 char *SdlLocateStreamsDirectory(char *path, size_t size);
+/* A copy of a FONTS.FNT section in memory of the port's own, read through the
+ * same patched and translated packet path as the game's fonts, or NULL; size
+ * takes its length. The game's packet error is left as it was. */
+unsigned char *SdlLoadFontCopy(short section, size_t *size);
 
 #ifdef __cplusplus
 }

@@ -64,38 +64,14 @@ static HiResGlyphList g_stHiResOffscreenGlyphs = {
 static HiResGlyph g_stPendingHiResGlyph;
 static int g_bHiResGlyphPending;
 
-/* Keep a private copy, loaded through the same patched/translated packet
- * path as the game's fonts. Its lifetime does not depend on scene fonts. */
+/* Keep a private copy, so its lifetime does not depend on scene fonts; a
+ * font that cannot be read is not tried again. */
 static int LoadHiResFont(void)
 {
-    static const char *const candidates[2] = {"FONTS.FNT", "GAMEDAT/FONTS.FNT"};
-    short savedError;
-    long size;
-    size_t index;
-
-    if (g_pHiResFont != 0)
-        return 1;
-    if (g_bHiResFontUnavailable)
-        return 0;
-    g_bHiResFontUnavailable = 1;
-    savedError = g_nPacketError;
-    for (index = 0; index < SDL_arraysize(candidates); index++) {
-        size = GetNamedPacketSize(candidates[index], HIRES_HUD_TEXT_FONT);
-        if (size < 772 || size > 65535)
-            continue;
-        g_pHiResFont = malloc((size_t)size);
-        if (g_pHiResFont == 0)
-            continue;
-        if (LoadNamedPacket(candidates[index], HIRES_HUD_TEXT_FONT,
-                            g_pHiResFont, 0, 0, 0) != 0) {
-            g_nHiResFontSize = (size_t)size;
-            g_bHiResFontUnavailable = 0;
-            break;
-        }
-        free(g_pHiResFont);
-        g_pHiResFont = 0;
+    if (g_pHiResFont == 0 && !g_bHiResFontUnavailable) {
+        g_pHiResFont = SdlLoadFontCopy(HIRES_HUD_TEXT_FONT, &g_nHiResFontSize);
+        g_bHiResFontUnavailable = g_pHiResFont == 0;
     }
-    g_nPacketError = savedError;
     return g_pHiResFont != 0;
 }
 

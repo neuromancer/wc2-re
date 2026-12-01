@@ -136,7 +136,7 @@ MODERN_EXE_SUFFIX :=
 MODERN_PLATFORM_LIBS :=
 ifneq (,$(filter MINGW% MSYS% CYGWIN%,$(UNAME_S)))
 MODERN_EXE_SUFFIX := .exe
-MODERN_PLATFORM_LIBS := -limm32
+MODERN_PLATFORM_LIBS := -limm32 -lshell32
 endif
 
 # The native build uses the host compiler and never contributes objects to the
@@ -496,6 +496,9 @@ MODERN_GAME_HOST_SRCS = \
 	src/port/graphics/gl_renderer.c \
 	src/port/graphics/hires_hud.c \
 	src/port/graphics/interpolation.c \
+	src/port/graphics/png.c \
+	src/port/graphics/screenshot.c \
+	src/port/platform/folders.c \
 	src/port/input/joystick.c \
 	src/port/input/pad_controls.c \
 	src/port/input/rumble.c \

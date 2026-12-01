@@ -1,6 +1,7 @@
 #include "game.h"
 
 #include "video_internal.h"
+#include "graphics/screenshot.h"
 
 static SDL_Renderer *g_pSdlRenderer;
 static unsigned int g_dwSdlStaticNoiseSeed = 0x1f123bb5U;
@@ -122,9 +123,44 @@ void SdlShutdownVideo(void)
     }
 }
 
+/* The indexed backend's last frame and palette, before EGA dithering, to
+ * draw again. */
+static unsigned char g_abSdlLastFrame[SDL_FRAME_WIDTH * SDL_FRAME_HEIGHT];
+static unsigned char g_abSdlLastPalette[256 * 4];
+static int g_bSdlLastFrameKept;
+
+/* Draws the frame in dest through the palette. */
+static int SdlDrawIndexedFrame(const unsigned char *pixels,
+                               const unsigned char *palette,
+                               const SDL_Rect *dest)
+{
+    int pixel;
+
+    pixel = 0;
+    while (pixel < SDL_FRAME_WIDTH * SDL_FRAME_HEIGHT) {
+        int paletteOffset;
+        unsigned char colour;
+
+        colour = pixels[pixel];
+        paletteOffset = colour * 4;
+        g_adwSdlFramePixels[pixel] =
+            0xff000000U |
+            (Uint32)palette[paletteOffset + 2] << 16 |
+            (Uint32)palette[paletteOffset + 1] << 8 |
+            palette[paletteOffset];
+        pixel++;
+    }
+    return SDL_UpdateTexture(g_pSdlFrameTexture, 0, g_adwSdlFramePixels,
+                             SDL_FRAME_WIDTH * (int)sizeof(Uint32)) == 0 &&
+        SDL_RenderClear(g_pSdlRenderer) == 0 &&
+        SDL_RenderCopy(g_pSdlRenderer, g_pSdlFrameTexture, 0, dest) == 0;
+}
+
 int SdlPresentIndexedFrame(const unsigned char *pixels,
                               const unsigned char *palette)
 {
+    const unsigned char *frame;
+    const unsigned char *framePalette;
     SDL_Rect dest;
     int pixel;
     int result;
@@ -133,6 +169,8 @@ int SdlPresentIndexedFrame(const unsigned char *pixels,
     restoreMouseCursor =
         g_6_bCurrentInputCursorBackgroundCapturedState != 0 &&
         g_101_stScrViewInfo.pixels == pixels;
+    frame = pixels;
+    framePalette = palette;
 
     if (g_bEgaDitherEnabled && pixels != 0) {
         for (pixel = 0; pixel < SDL_FRAME_WIDTH * SDL_FRAME_HEIGHT;
@@ -157,32 +195,34 @@ int SdlPresentIndexedFrame(const unsigned char *pixels,
     if (g_pSdlRenderer == 0 || g_pSdlFrameTexture == 0 || pixels == 0 ||
         palette == 0 || !SdlComputeFrameDestRect(&dest))
         return 0;
-    pixel = 0;
-    while (pixel < SDL_FRAME_WIDTH * SDL_FRAME_HEIGHT) {
-        int paletteOffset;
-        unsigned char colour;
-
-        colour = pixels[pixel];
-        paletteOffset = colour * 4;
-        g_adwSdlFramePixels[pixel] =
-            0xff000000U |
-            (Uint32)palette[paletteOffset + 2] << 16 |
-            (Uint32)palette[paletteOffset + 1] << 8 |
-            palette[paletteOffset];
-        pixel++;
+    if (frame != g_abSdlLastFrame) {
+        memcpy(g_abSdlLastFrame, frame, sizeof(g_abSdlLastFrame));
+        memcpy(g_abSdlLastPalette, framePalette, sizeof(g_abSdlLastPalette));
+        g_bSdlLastFrameKept = 1;
     }
-    if (SDL_UpdateTexture(g_pSdlFrameTexture, 0, g_adwSdlFramePixels,
-                          SDL_FRAME_WIDTH *
-                              (int)sizeof(Uint32)) != 0)
-        return 0;
-    if (SDL_RenderClear(g_pSdlRenderer) != 0)
-        return 0;
-    if (SDL_RenderCopy(g_pSdlRenderer, g_pSdlFrameTexture, 0, &dest) != 0)
+    /* A screenshot is the picture without its own message. */
+    if (SdlScreenshotRequested()) {
+        if (!SdlDrawIndexedFrame(pixels, palette, &dest))
+            return 0;
+        SdlSaveRendererScreenshot(g_pSdlRenderer, &dest);
+    }
+    if (!SdlDrawIndexedFrame(SdlScreenshotFrame(pixels, palette), palette,
+                             &dest))
         return 0;
     SDL_RenderPresent(g_pSdlRenderer);
     if (restoreMouseCursor)
         RestoreMouseCursorBackground();
     return 1;
+}
+
+/* Draws the last frame again, which saves a requested screenshot and shows
+ * or hides its message. It reads no input, so the event pump can call it. */
+void SdlRedrawFrame(void)
+{
+    if (SdlUsingGlRenderer())
+        SdlGlRendererWaitForVerticalBlank();
+    else if (g_bSdlLastFrameKept)
+        SdlPresentIndexedFrame(g_abSdlLastFrame, g_abSdlLastPalette);
 }
 
 /* Show the measured frame rate after the window's own title, twice a second

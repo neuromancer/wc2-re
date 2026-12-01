@@ -29,6 +29,7 @@ int SdlRecordSpaceSprite(
     short flip);
 void SdlShutdownVideo(void);
 void SdlWaitForVerticalBlank(void);
+void SdlRedrawFrame(void);
 
 #ifdef __cplusplus
 }

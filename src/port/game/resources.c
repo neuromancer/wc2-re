@@ -518,3 +518,32 @@ char *SdlLocateStreamsDirectory(char *path, size_t size)
         return 0;
     return path;
 }
+
+unsigned char *SdlLoadFontCopy(short section, size_t *size)
+{
+    static const char *const candidates[2] = {"FONTS.FNT", "GAMEDAT/FONTS.FNT"};
+    unsigned char *font;
+    short savedError;
+    long length;
+    size_t index;
+
+    font = 0;
+    *size = 0;
+    savedError = g_nPacketError;
+    for (index = 0; index < SDL_arraysize(candidates) && font == 0; index++) {
+        length = GetNamedPacketSize(candidates[index], section);
+        if (length < 772 || length > 65535)
+            continue;
+        font = malloc((size_t)length);
+        if (font == 0)
+            continue;
+        if (LoadNamedPacket(candidates[index], section, font, 0, 0, 0) != 0) {
+            *size = (size_t)length;
+        } else {
+            free(font);
+            font = 0;
+        }
+    }
+    g_nPacketError = savedError;
+    return font;
+}
