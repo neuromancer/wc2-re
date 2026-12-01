@@ -432,11 +432,32 @@ void SdlCopyHiResGlyphs(const Viewport *source, const Viewport *destination)
     SweepHiResGlyphs(&g_stHiResOffscreenGlyphs);
 }
 
+/* A pixel of a glyph's cell in a 320x200 frame. */
+static unsigned char HiResCellPixel(const HiResGlyph *glyph,
+                                    const unsigned char *frame, int pixel)
+{
+    return frame[(glyph->y + pixel / glyph->width) * SDL_FRAME_WIDTH +
+                 glyph->x + pixel % glyph->width];
+}
+
+/* Whether the frame still shows a glyph. A letter on a background of one
+ * colour, as on the VDUs, stays while all its ink does, even when the game
+ * draws over the rest of its cell, as the weapon display's ship does over
+ * its gun's name; DrawHiResCovers draws that above the hi-res letter. */
 static int HiResGlyphStillShown(const HiResGlyph *glyph,
                                 const unsigned char *frame)
 {
-    return HiResGlyphMatches(glyph, frame, SDL_FRAME_WIDTH, glyph->x,
-                             glyph->y);
+    int pixel;
+
+    if (glyph->background == 0xff)
+        return HiResGlyphMatches(glyph, frame, SDL_FRAME_WIDTH, glyph->x,
+                                 glyph->y);
+    for (pixel = 0; pixel < glyph->width * glyph->height; pixel++) {
+        if (glyph->after[pixel] != glyph->background &&
+            HiResCellPixel(glyph, frame, pixel) != glyph->after[pixel])
+            return 0;
+    }
+    return 1;
 }
 
 /* The hi-res font keeps its letter spacing in each glyph's leading columns. */
@@ -479,6 +500,19 @@ static void SetHiResPixel(int x, int y, unsigned char index)
     pixel[1] = 0xff;
 }
 
+/* Sets the layer's pixels under the frame's pixel (x, y). */
+static void SetHiResBlock(int x, int y, unsigned char index)
+{
+    int column;
+    int row;
+
+    for (row = 0; row < SDL_HIRES_SCALE; row++) {
+        for (column = 0; column < SDL_HIRES_SCALE; column++)
+            SetHiResPixel(x * SDL_HIRES_SCALE + column,
+                          y * SDL_HIRES_SCALE + row, index);
+    }
+}
+
 /* Copy the drawn cursor above the text at twice its size, masked by the
  * cursor's restore spans. */
 static void CompositeHiResMouseCursor(const unsigned char *pixels)
@@ -487,8 +521,6 @@ static void CompositeHiResMouseCursor(const unsigned char *pixels)
     Viewport viewport;
     int x;
     int y;
-    int column;
-    int row;
 
     if (g_6_bCurrentInputCursorBackgroundCapturedState == 0 ||
         g_nMouseCursorDrawDepth <= 0 ||
@@ -509,14 +541,8 @@ static void CompositeHiResMouseCursor(const unsigned char *pixels)
                             g_16_stEventQueuePointerData.frame);
     for (y = 0; y < SDL_FRAME_HEIGHT; y++) {
         for (x = 0; x < SDL_FRAME_WIDTH; x++) {
-            if (g_abHiResCheckFrame[y * SDL_FRAME_WIDTH + x] == 0)
-                continue;
-            for (row = 0; row < SDL_HIRES_SCALE; row++) {
-                for (column = 0; column < SDL_HIRES_SCALE; column++)
-                    SetHiResPixel(x * SDL_HIRES_SCALE + column,
-                                  y * SDL_HIRES_SCALE + row,
-                                  pixels[y * SDL_FRAME_WIDTH + x]);
-            }
+            if (g_abHiResCheckFrame[y * SDL_FRAME_WIDTH + x] != 0)
+                SetHiResBlock(x, y, pixels[y * SDL_FRAME_WIDTH + x]);
         }
     }
 }
@@ -637,6 +663,26 @@ static void DrawHiResRun(const HiResGlyph *run, unsigned int count)
     }
 }
 
+/* Draws again, above the hi-res letters, what the game drew over their
+ * cells: the pixels of a shown glyph's cell that changed since it drew it. */
+static void DrawHiResCovers(const HiResGlyphList *list)
+{
+    const HiResGlyph *glyph;
+    unsigned char value;
+    unsigned int index;
+    int pixel;
+
+    for (index = 0; index < list->count; index++) {
+        glyph = &list->glyphs[index];
+        for (pixel = 0; pixel < glyph->width * glyph->height; pixel++) {
+            value = HiResCellPixel(glyph, g_abHiResCheckFrame, pixel);
+            if (value != glyph->after[pixel])
+                SetHiResBlock(glyph->x + pixel % glyph->width,
+                              glyph->y + pixel / glyph->width, value);
+        }
+    }
+}
+
 /* The end of the run of glyphs that starts at first: cells of one height,
  * side by side on a row. The list is in reading order. */
 static unsigned int HiResRunEnd(const HiResGlyphList *list, unsigned int first)
@@ -653,7 +699,8 @@ static unsigned int HiResRunEnd(const HiResGlyphList *list, unsigned int first)
 }
 
 /* Drops the glyphs the frame no longer shows and paints the others on the
- * layer: the cells' backgrounds, then the glyphs, run by run. */
+ * layer: the cells' backgrounds, then the glyphs, run by run, and what the
+ * game drew over them. */
 void SdlBuildHiResHudLayer(const unsigned char *pixels)
 {
     unsigned int first;
@@ -676,6 +723,7 @@ void SdlBuildHiResHudLayer(const unsigned char *pixels)
         last = HiResRunEnd(&g_stHiResGlyphs, first);
         DrawHiResRun(&g_stHiResGlyphs.glyphs[first], last - first);
     }
+    DrawHiResCovers(&g_stHiResGlyphs);
     CompositeHiResMouseCursor(pixels);
     g_bHiResLayerVisible = 1;
     g_bHiResLayerDirty = 1;
