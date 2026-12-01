@@ -11,8 +11,6 @@ struct Viewport;
 extern "C" {
 #endif
 
-void SdlDrawViewportStatic(struct Viewport *viewport, int effect,
-                           unsigned short colour);
 int SdlCanDrawMenuCursor(void);
 void SdlShowFrameRateText(const char *text);
 int SdlInitializeVideo(SDL_Window *window);

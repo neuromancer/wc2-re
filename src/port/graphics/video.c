@@ -4,7 +4,6 @@
 #include "graphics/screenshot.h"
 
 static SDL_Renderer *g_pSdlRenderer;
-static unsigned int g_dwSdlStaticNoiseSeed = 0x1f123bb5U;
 static SDL_Texture *g_pSdlFrameTexture;
 static Uint32 g_adwSdlFramePixels[
     SDL_FRAME_WIDTH * SDL_FRAME_HEIGHT];
@@ -330,37 +329,4 @@ int SdlRecordSpaceSprite(
         return 0;
     return SdlGlRendererRecordSpaceSprite(
         viewport, x, y, shape, frame, angle, scale, flip);
-}
-
-static unsigned int SdlNextStaticNoise(void)
-{
-    g_dwSdlStaticNoiseSeed ^= g_dwSdlStaticNoiseSeed << 13;
-    g_dwSdlStaticNoiseSeed ^= g_dwSdlStaticNoiseSeed >> 17;
-    g_dwSdlStaticNoiseSeed ^= g_dwSdlStaticNoiseSeed << 5;
-    return g_dwSdlStaticNoiseSeed;
-}
-
-void SdlDrawViewportStatic(struct Viewport *viewport, int effect,
-                              unsigned short colour)
-{
-    unsigned int sample;
-    short threshold;
-    short x;
-    short y;
-
-    if (viewport == 0 || viewport->pixels == 0)
-        return;
-    /* Comm dropouts use effect 3, while a damaged display uses effect 1. */
-    threshold = (short)(effect >= 3 ? 1 : 2);
-    for (y = viewport->top; y <= viewport->bottom; y++) {
-        for (x = viewport->left; x <= viewport->right; x++) {
-            sample = SdlNextStaticNoise() >> 16;
-            if ((short)(sample & 3) > threshold)
-                continue;
-            DrawViewportPixel(viewport, x, y,
-                              (short)((sample & 4) != 0
-                                          ? colour
-                                          : 0));
-        }
-    }
 }
