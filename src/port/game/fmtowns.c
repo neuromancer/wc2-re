@@ -5,12 +5,17 @@
 
 #include "game/fmtowns.h"
 
+#include <ctype.h>
 #include <string.h>
 
 /* Name, number, sample count, loop start and length, rate and base note. */
 #define SDL_TOWNS_SAMPLE_HEADER 32
 
 static int g_nSdlTownsData = -1;
+static int g_bSdlTownsJapanese;
+/* CAMPAIGN.J00-J02 and COMMUNIC.J00-J99, named once for every thread. */
+static char g_aszSdlTownsCampaigns[3][13];
+static char g_aszSdlTownsVoices[100][13];
 
 static unsigned int SdlTowns32(const unsigned char *bytes)
 {
@@ -35,6 +40,43 @@ int SdlUsingTownsData(void)
     g_nSdlTownsData = bytesRead == (int)sizeof(header) &&
         memcmp(header, "P3", sizeof(header)) == 0;
     return g_nSdlTownsData;
+}
+
+int SdlSetTownsJapanese(int japanese)
+{
+    int index;
+
+    if (japanese && !SdlUsingTownsData()) {
+        SDL_SetError("Japanese needs the FM Towns WC2.EXP and GAMEDAT");
+        return 0;
+    }
+    for (index = 0; index < 3; index++)
+        SDL_snprintf(g_aszSdlTownsCampaigns[index], 13, "campaign.j%02d", index);
+    for (index = 0; index < 100; index++)
+        SDL_snprintf(g_aszSdlTownsVoices[index], 13, "communic.j%02d", index);
+    g_bSdlTownsJapanese = japanese != 0;
+    return 1;
+}
+
+int SdlUsingTownsJapanese(void)
+{
+    return g_bSdlTownsJapanese;
+}
+
+/* The Towns release keeps its Japanese data beside the English: WC2.EXP
+ * opens CAMPAIGN.J0n for CAMPAIGN.S0n, whose files name the rest, and
+ * COMMUNIC.Jnn for COMMUNIC.Snn, the radio's voices. */
+const char *SdlTownsFilename(const char *path)
+{
+    if (!g_bSdlTownsJapanese || path == 0 || strlen(path) != 12)
+        return path;
+    if (SDL_strncasecmp(path, "campaign.s0", 11) == 0 &&
+        path[11] >= '0' && path[11] <= '2')
+        return g_aszSdlTownsCampaigns[path[11] - '0'];
+    if (SDL_strncasecmp(path, "communic.s", 10) == 0 &&
+        isdigit((unsigned char)path[10]) && isdigit((unsigned char)path[11]))
+        return g_aszSdlTownsVoices[(path[10] - '0') * 10 + path[11] - '0'];
+    return path;
 }
 
 int SdlParseTownsSample(const unsigned char *data, size_t size,

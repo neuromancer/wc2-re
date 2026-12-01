@@ -45,10 +45,14 @@ export component LauncherWindow inherits Window {
     in-out property <int> installation-index;
     in-out property <bool> start-fullscreen;
     in-out property <int> language-index;
-    // A DOS install patched with the German translation keeps its own text.
+    // A DOS install patched with the German translation keeps its own text;
+    // FM Towns data also has its own Japanese.
     in property <bool> german-text: false;
+    in property <bool> towns-data: false;
     out property <[string]> language-choices: root.german-text
         ? ["German"]
+        : root.towns-data
+        ? ["English", "Español", "Polski", "Japanese (FM Towns)"]
         : ["English", "Español", "Polski"];
     // The music and the sound effects the game plays (SdlLauncherMusic,
     // SdlLauncherSound), each on its own device: a DOS install offers the

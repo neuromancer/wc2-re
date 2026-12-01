@@ -10,7 +10,7 @@
 #include <string.h>
 
 static const char *const g_apszSdlCampaigns[] = {"wc2", "so1", "so2"};
-static const char *const g_apszSdlLanguages[] = {"en", "es", "pl"};
+static const char *const g_apszSdlLanguages[] = {"en", "es", "pl", "ja"};
 static const char *const g_apszSdlJoystickModes[] = {
     "original", "4button-2axis", "4button-4axis", "custom", "steam-deck",
     "steam-controller"

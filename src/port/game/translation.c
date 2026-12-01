@@ -299,7 +299,10 @@ int SdlSetLanguage(int language)
     const char *code;
     int result;
 
-    if (language == SDL_LAUNCHER_LANGUAGE_ENGLISH) {
+    if (!SdlSetTownsJapanese(language == SDL_LAUNCHER_LANGUAGE_JAPANESE))
+        return 0;
+    if (language == SDL_LAUNCHER_LANGUAGE_ENGLISH ||
+        language == SDL_LAUNCHER_LANGUAGE_JAPANESE) {
         SdlShutdownTranslations();
         return 1;
     }

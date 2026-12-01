@@ -19,6 +19,11 @@ typedef struct SdlTownsSample {
 } SdlTownsSample;
 
 int SdlUsingTownsData(void);
+/* Japanese plays the Towns release's Japanese data; it needs Towns data. */
+int SdlSetTownsJapanese(int japanese);
+int SdlUsingTownsJapanese(void);
+/* A bare file name, or its Japanese counterpart (SdlCampaignPath). */
+const char *SdlTownsFilename(const char *path);
 int SdlParseTownsSample(const unsigned char *data, size_t size,
                         SdlTownsSample *sample);
 /* A voice for PlayRawSpeechBuffer, in the other releases' form. */

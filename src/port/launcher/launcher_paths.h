@@ -16,6 +16,8 @@ struct DirectoryStatus {
     std::string detail = {};
     // WC2.EXE from the German patch for the DOS release.
     bool germanText = false;
+    // FM Towns data, which offers its Japanese too.
+    bool townsData = false;
 };
 
 struct GameInstallation {

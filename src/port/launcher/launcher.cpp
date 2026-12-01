@@ -41,7 +41,8 @@ struct LauncherJoystick {
 int supported_language(int language)
 {
     return language == SDL_LAUNCHER_LANGUAGE_SPANISH ||
-                   language == SDL_LAUNCHER_LANGUAGE_POLISH
+                   language == SDL_LAUNCHER_LANGUAGE_POLISH ||
+                   language == SDL_LAUNCHER_LANGUAGE_JAPANESE
                ? language
                : SDL_LAUNCHER_LANGUAGE_ENGLISH;
 }
@@ -90,8 +91,10 @@ std::vector<LauncherJoystick> list_joysticks(LauncherWindow &window)
 
 void set_language(LauncherWindow &window, int language)
 {
-    // The German patch's own text replaces what Spanish and Polish translate.
-    if (window.get_german_text())
+    // The German patch's own text replaces what Spanish and Polish translate;
+    // only FM Towns data has Japanese, and the launcher stays in English then.
+    if (window.get_german_text() ||
+        (language == SDL_LAUNCHER_LANGUAGE_JAPANESE && !window.get_towns_data()))
         language = SDL_LAUNCHER_LANGUAGE_ENGLISH;
     const auto unnamed = window.get_unnamed_joystick();
     if (!slint::select_bundled_translation(launcher_locale(language)))
@@ -160,7 +163,9 @@ void refresh_window(LauncherWindow &window,
     window.set_music_available(status.valid);
     show_audio_devices(window);
     window.set_german_text(status.valid && status.germanText);
-    if (window.get_german_text() && window.get_language_index() != SDL_LAUNCHER_LANGUAGE_ENGLISH)
+    window.set_towns_data(status.valid && status.townsData);
+    if ((window.get_german_text() && window.get_language_index() != SDL_LAUNCHER_LANGUAGE_ENGLISH) ||
+        (!window.get_towns_data() && window.get_language_index() == SDL_LAUNCHER_LANGUAGE_JAPANESE))
         set_language(window, SDL_LAUNCHER_LANGUAGE_ENGLISH);
     window.set_status(status.message);
     window.set_status_detail(slint::SharedString(status.detail));
