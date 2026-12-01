@@ -617,10 +617,9 @@ void real_vid_transmit(short obj, short message)
         strcat(packetFile, "0");
     itoa((int)commFile, indexText, 10);
     strcat(packetFile, indexText);
-    /* Paladin's docking replies (messages 0x12 and 0x13) come from
-     * palcomm.s08 in the expansions. */
+    /* Paladin's docking replies come from palcomm.s08 in the expansions. */
     if (g_nSdlCampaign != 0 && commFile == 8 &&
-        (message == 0x12 || message == 0x13))
+        (message == RADIO_DOCKING_CLEARED || message == RADIO_DOCKING_REFUSED))
         strcpy(packetFile, "palcomm.s08");
 #else
     if (g_nCommPortraitIndex < 10)

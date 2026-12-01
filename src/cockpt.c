@@ -1492,7 +1492,7 @@ void flag_reached(short objective, short reached)
             g_asShipMissionIndex[carrierObject] !=
                 g_6_nHomeOperationShipIndexValue &&
             g_13_abShipArrivalMessageSent[carrierObject] == 0) {
-            send_message(carrierObject, 0x16);
+            send_message(carrierObject, RADIO_WELCOME);
             g_13_abShipArrivalMessageSent[carrierObject]++;
         }
         flag_objective(objective, 1);

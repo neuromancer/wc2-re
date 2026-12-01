@@ -10,7 +10,7 @@
 void SendKilrathiAceGreetingOnce(short obj)
 {
     if (g_bKilrathiAceGreetingSent == 0) {
-        send_message(obj, 0x17);
+        send_message(obj, RADIO_ACE_CHALLENGE);
         g_bKilrathiAceGreetingSent = 1;
     }
 }
@@ -298,7 +298,7 @@ short try2rout(short obj)
         reset_mission_type(obj, MISSION_TYPE_ROUT);
         if (obj == g_nYourWingman) {
             g_acMissionShipStatusFlagsBytes[0] |= 4;
-            send_message(obj, 0xb);
+            send_message(obj, RADIO_DEPART);
         }
     }
     return (short)(hasBase == 0);

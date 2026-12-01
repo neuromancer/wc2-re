@@ -289,14 +289,14 @@ void imperial_formation(short obj)
                    OBJECTIVE_ENGAGE_ENEMY);
         } else if (obj == g_nYourWingman &&
                    g_nAutoEngageTimer == -1) {
-            send_message(obj, 3);
+            send_message(obj, RADIO_ATTACK);
             g_nAutoEngageTimer = 40;
         }
     } else if (obj == g_nYourWingman &&
                g_nEnemySighting != g_nCurrentWave &&
                any_enemy(obj, 16000) != 0 &&
                message_showing() == 0 && g_nCurrentView == 0) {
-        send_message(obj, 2);
+        send_message(obj, RADIO_ENEMY_SIGHTED);
         g_nEnemySighting = g_nCurrentWave;
     }
 

@@ -1727,6 +1727,39 @@ typedef char BarracksAnimationState_size_must_be_0x68[
 /* A component's damage level once it no longer works. */
 #define COMPONENT_DESTROYED           4
 
+/* The radio messages: slots of each speaker's lines in COMMUNIC.Tnn, and of
+ * their speech in COMMUNIC.Snn, as send_message and real_vid_transmit number
+ * them. Mission data queues some by number too. */
+#define RADIO_AFFIRMATIVE             0
+#define RADIO_NEGATIVE                1
+#define RADIO_ENEMY_SIGHTED           2
+#define RADIO_ATTACK                  3 /* asks leave to attack */
+#define RADIO_HELP                    4
+#define RADIO_KILL                    5 /* a fighter destroyed */
+#define RADIO_CAPITAL_SHIP_KILL       6
+#define RADIO_PRAISE                  7
+#define RADIO_DYING                   8
+#define RADIO_EJECTING                9
+#define RADIO_RETREAT                 10
+#define RADIO_DEPART                  11 /* leaving the fight for base */
+#define RADIO_WATCH_FIRE              12
+#define RADIO_CEASE_FIRE              13 /* the player keeps firing on a friend */
+#define RADIO_TRAITOR                 14 /* and keeps on */
+#define RADIO_TRANSMITTING_DATA       15
+#define RADIO_LANDING_CLEARED         16
+#define RADIO_LANDING_REFUSED         17
+#define RADIO_DOCKING_CLEARED         18
+#define RADIO_DOCKING_REFUSED         19
+#define RADIO_REFUEL_CLEARED          20
+#define RADIO_REFUEL_REFUSED          21
+#define RADIO_WELCOME                 22 /* a friendly capital ship arrives */
+#define RADIO_ACE_CHALLENGE           23
+#define RADIO_ACE_REMATCH             24 /* "So we meet again" */
+#define RADIO_TAUNT_REPLY             25 /* the first of three answers to taunts */
+#define RADIO_ENEMY_KILL              28
+#define RADIO_ENEMY_HIT               29 /* an enemy pilot badly hit */
+#define RADIO_ENEMY_DYING             30
+
 /* --------------------------------------------------------------------------
  * Pilot record field order, from the DOS build's live memory layout
  * (WingCommanderArduinoBridge).  The DOS offsets themselves do not apply to

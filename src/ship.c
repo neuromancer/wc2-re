@@ -839,7 +839,7 @@ void send_appropriate_message(short attacker, short victim)
                     (short)g_acObjectOwner[attacker]] !=
                     SPECIAL_MANEUVER_UNKNOWN_9)
                 send_message(
-                    (short)g_acObjectOwner[attacker], 6);
+                    (short)g_acObjectOwner[attacker], RADIO_CAPITAL_SHIP_KILL);
             if (((short)g_acObjectOwner[attacker] ==
                      g_nYourWingman ||
                  RandomBelowOrEqual(100) < 70) &&
@@ -854,10 +854,10 @@ void send_appropriate_message(short attacker, short victim)
                         g_aeObjectClass[attacker] ==
                             OBJECT_CLASS_MISSILE)
                         send_message(
-                            (short)g_acObjectOwner[attacker], 5);
+                            (short)g_acObjectOwner[attacker], RADIO_KILL);
                 } else {
                     send_message(
-                        (short)g_acObjectOwner[attacker], 5);
+                        (short)g_acObjectOwner[attacker], RADIO_KILL);
                 }
             }
         } else if (g_asShipSide[
@@ -869,7 +869,7 @@ void send_appropriate_message(short attacker, short victim)
                    g_aeSpecialManeuver[
                        (short)g_acObjectOwner[attacker]] !=
                        SPECIAL_MANEUVER_UNKNOWN_9) {
-            send_message((short)g_acObjectOwner[attacker], 0x1c);
+            send_message((short)g_acObjectOwner[attacker], RADIO_ENEMY_KILL);
         }
     }
 }
@@ -965,9 +965,9 @@ short inflict_damage(short attacker, short victim, short damage,
             g_asPlayerHitsCreditValues[victim] =
                 (short)(g_asPlayerHitsCreditValues[victim] + 2);
         if (attacker == g_nYourWingman && victim == 0)
-            send_message(g_nYourWingman, 0x0c);
+            send_message(g_nYourWingman, RADIO_WATCH_FIRE);
         if (attacker == 0 && victim == g_nYourWingman)
-            send_message(g_nYourWingman, 0x0c);
+            send_message(g_nYourWingman, RADIO_WATCH_FIRE);
         if (g_1_asObjectCreationFrameTable[attacker] !=
                 g_nLastFriendlyFireObjectFrame &&
             attacker != -1 &&
@@ -976,17 +976,17 @@ short inflict_damage(short attacker, short victim, short damage,
             (g_aeObjectClass[attacker] != OBJECT_CLASS_MISSILE ||
              g_acShipTarget[attacker] == victim)) {
             if (kilrathi_near(0, 30000) != 0) {
-                send_message(victim, 0x0c);
+                send_message(victim, RADIO_WATCH_FIRE);
                 g_nLastFriendlyFireObjectFrame =
                     g_1_asObjectCreationFrameTable[attacker];
             } else if (g_asShipSide[0] != SIDE_KILRATHI) {
                 if (g_bFriendlyFireWarningIssued == 0) {
                     g_bFriendlyFireWarningIssued++;
-                    send_message(victim, 0x0d);
+                    send_message(victim, RADIO_CEASE_FIRE);
                     g_nLastFriendlyFireObjectFrame =
                         g_1_asObjectCreationFrameTable[attacker];
                 } else {
-                    send_message(victim, 0x0e);
+                    send_message(victim, RADIO_TRAITOR);
                     g_nLastFriendlyFireObjectFrame =
                         g_1_asObjectCreationFrameTable[attacker];
                     g_asShipSide[0] = SIDE_KILRATHI;
@@ -1063,7 +1063,7 @@ short inflict_damage(short attacker, short victim, short damage,
             if (RandomBelowOrEqual(99) == 0) {
                 if (g_acObjectOwner[attacker] == 0) {
                     if (g_asShipSide[victim] == SIDE_KILRATHI)
-                        send_message(victim, 0x1d);
+                        send_message(victim, RADIO_ENEMY_HIT);
                     destroyed = explode(attacker, victim);
                 }
             } else {
@@ -1209,7 +1209,7 @@ short internal_damage(short attacker, short owner, short victim,
             }
             if (RandomBelowOrEqual(1000) < 35 && attacker != 0 &&
                 owner != 0)
-                send_message(victim, 4);
+                send_message(victim, RADIO_HELP);
         }
         if (g_asObjectDamage[victim] >= capacity)
             return explode(attacker, victim);
@@ -2006,9 +2006,9 @@ short Explosion(short obj)
              g_aeObjectClass[obj] >= OBJECT_CLASS_CAPITAL_SHIP ||
              RandomBelow(100) < 40)) {
             if (g_asShipSide[obj] == 1)
-                send_message(obj, 30);
+                send_message(obj, RADIO_ENEMY_DYING);
             else
-                send_message(obj, 8);
+                send_message(obj, RADIO_DYING);
         }
         for (slot = 0; slot < 8; slot++) {
             if (g_13_stMissionHeaderBlock.initialMissionShips[slot] ==
@@ -2137,7 +2137,7 @@ short ResolveObjectDestruction(short attacker, short victim)
             g_acShipDamage[victim] =
                 (signed char)(g_acShipDamage[victim] / 2);
             if (g_asShipSide[victim] == SIDE_KILRATHI)
-                send_message(victim, 0x1d);
+                send_message(victim, RADIO_ENEMY_HIT);
             return 0;
         } else if (RandomBelowOrEqual(1) == 0)
             return 0;

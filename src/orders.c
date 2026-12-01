@@ -84,10 +84,10 @@ short IsShipRouting(short ship)
 void SendWingmanCommandAcknowledgement(short ship, short accepted)
 {
     if (accepted == 1) {
-        send_message(ship, 0);
+        send_message(ship, RADIO_AFFIRMATIVE);
         return;
     }
-    send_message(ship, 1);
+    send_message(ship, RADIO_NEGATIVE);
 }
 
 short report_kilrathi_rout(int mode);
@@ -272,19 +272,19 @@ void request(short requester, short ship, short command)
         cleanup_objectives();
         if (CanPlayerLand() != 0) {
             g_bLandingCommRequestPending = 1;
-            send_message(ship, 0x12);
+            send_message(ship, RADIO_DOCKING_CLEARED);
         } else {
-            send_message(ship, 0x13);
+            send_message(ship, RADIO_DOCKING_REFUSED);
         }
         break;
     case 12:
         cleanup_objectives();
         if (CanPlayerLand() != 0) {
             g_bLandingCommRequestPending = 1;
-            send_message(ship, 0x14);
+            send_message(ship, RADIO_REFUEL_CLEARED);
             g_bEjectionSequencePending = 1;
         } else {
-            send_message(ship, 0x15);
+            send_message(ship, RADIO_REFUEL_REFUSED);
         }
         break;
     case 9:
@@ -295,14 +295,14 @@ void request(short requester, short ship, short command)
             g_bEjectionAwaitingCommCommand = 0;
         } else if (g_asShipMissionIndex[ship] !=
                    g_6_nHomeOperationShipIndexValue) {
-            send_message(ship, 0x11);
+            send_message(ship, RADIO_LANDING_REFUSED);
         } else {
             cleanup_objectives();
             if (CanPlayerLand() != 0) {
                 g_bLandingCommRequestPending = 1;
-                send_message(ship, 0x10);
+                send_message(ship, RADIO_LANDING_CLEARED);
             } else {
-                send_message(ship, 0x11);
+                send_message(ship, RADIO_LANDING_REFUSED);
             }
         }
         break;
@@ -322,7 +322,7 @@ void request(short requester, short ship, short command)
             (g_asPilotLevel[ship] == 5 &&
              g_asShipSide[ship] == SIDE_KILRATHI)) {
             send_message(ship,
-                         (signed char)(command + 0x19 -
+                         (signed char)(command + RADIO_TAUNT_REPLY -
                                        g_nEnemyTauntCommandBase));
             g_nEnemyTauntCommandBase =
                 (short)(g_nEnemyTauntCommandBase | 1);
@@ -333,13 +333,13 @@ void request(short requester, short ship, short command)
         break;
     case 10:
         if (g_asShipSide[target] != SIDE_KILRATHI) {
-            send_message(ship, 0xf);
+            send_message(ship, RADIO_TRANSMITTING_DATA);
             g_asShipIdentified[ship] = 1;
         }
         break;
     case 13:
         if (g_nYourWingman != -1) {
-            send_message(ship, 0xf);
+            send_message(ship, RADIO_TRANSMITTING_DATA);
             g_bDisplayWingmanTargetData = 1;
         }
         break;

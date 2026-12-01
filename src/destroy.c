@@ -11,7 +11,7 @@ short g_bMissionEjectionPodSpawned = 0; /* 0x0049b724 */
 /* Function start: 0x446710 */
 void BeginShipDestructionSequence(short obj)
 {
-    send_message(obj, 9);
+    send_message(obj, RADIO_EJECTING);
     g_nPendingEjectionShip = obj;
     set_special(obj, SPECIAL_MANEUVER_UNKNOWN_9);
     if (g_aObjectTypeData[OBJECT_DATA_INDEX(OBJECT_TYPE_EXPLOSION2)].shapeSet != 0)

@@ -808,14 +808,14 @@ void intelligence_events(short obj)
         g_acShipPendingMessage[g_nYourWingman] == -1) {
         if (previousStress < 15 && g_acShipStress[obj] >= 15 &&
             RandomBelowOrEqual(3) == 0) {
-            send_message(obj, 4);
+            send_message(obj, RADIO_HELP);
         } else {
             damageLevel = evaluate_damage(0);
             if (RandomBelow(1000) < 4 && damageLevel < 35) {
                 if (evaluate_damage(obj) > damageLevel)
-                    send_message(obj, 10);
+                    send_message(obj, RADIO_RETREAT);
                 else
-                    send_message(obj, 4);
+                    send_message(obj, RADIO_HELP);
             }
         }
     }

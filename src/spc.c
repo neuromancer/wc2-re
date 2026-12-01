@@ -1038,7 +1038,7 @@ void house_keep_objects(void)
                         g_acShipLastAttacker[obj] == 0 &&
                         g_asShipSide[obj] == SIDE_KILRATHI &&
                         RandomBelowOrEqual(100) < 20) {
-                        send_message(g_nYourWingman, 7);
+                        send_message(g_nYourWingman, RADIO_PRAISE);
                     }
                     Create_explosion_debris(obj);
                     if (g_nArcadeState != 0)
