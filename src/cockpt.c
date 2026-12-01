@@ -593,7 +593,7 @@ void update_lights(void)
         SetCockpitLightBlink(3, 2);
         if (g_4_nSevereDmgWarningSfxHandle == 0 ||
             g_nSpaceFrame % 10 == 0)
-            PlaySfxWaveFileByNumber(0x20, -1, 0);
+            PlaySfxWaveFileByNumber(SOUND_DAMAGE_ALARM, -1, 0);
     } else if (g_4_nSevereDmgWarningSfxHandle != 0) {
         FlushSoundEffectsAndLog(
             g_4_nSevereDmgWarningSfxHandle, 1);
@@ -712,7 +712,7 @@ void pop_mode(short i)
 void set_new_vdu(short vdu)
 {
     if (get_mode(vdu) == 0) {
-        malf_noise(vdu, 1, g_cDarkGreenColour, 0x17, 0);
+        malf_noise(vdu, 1, g_cDarkGreenColour, SOUND_STATIC, 0);
     } else {
         switch (vdu) {
         case 1:
@@ -842,7 +842,7 @@ void malf_sound(void)
     LogUnknownSoundEffect(
         g_abSoundEffectDefinitions + 0xf0,
         0, 0x7f, 0x64, 1, 1);
-    PlaySfxWaveFileByNumber(0x1f, -1, 0);
+    PlaySfxWaveFileByNumber(SOUND_MALFUNCTION, -1, 0);
 }
 
 /* Function start: 0x439789 */
@@ -893,8 +893,8 @@ signed char damage_your_component(char component, char amount,
     if (malf(component) != 0) {
         switch (component) {
         case COMPONENT_COMPUTER:
-            vdu_malf(0, 0x18);
-            vdu_malf(1, 0x18);
+            vdu_malf(0, SOUND_VDU_MALFUNCTION);
+            vdu_malf(1, SOUND_VDU_MALFUNCTION);
             break;
         }
     }
@@ -2021,7 +2021,7 @@ short CheckTargetLockMalfunction(void)
         lock_off();
         g_nTargetLockCountdown =
             (short)(0 - (RandomBelowOrEqual(30) + 10));
-        PlaySfxWaveFileByNumber(7, -1, 0);
+        PlaySfxWaveFileByNumber(SOUND_SPARKS, -1, 0);
         return 1;
     }
     return 0;
@@ -2038,14 +2038,14 @@ short decrement_lock_time(short screenX)
                 g_nTargetLockCountdown == 0;
             if (g_bTargetLockAcquired != 0) {
                 if (CheckTargetLockMalfunction() == 0)
-                    PlaySfxWaveFileByNumber(0x16, -1, 0);
+                    PlaySfxWaveFileByNumber(SOUND_MISSILE_LOCKED, -1, 0);
                 CockpitMessage(_(g_pszMissileLocked),
                                g_cRedColour, 2);
             } else if (((ShipWeaponSlot *)(
                            g_aShipWeapons[0] + 1))[
                            g_nSelectedReleaseWeaponIndex]
                                .type != OBJECT_DATA_TORPEDO) {
-                PlaySfxWaveFileByNumber(0x15, -1, 0);
+                PlaySfxWaveFileByNumber(SOUND_MISSILE_LOCKING, -1, 0);
             }
         }
         return 1;
@@ -2895,7 +2895,7 @@ void malf_noise(short vdu, int effect, unsigned short colour,
     Viewport *viewport = vdu == 0 ? &g_2_stLeftwardVduPortBlock : &g_4_stRightVduView;
 
     if (sound != -1) {
-        if (sound == 0x17)
+        if (sound == SOUND_STATIC)
             PlaySnowStaticSound();
         else
             PlaySfxWaveFileByNumber(sound, -1, 0);
@@ -3450,7 +3450,7 @@ void cockpit_explosion(void)
         g_nCockpitExplosionFrame = 0;
     if (IsCockpitExplosionActive()) {
         if (g_nCockpitExplosionFrame == 0)
-            PlaySfxWaveFileByNumber(4, -1, 0);
+            PlaySfxWaveFileByNumber(SOUND_EXPLOSION, -1, 0);
         g_nCockpitExplosionFrame++;
         if (g_nCockpitExplosionFrame == 3)
             DrawPendingCockpitDamage();
@@ -3603,7 +3603,7 @@ void vid_equiv(short obj, short message)
 /* Function start: 0x43F09D */
 void update_dead_disp(short a)
 {
-    malf_noise(a, 1, g_cDarkGreenColour, 0x17, 0);
+    malf_noise(a, 1, g_cDarkGreenColour, SOUND_STATIC, 0);
 }
 
 /* Function start: 0x43F0C3 */
@@ -3858,7 +3858,7 @@ short IsCockpitWeaponShapeLoaded(void)
 void PlayCockpitSelectionSfx(short selectionSound)
 {
     (void)selectionSound;
-    PlaySfxWaveFileByNumber(0x19, -1, 0);
+    PlaySfxWaveFileByNumber(SOUND_SELECT, -1, 0);
 }
 
 /* Function start: 0x43F862 */
@@ -3885,7 +3885,7 @@ void SelectCockpitVduMode(short vdu, int mode)
     if (g_nCurrentView == 0) {
         if (malf(COMPONENT_COMPUTER) != 0 ||
             (mode == 4 && malf(COMPONENT_INTERCOM) != 0)) {
-            vdu_malf(vdu, 0x17);
+            vdu_malf(vdu, SOUND_STATIC);
             return;
         }
         PlayCockpitSelectionSfx(g_asVduSelectionSound[vdu]);

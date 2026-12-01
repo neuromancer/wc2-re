@@ -45,7 +45,7 @@ short TheEndFireWorks(Viewport *viewport, short count)
             ((void (__cdecl *)(int, short))FlushSoundEffectsAndLog)(
                 g_16_aFireworks[index].soundHandle, index);
         } else if (g_16_aFireworks[index].frame == 1) {
-            PlaySfxWaveFileByNumber(0x25, -1, 0);
+            PlaySfxWaveFileByNumber(SOUND_FIREWORKS, -1, 0);
         }
     }
     return inactiveCount;

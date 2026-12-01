@@ -390,7 +390,8 @@ void servicetrack(void)
                                 g_nPassingShipSndCooldown) {
                                 g_nPassingShipSndCooldown =
                                     g_nSpaceFrame + 24;
-                                PlaySfxWaveFileByNumber(2, ship, 0);
+                                PlaySfxWaveFileByNumber(SOUND_SHIP_FLYBY,
+                                                        ship, 0);
                             }
                         }
                     } else if (g_nPassingShipSoundObject == ship) {

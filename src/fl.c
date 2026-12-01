@@ -103,7 +103,7 @@ void BeginShipCloak(short ship)
         g_asShipCloakElapsedFrames[ship] = 0;
         if (g_asObjectScreenX[ship] != -0x7fff &&
             g_nCannedSceneMode == 0)
-            PlaySfxWaveFileByNumber(44, ship, 0);
+            PlaySfxWaveFileByNumber(SOUND_CLOAK, ship, 0);
     }
 }
 

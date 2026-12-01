@@ -29,7 +29,7 @@ void BeginShipDestructionSequence(short obj)
         g_aObjectTypeData[
             (signed char)g_acObjectType[obj]].explosionDamage);
     if (g_asObjectScreenX[obj] != -32767)
-        PlaySfxWaveFileByNumber(4, obj, 0);
+        PlaySfxWaveFileByNumber(SOUND_EXPLOSION, obj, 0);
     g_bMissionDeathSequencePending = 1;
     g_bMissionEjectionPodSpawned = 0;
 }

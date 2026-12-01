@@ -1666,7 +1666,7 @@ pause_spaceflight:
         if (notRepeated) {
             g_bTargetLockMode =
                 (short)(g_bTargetLockMode == 0);
-            PlaySfxWaveFileByNumber(0x19, -1, 0);
+            PlaySfxWaveFileByNumber(SOUND_SELECT, -1, 0);
             if (get_mode(1) == 3)
                 InvalidateVduMode(1);
         }

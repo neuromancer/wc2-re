@@ -42,7 +42,7 @@ void death_sequence(void)
     animShape = FetchDiskPacketRetrying("pilotanm.vga", 0, 0);
     cockpitBackground = FetchDiskPacketRetrying(
         g_7_szCockpitAssetFilenameText, 3, 0);
-    PlaySfxWaveFileByNumber(4, -1, 0);
+    PlaySfxWaveFileByNumber(SOUND_EXPLOSION, -1, 0);
     new_view(10, 0);
     g_bSceneEscapeRequested = 0;
     for (;;) {

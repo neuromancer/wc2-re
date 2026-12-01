@@ -1340,7 +1340,7 @@ void animate_shape(short obj)
             (g_asObjectType[obj] == 0x20 ||
              g_asObjectType[obj] == 0x1f ||
              g_asObjectType[obj] == 0x3d)) {
-            PlaySfxWaveFileByNumber(13, obj, 0);
+            PlaySfxWaveFileByNumber(SOUND_DEBRIS, obj, 0);
         }
         break;
     case 0xa000:
@@ -1407,7 +1407,7 @@ void animate_object(short obj)
                 g_asObjectScale[effect] =
                     g_asObjectScale[obj];
                 if (RandomInRange(0, 3) == 0)
-                    PlaySfxWaveFileByNumber(7, obj, 0);
+                    PlaySfxWaveFileByNumber(SOUND_SPARKS, obj, 0);
             }
         }
         break;
@@ -1606,7 +1606,7 @@ void object_collision(short obj)
                  g_aeObjectClass[collider] >=
                      OBJECT_CLASS_CAPITAL_SHIP) &&
                 g_acLastCollisionObject[obj] != collider) {
-                PlaySfxWaveFileByNumber(0x1c, obj, 0);
+                PlaySfxWaveFileByNumber(SOUND_COLLISION, obj, 0);
                 g_acLastCollisionObject[collider] =
                     (signed char)obj;
                 g_acLastCollisionObject[obj] =

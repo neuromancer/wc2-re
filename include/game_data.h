@@ -1760,6 +1760,32 @@ typedef char BarracksAnimationState_size_must_be_0x68[
 #define RADIO_ENEMY_HIT               29 /* an enemy pilot badly hit */
 #define RADIO_ENEMY_DYING             30
 
+/* Sound effects, as PlaySfxWaveFileByNumber numbers them, named after where
+ * they play, with wc1-re's names where WC1 plays the same number. The rest,
+ * the guns among them, play at moments that do not say what they are. */
+#define SOUND_MISSILE_LAUNCH          1
+#define SOUND_SHIP_FLYBY              2 /* a ship passes close */
+#define SOUND_DRIVE_MALFUNCTION       3
+#define SOUND_EXPLOSION               4
+#define SOUND_SPARKS                  7
+#define SOUND_ARMOR_HIT               9 /* a shot gets through the shields */
+#define SOUND_SHIELD_HIT              10
+#define SOUND_AFTERBURNER             12
+#define SOUND_DEBRIS                  13 /* tumbling wing and hull debris */
+#define SOUND_MISSILE_LOCKING         21
+#define SOUND_MISSILE_LOCKED          22
+#define SOUND_STATIC                  23
+#define SOUND_VDU_MALFUNCTION         24 /* a hit computer upsets both VDUs */
+#define SOUND_SELECT                  25
+#define SOUND_COLLISION               28
+#define SOUND_MALFUNCTION             31 /* malf_sound */
+#define SOUND_DAMAGE_ALARM            32
+#define SOUND_FIREWORKS               37
+#define SOUND_TARGET_CAMERA           38
+#define SOUND_CLOAK                   44
+#define SOUND_CAPITAL_SHIP_EXPLOSION  49
+#define SOUND_JUMP                    52
+
 /* --------------------------------------------------------------------------
  * Pilot record field order, from the DOS build's live memory layout
  * (WingCommanderArduinoBridge).  The DOS offsets themselves do not apply to

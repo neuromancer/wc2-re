@@ -421,7 +421,7 @@ void show_communications_disp(void)
 /* Function start: 0x447EF5 */
 void Chosen_communicate_option(short choice)
 {
-    PlaySfxWaveFileByNumber(0x19, -1, 0);
+    PlaySfxWaveFileByNumber(SOUND_SELECT, -1, 0);
     switch (g_cPendingCommMenuAction) {
     case 0:
         CloseCommChoiceMenu();
@@ -475,7 +475,7 @@ void EndCommSessionWithWingman(void)
 {
     if (g_pCommPortraitResource != 0)
         malf_noise(1, 1, g_cDarkGreenColour,
-                   23, 1);
+                   SOUND_STATIC, 1);
     FreeCommDisplayResources();
     if (get_mode(1) == 6)
         pop_mode(1);
@@ -599,7 +599,7 @@ void real_vid_transmit(short obj, short message)
         if (g_pCommPortraitResource != 0) {
             push_mode(1, 6);
             malf_noise(1, 3, g_cDarkGreenColour,
-                       0x17, 1);
+                       SOUND_STATIC, 1);
             g_19_nCommPortraitAnimationTickWord = 0;
             DrawSpriteDefault(&g_4_stRightVduView,
                               g_4_stRightVduView.left,

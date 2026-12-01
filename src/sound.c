@@ -382,7 +382,7 @@ void PlaySnowStaticSound(void)
     /* VduEffect (005:3745) plays the static as sound 0x17, like the VDUs'
      * other noises, on the AdLib or the MT-32. */
     if (SdlUsingOriginFxSoundEffects()) {
-        PlaySfxWaveFileByNumber(0x17, -1, 0);
+        PlaySfxWaveFileByNumber(SOUND_STATIC, -1, 0);
         return;
     }
 #endif

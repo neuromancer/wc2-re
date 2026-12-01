@@ -1173,7 +1173,7 @@ void InflightComputer(void)
                 selectedNav) {
                 selectedNav =
                     (short)g_cCurrentNavPointIndex;
-                PlaySfxWaveFileByNumber(0x19, -1, 0);
+                PlaySfxWaveFileByNumber(SOUND_SELECT, -1, 0);
                 ShowConfedNavScan(1);
             }
             SetRectBounds(&g_101_stScrViewInfo, 0x20, 0x18,
@@ -1237,7 +1237,7 @@ void InflightComputer(void)
 
     ReleasePacketHandle(g_pNavMapShape);
     SetTextContext(&g_3_stDefaultStringContext);
-    PlaySfxWaveFileByNumber(0x19, -1, 0);
+    PlaySfxWaveFileByNumber(SOUND_SELECT, -1, 0);
     g_37_stPersonnelMousePointerState = savedCursor;
     SetPersonnelMousePosition(g_37_stPersonnelMousePointerState.x,
                               g_37_stPersonnelMousePointerState.y);

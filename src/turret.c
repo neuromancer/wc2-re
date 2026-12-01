@@ -203,7 +203,7 @@ short HandleFleetOverviewInput(void)
                     g_cCurrentKey) {
                     g_bTargetLockMode =
                         (short)(g_bTargetLockMode == 0);
-                    PlaySfxWaveFileByNumber(0x19, -1, 0);
+                    PlaySfxWaveFileByNumber(SOUND_SELECT, -1, 0);
                 }
                 break;
             case 0x14:
@@ -786,7 +786,7 @@ void ToggleTargetCameraTracking(void)
         }
         /* The original's precedence slip: (!frame) & 7, not !(frame & 7). */
         if (!g_nSpaceFrame & 7)
-            PlaySfxWaveFileByNumber(0x26, -1, 0);
+            PlaySfxWaveFileByNumber(SOUND_TARGET_CAMERA, -1, 0);
         g_nTargetCameraFrame = 1;
         g_nTargetCameraZoom = 100;
     }
@@ -801,7 +801,7 @@ void UpdateTargetCameraObject(short obj)
     if ((g_nSpaceFrame & 7) == 0) {
         FlushSoundEffectsAndLog(g_nTargetCameraSoundHandle, 0);
         g_nTargetCameraSoundHandle = 0;
-        PlaySfxWaveFileByNumber(0x26, -1, 0);
+        PlaySfxWaveFileByNumber(SOUND_TARGET_CAMERA, -1, 0);
     }
     zero_vector(&g_aShipVelocity[obj]);
     point_ship_at_object(obj, 0);

@@ -1030,9 +1030,9 @@ short inflict_damage(short attacker, short victim, short damage,
                     g_aeObjectClass[attacker] ==
                         OBJECT_CLASS_PROJECTILE) {
                     if (victim == 0)
-                        PlaySfxWaveFileByNumber(10, victim, 0);
+                        PlaySfxWaveFileByNumber(SOUND_SHIELD_HIT, victim, 0);
                     else
-                        PlaySfxWaveFileByNumber(10, victim, 0);
+                        PlaySfxWaveFileByNumber(SOUND_SHIELD_HIT, victim, 0);
                 }
                 return 0;
             }
@@ -1041,9 +1041,9 @@ short inflict_damage(short attacker, short victim, short damage,
             g_aeObjectClass[attacker] ==
                 OBJECT_CLASS_PROJECTILE) {
             if (victim == 0)
-                PlaySfxWaveFileByNumber(9, victim, 0);
+                PlaySfxWaveFileByNumber(SOUND_ARMOR_HIT, victim, 0);
             else
-                PlaySfxWaveFileByNumber(9, victim, 0);
+                PlaySfxWaveFileByNumber(SOUND_ARMOR_HIT, victim, 0);
         }
         sideProjection = dot_product(
             impactDirection, &g_aShipRightVector[victim]);
@@ -1971,7 +1971,7 @@ short ShipExplosion(short obj)
         g_acObjectOwner[explosion] = (signed char)obj;
     }
     if (g_aeObjectClass[obj] >= OBJECT_CLASS_CAPITAL_SHIP) {
-        PlaySfxWaveFileByNumber(0x31, obj, 0);
+        PlaySfxWaveFileByNumber(SOUND_CAPITAL_SHIP_EXPLOSION, obj, 0);
         explosionType = OBJECT_DATA_EXPLOSION_MEDIUM;
     } else {
         explosionType = OBJECT_DATA_EXPLOSION_LARGE;
@@ -2079,7 +2079,7 @@ short Explosion(short obj)
         RecordCannedSceneObjectEvent(debris, 0);
     }
     if (g_asObjectScreenX[obj] != -32767)
-        PlaySfxWaveFileByNumber(4, obj, 0);
+        PlaySfxWaveFileByNumber(SOUND_EXPLOSION, obj, 0);
     return debris;
 }
 
@@ -2935,7 +2935,7 @@ short fire_weapon(short obj, short weapon)
 #ifdef SDL_PORT
         case OBJECT_TYPE_MACE:
 #endif
-            PlaySfxWaveFileByNumber(1, missile, 0);
+            PlaySfxWaveFileByNumber(SOUND_MISSILE_LAUNCH, missile, 0);
             break;
         }
     }
@@ -3319,7 +3319,7 @@ void accelerate(short amount)
     if (malf(COMPONENT_ION_DRIVE) != 0) {
         amount = (short)(amount - 2);
         if (g_nSpaceFrame % 3 == 0)
-            PlaySfxWaveFileByNumber(3, -1, 0);
+            PlaySfxWaveFileByNumber(SOUND_DRIVE_MALFUNCTION, -1, 0);
     }
     /* amount goes negative when the throttle is cut, which C will not shift. */
     celerate(0, (int)amount * 256);
@@ -3332,7 +3332,7 @@ void your_afterburner(void)
 
     if (g_anShipFuel[0] > 0) {
         if (malf(COMPONENT_ION_DRIVE) != 0) {
-            PlaySfxWaveFileByNumber(3, -1, 0);
+            PlaySfxWaveFileByNumber(SOUND_DRIVE_MALFUNCTION, -1, 0);
         } else {
             if (g_aeSpecialManeuver[0] !=
                     SPECIAL_MANEUVER_AFTERBURNER) {
@@ -3350,7 +3350,7 @@ void your_afterburner(void)
                 g_6_nPendingAfterburnerSfxFrame) {
                 g_6_nPendingAfterburnerSfxFrame =
                     (int)g_nSpaceFrame + 6;
-                PlaySfxWaveFileByNumber(12, -1, 0);
+                PlaySfxWaveFileByNumber(SOUND_AFTERBURNER, -1, 0);
             }
         }
     }
