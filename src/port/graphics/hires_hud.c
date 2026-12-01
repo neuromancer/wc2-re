@@ -459,37 +459,12 @@ static void CompositeHiResMouseCursor(const unsigned char *pixels)
     }
 }
 
-/* Drops the glyphs the frame no longer shows and paints the others: each
- * cell's background at double size, then the hi-res glyphs, a run of cells
- * with the font's own spacing, centred when the game centred it. */
-void SdlBuildHiResHudLayer(const unsigned char *pixels)
+/* Keeps the recorded glyphs the frame still shows and forgets the others. */
+static void CheckHiResGlyphs(void)
 {
-    const HiResGlyph *glyph;
-    const unsigned char *bitmap;
     unsigned int index;
     unsigned int kept;
-    unsigned char value;
-    unsigned char fontInk;
-    unsigned char fontBackground;
-    int width;
-    int height;
-    int left;
-    int top;
-    int total;
-    int overflow;
-    int lead;
-    int row;
-    int column;
-    unsigned int first;
-    unsigned int last;
 
-    g_bHiResLayerVisible = 0;
-    if (!SdlHiResHudFontsActive()) {
-        g_nHiResGlyphCount = 0;
-        g_nHiResOffscreenGlyphCount = 0;
-        return;
-    }
-    SdlCopyFrameWithoutMouse(g_abHiResCheckFrame, pixels);
     kept = 0;
     for (index = 0; index < g_nHiResGlyphCount; index++) {
         if (HiResGlyphStillShown(&g_aHiResGlyphs[index],
@@ -497,10 +472,19 @@ void SdlBuildHiResHudLayer(const unsigned char *pixels)
             g_aHiResGlyphs[kept++] = g_aHiResGlyphs[index];
     }
     g_nHiResGlyphCount = kept;
-    if (kept == 0)
-        return;
-    memset(g_abHiResLayer, 0, sizeof(g_abHiResLayer));
-    for (index = 0; index < kept; index++) {
+}
+
+/* Paints each glyph's cell on the layer at double size: its background
+ * colour, or what the cell showed before the letter. */
+static void DrawHiResBackgrounds(void)
+{
+    const HiResGlyph *glyph;
+    unsigned int index;
+    unsigned char value;
+    int row;
+    int column;
+
+    for (index = 0; index < g_nHiResGlyphCount; index++) {
         glyph = &g_aHiResGlyphs[index];
         for (row = 0; row < glyph->height * SDL_HIRES_SCALE; row++) {
             for (column = 0; column < glyph->width * SDL_HIRES_SCALE;
@@ -514,64 +498,108 @@ void SdlBuildHiResHudLayer(const unsigned char *pixels)
             }
         }
     }
-    qsort(g_aHiResGlyphs, kept, sizeof(g_aHiResGlyphs[0]),
+}
+
+/* Draws a run of adjacent glyphs, first to last, on the layer in the hi-res
+ * font's own spacing, centred when the game centred it. */
+static void DrawHiResRun(unsigned int first, unsigned int last)
+{
+    const HiResGlyph *glyph;
+    const unsigned char *bitmap;
+    unsigned int index;
+    unsigned char value;
+    unsigned char fontInk;
+    unsigned char fontBackground;
+    int width;
+    int height;
+    int left;
+    int top;
+    int total;
+    int overflow;
+    int lead;
+    int row;
+    int column;
+
+    total = 0;
+    for (index = first; index < last; index++) {
+        if (FindHiResGlyph(g_aHiResGlyphs[index].character, &width,
+                           &height) != 0)
+            total += width;
+    }
+    left = g_aHiResGlyphs[first].x * SDL_HIRES_SCALE;
+    overflow = total -
+        ((g_aHiResGlyphs[last - 1].x + g_aHiResGlyphs[last - 1].width) *
+             SDL_HIRES_SCALE - left);
+    if (g_aHiResGlyphs[first].centered) {
+        left -= overflow / 2;
+        overflow = 0;
+    } else if (overflow > 0) {
+        bitmap = FindHiResGlyph(g_aHiResGlyphs[first].character, &width,
+                                &height);
+        lead = bitmap != 0 ? HiResLeadingBlank(bitmap, width, height) : 0;
+        if (lead > overflow)
+            lead = overflow;
+        left -= lead;
+        overflow -= lead;
+    }
+    for (index = first; index < last; index++) {
+        glyph = &g_aHiResGlyphs[index];
+        bitmap = FindHiResGlyph(glyph->character, &width, &height);
+        if (bitmap == 0)
+            continue;
+        fontInk = g_pHiResFont[2];
+        fontBackground = g_pHiResFont[3];
+        if (overflow > 0 && index > first &&
+            HiResLeadingBlank(bitmap, width, height) >= 2) {
+            left--;
+            overflow--;
+        }
+        top = glyph->y * SDL_HIRES_SCALE;
+        if (height < glyph->height * SDL_HIRES_SCALE)
+            top += (glyph->height * SDL_HIRES_SCALE - height) / 2;
+        for (row = 0; row < height; row++) {
+            for (column = 0; column < width; column++) {
+                value = bitmap[row * width + column];
+                if (value == 0xff || value == fontBackground)
+                    continue;
+                SetHiResPixel(left + column, top + row,
+                              value == fontInk ? glyph->colour : value);
+            }
+        }
+        left += width;
+    }
+}
+
+/* Drops the glyphs the frame no longer shows and paints the others on the
+ * layer: the cells' backgrounds, then the glyphs, run by run. */
+void SdlBuildHiResHudLayer(const unsigned char *pixels)
+{
+    unsigned int first;
+    unsigned int last;
+
+    g_bHiResLayerVisible = 0;
+    if (!SdlHiResHudFontsActive()) {
+        g_nHiResGlyphCount = 0;
+        g_nHiResOffscreenGlyphCount = 0;
+        return;
+    }
+    SdlCopyFrameWithoutMouse(g_abHiResCheckFrame, pixels);
+    CheckHiResGlyphs();
+    if (g_nHiResGlyphCount == 0)
+        return;
+    memset(g_abHiResLayer, 0, sizeof(g_abHiResLayer));
+    DrawHiResBackgrounds();
+    qsort(g_aHiResGlyphs, g_nHiResGlyphCount, sizeof(g_aHiResGlyphs[0]),
           CompareHiResGlyphs);
-    for (first = 0; first < kept; first = last) {
+    for (first = 0; first < g_nHiResGlyphCount; first = last) {
         last = first + 1;
-        while (last < kept &&
+        while (last < g_nHiResGlyphCount &&
                g_aHiResGlyphs[last].y == g_aHiResGlyphs[last - 1].y &&
                g_aHiResGlyphs[last].height == g_aHiResGlyphs[last - 1].height &&
                g_aHiResGlyphs[last].x ==
                    g_aHiResGlyphs[last - 1].x + g_aHiResGlyphs[last - 1].width)
             last++;
-        total = 0;
-        for (index = first; index < last; index++) {
-            if (FindHiResGlyph(g_aHiResGlyphs[index].character, &width,
-                               &height) != 0)
-                total += width;
-        }
-        left = g_aHiResGlyphs[first].x * SDL_HIRES_SCALE;
-        overflow = total -
-            ((g_aHiResGlyphs[last - 1].x + g_aHiResGlyphs[last - 1].width) *
-                 SDL_HIRES_SCALE - left);
-        if (g_aHiResGlyphs[first].centered) {
-            left -= overflow / 2;
-            overflow = 0;
-        } else if (overflow > 0) {
-            bitmap = FindHiResGlyph(g_aHiResGlyphs[first].character, &width,
-                                    &height);
-            lead = bitmap != 0 ? HiResLeadingBlank(bitmap, width, height) : 0;
-            if (lead > overflow)
-                lead = overflow;
-            left -= lead;
-            overflow -= lead;
-        }
-        for (index = first; index < last; index++) {
-            glyph = &g_aHiResGlyphs[index];
-            bitmap = FindHiResGlyph(glyph->character, &width, &height);
-            if (bitmap == 0)
-                continue;
-            fontInk = g_pHiResFont[2];
-            fontBackground = g_pHiResFont[3];
-            if (overflow > 0 && index > first &&
-                HiResLeadingBlank(bitmap, width, height) >= 2) {
-                left--;
-                overflow--;
-            }
-            top = glyph->y * SDL_HIRES_SCALE;
-            if (height < glyph->height * SDL_HIRES_SCALE)
-                top += (glyph->height * SDL_HIRES_SCALE - height) / 2;
-            for (row = 0; row < height; row++) {
-                for (column = 0; column < width; column++) {
-                    value = bitmap[row * width + column];
-                    if (value == 0xff || value == fontBackground)
-                        continue;
-                    SetHiResPixel(left + column, top + row,
-                                  value == fontInk ? glyph->colour : value);
-                }
-            }
-            left += width;
-        }
+        DrawHiResRun(first, last);
     }
     CompositeHiResMouseCursor(pixels);
     g_bHiResLayerVisible = 1;
