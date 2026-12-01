@@ -485,9 +485,13 @@ MODERN_BASE_HOST_SRCS = \
 MODERN_GAME_HOST_SRCS = \
 	src/port/audio/audio.c \
 	src/port/game/campaign.c \
+	src/port/game/fixes.c \
+	src/port/game/pilot_import.c \
+	src/port/game/saves.c \
 	src/port/game/cutscene.c \
 	src/port/game/difficulty.c \
 	src/port/input/events.c \
+	src/port/input/flight_input.c \
 	src/port/graphics/gl_renderer.c \
 	src/port/graphics/interpolation.c \
 	src/port/input/joystick.c \
@@ -750,7 +754,7 @@ $(MODERN_OUT_DIR)/obj/sound.o: MODERN_CPPFLAGS += \
 	-Dix_system_new_sound=SdlNewWaveSound
 $(MODERN_OUT_DIR)/obj/sound.o: Makefile
 
-# Keep the retail-address body intact; only native callers use campaign.c.
+# Keep the retail-address body intact; only native callers use saves.c.
 $(MODERN_OUT_DIR)/obj/personnel.o: MODERN_CPPFLAGS += \
 	-DHasSavedPilotCampaign=SdlRetailHasSavedPilotCampaign
 $(MODERN_OUT_DIR)/obj/personnel.o: Makefile

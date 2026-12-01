@@ -22,12 +22,7 @@ void SdlSetFlightFpsSaver(void (*saver)(int halves));
 void SdlSetMouseGrab(int enabled);
 void SdlSuspendMouseGrab(void);
 void SdlResumeMouseGrab(void);
-/* Mouse steering's centre, the reticle (issue #72). */
-void SdlCentreFlightMouse(void);
-void SdlFlightMouseOffset(short x, short y, short *dx, short *dy);
 void SdlQueuePadKeyPress(SDL_Scancode key, Uint16 modifiers);
-/* The afterburner, guns and throttle keys held in flight. */
-void SdlSustainHeldFlightKeys(int controlHeld);
 void SdlStartEventPump(void);
 int SdlTranslateScanCode(SDL_Scancode scanCode);
 

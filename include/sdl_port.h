@@ -12,6 +12,7 @@
 #include "platform/launcher.h"
 #include "input/input.h"
 #include "input/events.h"
+#include "input/flight_input.h"
 #include "input/joystick.h"
 #include "input/pad_controls.h"
 #include "input/rumble.h"
@@ -30,6 +31,9 @@
 #include "game/data_patches.h"
 #include "game/translation.h"
 #include "game/campaign.h"
+#include "game/fixes.h"
+#include "game/pilot_import.h"
+#include "game/saves.h"
 #include "game/cutscene.h"
 #include "game/difficulty.h"
 /* Last, so that its C runtime renamings reach none of the declarations
