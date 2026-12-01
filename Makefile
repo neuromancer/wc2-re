@@ -491,6 +491,8 @@ MODERN_GAME_HOST_SRCS = \
 	src/port/graphics/gl_renderer.c \
 	src/port/graphics/interpolation.c \
 	src/port/input/joystick.c \
+	src/port/input/pad_controls.c \
+	src/port/input/rumble.c \
 	src/port/input/keymap.c \
 	src/port/platform/options.c \
 	src/port/audio/mt32.c \

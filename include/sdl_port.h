@@ -13,6 +13,8 @@
 #include "input/input.h"
 #include "input/events.h"
 #include "input/joystick.h"
+#include "input/pad_controls.h"
+#include "input/rumble.h"
 #include "input/keymap.h"
 #include "graphics/video.h"
 #include "graphics/video_state.h"

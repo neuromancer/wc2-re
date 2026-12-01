@@ -105,7 +105,9 @@ of ScummVM's structure. Port files may be split, merged and moved freely.
   state. `include/sdl_port.h` includes these headers for the original files;
   `include/game.h` includes it for the port only, and it stops with `#error`
   elsewhere. `platform/win32.h` holds the Win32 types and functions the game
-  uses, and `platform/compat.h` the C runtime's.
+  uses, and `platform/compat.h` the C runtime's. Files split from one share
+  functions, not state, through an `_internal.h` header
+  (`graphics/video_internal.h`, `input/joystick_internal.h`).
 - A header compiles on its own: it includes what it uses and forward-declares
   the game's structs. Its guard is `SDL_PORT_<NAME>_H`.
 - Names: keep existing names. New port functions take the `Sdl` prefix and

@@ -1,5 +1,5 @@
-/* Joysticks and game controllers: reading, calibration, the Custom mode's
- * bindings and rumble (joystick.c). */
+/* Joysticks and game controllers (joystick.c); the Custom mode's bindings
+ * are in pad_controls.h, rumble in rumble.h. */
 #ifndef SDL_PORT_JOYSTICK_H
 #define SDL_PORT_JOYSTICK_H
 
@@ -21,9 +21,6 @@ BOOL SdlReadJoystickAxisRange(unsigned int device,
 int SdlSetJoystickMode(const char *name);
 int SdlSetJoystickSource(int source);
 int SdlSetJoystickAxesMode(const char *name);
-/* Custom buttons, hats and axes, serialized as control=function lines. */
-void SdlSetPadBindings(const char *bindings);
-const Uint8 *SdlPadKeyboardState(const Uint8 *keys);
 void SdlSetPreferredJoystick(SDL_JoystickID instanceId,
                              const char *guid, const char *path,
                              int guidUnique);
@@ -40,12 +37,8 @@ void SdlRestoreJoystickCalibration(unsigned short minimumX, unsigned short minim
                                    short horizontalRange, short verticalRange);
 void SdlShapeJoystickDeadZone(struct InputDeviceSample *sample);
 void SdlEnableJoystickDebug(void);
-void SdlSetJoystickRumbleEnabled(int enabled);
 void SdlLogJoystickEvent(const SDL_Event *event);
 int SdlGetCommunicationMenuSelection(void);
-void SdlQueueJoystickWeaponRumble(int weaponType);
-void SdlQueueJoystickDamageRumble(int damage);
-void SdlQueueJoystickCollisionRumble(int collisionSpeed);
 void SdlApplyJoystickFlightControls(void);
 void SdlSteerWithHeldKeys(void);
 void SdlEndJoystickSpaceflight(void);
