@@ -502,6 +502,7 @@ MODERN_GAME_HOST_SRCS = \
 	src/port/audio/mt32.c \
 	src/port/audio/music.c \
 	src/port/graphics/raster.c \
+	src/port/graphics/space_positions.c \
 	src/port/graphics/video.c
 MODERN_GAME_HOST_CXX_SRCS = \
 	src/port/audio/originfx.cpp \

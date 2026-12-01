@@ -1362,29 +1362,8 @@ void FreeFontWorkspace(FontWorkspace **workspace)
 char *LocateStreamsDirOnDisc(void)
 {
 #ifdef SDL_PORT
-    char current[4096];
-    const char *directory;
-    int length;
-
-    if (GetCurrentDirectoryA(sizeof(current), current) == 0)
-        return 0;
-    /* Only the final path component identifies GAMEDAT. Its spelling may
-     * use any case, and an ancestor may also contain the word "gamedat". */
-    directory = current + strlen(current);
-    while (directory > current && directory[-1] != '/' &&
-           directory[-1] != '\\')
-        directory--;
-    length = snprintf(g_9_szStreamsPath,
-                      sizeof(g_9_szStreamsPath), "%s%s", current,
-                      SDL_strcasecmp(directory, "gamedat") == 0
-                          ? "/../streams/" : "/streams/");
-    if (length < 0 || (size_t)length >= sizeof(g_9_szStreamsPath))
-        return 0;
-    if (!SetCurrentDirectoryA(g_9_szStreamsPath))
-        return 0;
-    if (!SetCurrentDirectoryA(current))
-        return 0;
-    return g_9_szStreamsPath;
+    return SdlLocateStreamsDirectory(g_9_szStreamsPath,
+                                     sizeof(g_9_szStreamsPath));
 #else
     char current[256];
     char *result;

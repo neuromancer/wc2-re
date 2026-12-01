@@ -252,6 +252,35 @@ int SdlTranslateScanCode(SDL_Scancode scanCode)
 void SdlTraceInputEvent(const char *what, int type, int scanCode,
                            int virtualKey, int x, int y);
 
+/* CaptureMouseCursorBackground: the newest position the queue holds, in the
+ * cursor's viewport. Motion is coalesced between game frames; the cursor is
+ * drawn there without consuming a click or moving the pointer that game
+ * logic reads. */
+void SdlNewestCursorPosition(int *x, int *y)
+{
+    InputEvent *event;
+
+    *x = g_16_stEventQueuePointerData.x;
+    *y = g_16_stEventQueuePointerData.y;
+    for (event = g_pInputEventTail; event != 0; event = event->previous) {
+        if (event->type == INPUT_EVENT_MOUSE_MOVE ||
+            event->type == INPUT_EVENT_BUTTON_DOWN ||
+            event->type == INPUT_EVENT_BUTTON_UP) {
+            *x = event->x;
+            *y = event->y;
+            break;
+        }
+    }
+    if (*x < g_16_stEventQueuePointerData.viewport->left)
+        *x = g_16_stEventQueuePointerData.viewport->left;
+    else if (*x > g_16_stEventQueuePointerData.viewport->right)
+        *x = g_16_stEventQueuePointerData.viewport->right;
+    if (*y < g_16_stEventQueuePointerData.viewport->top)
+        *y = g_16_stEventQueuePointerData.viewport->top;
+    else if (*y > g_16_stEventQueuePointerData.viewport->bottom)
+        *y = g_16_stEventQueuePointerData.viewport->bottom;
+}
+
 static void SdlQueueMouseMotion(unsigned short x, unsigned short y,
                                    int primaryButton,
                                    int secondaryButton)

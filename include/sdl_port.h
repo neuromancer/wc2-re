@@ -19,6 +19,7 @@
 #include "input/keymap.h"
 #include "graphics/video.h"
 #include "graphics/video_state.h"
+#include "graphics/space_positions.h"
 #include "graphics/interpolation.h"
 #include "graphics/raster.h"
 #include "graphics/gl_renderer.h"

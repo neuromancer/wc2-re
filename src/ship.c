@@ -3153,17 +3153,6 @@ void reposition_fixed_child_objects(void)
     int right;
     long sine;
     long cosA;
-#ifdef SDL_PORT
-    int fixedCosine;
-    int fixedSine;
-    float attachmentRight;
-    float attachmentUp;
-    float cosineFloat;
-    float parentScreenX;
-    float parentScreenY;
-    float sineFloat;
-    float ownerExactScale;
-#endif
 
     for (child = 10; child <= SPACE_LAST_MOVING_OBJECT; child++) {
         if (g_aeObjectClass[child] ==
@@ -3221,43 +3210,8 @@ void reposition_fixed_child_objects(void)
                 g_asObjectScreenY[child] +=
                     g_asObjectScreenY[owner];
 #ifdef SDL_PORT
-                if (g_asObjectType[child] == 0x2b) {
-                    /* Match the anchor to the enhanced owner transform. */
-                    parentScreenX =
-                        (float)g_15_nStoredScreenViewCentreX +
-                        (float)(((double)(g_nScreenWidth & ~1) *
-                                 0.5 *
-                                 g_aObjectViewPosition[owner].x) /
-                                g_aObjectViewPosition[owner].z);
-                    parentScreenY =
-                        (float)g_37_nViewCenterY +
-                        (float)(((double)(g_nScreenWidth & ~1) *
-                                 0.5 *
-                                 g_aObjectViewPosition[owner].y) /
-                                g_aObjectViewPosition[owner].z);
-                    GetRLETransformTrig((int)angle * 10,
-                                        &fixedCosine, &fixedSine);
-                    cosineFloat = (float)fixedCosine / 65536.0f;
-                    sineFloat = (float)fixedSine / 65536.0f;
-                    /* Place the anchor at the owner's unrounded scale, as
-                     * the enhanced layer draws the owner. */
-                    ownerExactScale = SdlGetObjectScreenScale(
-                        owner, g_asObjectScreenScale[owner]);
-                    attachmentRight = (float)right / 256.0f;
-                    attachmentUp = (float)up / 256.0f;
-                    if (g_asObjectScreenScale[owner] > 0) {
-                        attachmentRight *= ownerExactScale /
-                                           g_asObjectScreenScale[owner];
-                        attachmentUp *= ownerExactScale /
-                                        g_asObjectScreenScale[owner];
-                    }
-                    SdlSetThrusterScreenPosition(
-                        child,
-                        parentScreenX + attachmentRight * cosineFloat -
-                            attachmentUp * sineFloat,
-                        parentScreenY + attachmentRight * sineFloat +
-                            attachmentUp * cosineFloat);
-                }
+                if (g_asObjectType[child] == 0x2b)
+                    SdlPlaceThruster(child, owner, angle, right, up);
 #endif
                 break;
             }

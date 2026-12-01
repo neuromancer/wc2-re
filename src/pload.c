@@ -31,59 +31,8 @@ void *PacketLoad(const char *filename, short section,
 #endif
         case 1:
 #ifdef SDL_PORT
-        {
-            unsigned char sizeBytes[4];
-            unsigned char *compressedData;
-            unsigned int compressedSize;
-            unsigned int outputSize;
-            size_t writtenSize;
-            int allocatedPacket;
-
-            if (handle.dataSize < 4 ||
-                ReadDataFileAtOffset((unsigned short)handle.file,
-                                     (int)handle.dataOffset, 4,
-                                     sizeBytes) == 0) {
-                g_nPacketError = 6;
-                break;
-            }
-            outputSize = (unsigned int)sizeBytes[0] |
-                ((unsigned int)sizeBytes[1] << 8) |
-                ((unsigned int)sizeBytes[2] << 16) |
-                ((unsigned int)sizeBytes[3] << 24);
-            compressedSize = handle.dataSize - 4;
-            compressedData = (unsigned char *)malloc(
-                compressedSize != 0 ? compressedSize : 1);
-            if (compressedData == 0) {
-                g_nPacketError = 1;
-                break;
-            }
-            handle.position = 4;
-            if (ReadPacketSectionData(&handle, compressedData,
-                                      compressedSize) == 0) {
-                free(compressedData);
-                data = 0;
-                break;
-            }
-
-            allocatedPacket = destination == 0;
-            data = destination;
-            if (data == 0)
-                data = AllocateTaggedMemory(outputSize, flags);
-            g_26_pLibraryCurrentLastPacketAllocation = data;
-            if (data == 0) {
-                g_nPacketError = 4;
-            } else if (!SdlDecompressOriginLzw(
-                           compressedData, compressedSize, data,
-                           outputSize, &writtenSize)) {
-                if (allocatedPacket != 0)
-                    ReleasePacketHandle(data);
-                data = 0;
-                g_26_pLibraryCurrentLastPacketAllocation = 0;
-                g_nPacketError = 6;
-            }
-            free(compressedData);
+            data = SdlLoadLzwPacketSection(&handle, destination, flags);
             break;
-        }
 #else
             SystemDebugPrintf(
                 "[SYSTEM] : ERROR\n"

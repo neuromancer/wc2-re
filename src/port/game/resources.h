@@ -6,6 +6,7 @@
 
 struct DiskFileRecord;
 struct ObjectTypeData;
+struct PacketSectionHandle;
 
 #ifdef __cplusplus
 extern "C" {
@@ -29,6 +30,11 @@ void SdlCompleteDosInstallTable(struct DiskFileRecord *records);
  * pointer is wider than that, a packet cannot be read straight into one. */
 void SdlLoadObjectTypeRecord(char *fileName, short section,
                              struct ObjectTypeData *record);
+/* PacketLoad, for a DOS data's LZW section. */
+void *SdlLoadLzwPacketSection(struct PacketSectionHandle *handle,
+                              void *destination, short flags);
+/* LocateStreamsDirOnDisc: the STREAMS folder, in path. */
+char *SdlLocateStreamsDirectory(char *path, size_t size);
 
 #ifdef __cplusplus
 }

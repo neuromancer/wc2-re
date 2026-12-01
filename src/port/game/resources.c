@@ -432,3 +432,89 @@ void SdlLoadObjectTypeRecord(char *fileName, short section,
            packed + OBJECT_DATA_TAIL_OFFSET,
            OBJECT_DATA_TAIL_BYTES);
 }
+
+/* PacketLoad, for a DOS data's LZW section: a four-byte length, then the
+ * stream. The original reported compressed data as an error. Returns the data,
+ * or 0 with g_nPacketError set. */
+void *SdlLoadLzwPacketSection(PacketSectionHandle *handle, void *destination,
+                              short flags)
+{
+    unsigned char sizeBytes[4];
+    unsigned char *data;
+    unsigned char *compressedData;
+    unsigned int compressedSize;
+    unsigned int outputSize;
+    size_t writtenSize;
+    int allocatedPacket;
+
+    if (handle->dataSize < 4 ||
+        ReadDataFileAtOffset((unsigned short)handle->file,
+                             (int)handle->dataOffset, 4,
+                             sizeBytes) == 0) {
+        g_nPacketError = 6;
+        return 0;
+    }
+    outputSize = (unsigned int)sizeBytes[0] |
+        ((unsigned int)sizeBytes[1] << 8) |
+        ((unsigned int)sizeBytes[2] << 16) |
+        ((unsigned int)sizeBytes[3] << 24);
+    compressedSize = handle->dataSize - 4;
+    compressedData = (unsigned char *)malloc(
+        compressedSize != 0 ? compressedSize : 1);
+    if (compressedData == 0) {
+        g_nPacketError = 1;
+        return 0;
+    }
+    handle->position = 4;
+    if (ReadPacketSectionData(handle, compressedData,
+                              compressedSize) == 0) {
+        free(compressedData);
+        return 0;
+    }
+
+    allocatedPacket = destination == 0;
+    data = destination;
+    if (data == 0)
+        data = AllocateTaggedMemory(outputSize, flags);
+    g_26_pLibraryCurrentLastPacketAllocation = data;
+    if (data == 0) {
+        g_nPacketError = 4;
+    } else if (!SdlDecompressOriginLzw(
+                   compressedData, compressedSize, data,
+                   outputSize, &writtenSize)) {
+        if (allocatedPacket != 0)
+            ReleasePacketHandle(data);
+        data = 0;
+        g_26_pLibraryCurrentLastPacketAllocation = 0;
+        g_nPacketError = 6;
+    }
+    free(compressedData);
+    return data;
+}
+
+/* LocateStreamsDirOnDisc: STREAMS beside GAMEDAT, or in the working folder. */
+char *SdlLocateStreamsDirectory(char *path, size_t size)
+{
+    char current[4096];
+    const char *directory;
+    int length;
+
+    if (GetCurrentDirectoryA(sizeof(current), current) == 0)
+        return 0;
+    /* Only the final path component identifies GAMEDAT. Its spelling may
+     * use any case, and an ancestor may also contain the word "gamedat". */
+    directory = current + strlen(current);
+    while (directory > current && directory[-1] != '/' &&
+           directory[-1] != '\\')
+        directory--;
+    length = snprintf(path, size, "%s%s", current,
+                      SDL_strcasecmp(directory, "gamedat") == 0
+                          ? "/../streams/" : "/streams/");
+    if (length < 0 || (size_t)length >= size)
+        return 0;
+    if (!SetCurrentDirectoryA(path))
+        return 0;
+    if (!SetCurrentDirectoryA(current))
+        return 0;
+    return path;
+}

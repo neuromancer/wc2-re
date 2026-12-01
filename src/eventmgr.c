@@ -1125,7 +1125,6 @@ void CheckCursor(void)
 void CaptureMouseCursorBackground(void)
 {
 #ifdef SDL_PORT
-    InputEvent *event;
     int x;
     int y;
 #endif
@@ -1134,28 +1133,7 @@ void CaptureMouseCursorBackground(void)
         g_16_stEventQueuePointerData.viewport != 0 &&
         g_16_stEventQueuePointerData.shape != 0) {
 #ifdef SDL_PORT
-        /* Motion events can be coalesced between game frames. Draw at the
-         * newest queued position without consuming a click or moving the
-         * pointer state used by game logic to its later coordinates. */
-        x = g_16_stEventQueuePointerData.x;
-        y = g_16_stEventQueuePointerData.y;
-        for (event = g_pInputEventTail; event != 0; event = event->previous) {
-            if (event->type == INPUT_EVENT_MOUSE_MOVE ||
-                event->type == INPUT_EVENT_BUTTON_DOWN ||
-                event->type == INPUT_EVENT_BUTTON_UP) {
-                x = event->x;
-                y = event->y;
-                break;
-            }
-        }
-        if (x < g_16_stEventQueuePointerData.viewport->left)
-            x = g_16_stEventQueuePointerData.viewport->left;
-        else if (x > g_16_stEventQueuePointerData.viewport->right)
-            x = g_16_stEventQueuePointerData.viewport->right;
-        if (y < g_16_stEventQueuePointerData.viewport->top)
-            y = g_16_stEventQueuePointerData.viewport->top;
-        else if (y > g_16_stEventQueuePointerData.viewport->bottom)
-            y = g_16_stEventQueuePointerData.viewport->bottom;
+        SdlNewestCursorPosition(&x, &y);
         CaptureSpriteBackground(&g_101_stScrViewInfo,
                                 g_abInputCursorBehind, x, y,
                                 g_16_stEventQueuePointerData.shape,
@@ -1813,11 +1791,8 @@ void draw_sorted_objects_to_buffer(void)
     int sortedIndex;
     int object;
 #ifdef SDL_PORT
-    int objectClass;
     float enhancedScreenX;
     float enhancedScreenY;
-    short projectedScreenX;
-    short projectedScreenY;
 #endif
 
     for (sortedIndex = 0; sortedIndex < SPACE_OBJECT_COUNT;
@@ -1828,47 +1803,8 @@ void draw_sorted_objects_to_buffer(void)
         if (g_asObjectType[object] < 0)
             break;
 #ifdef SDL_PORT
-        objectClass = g_aeObjectClass[object];
-        /* The enhanced renderer places sprites at sub-pixel positions: redo
-         * the projection in floating point, and trust it only when it rounds
-         * to the game's own position. */
-        enhancedScreenX = (float)(short)(
-            g_asObjectScreenX[object] + g_15_nStoredScreenViewCentreX);
-        enhancedScreenY = (float)(short)(
-            g_asObjectScreenY[object] + g_37_nViewCenterY);
-        if (objectClass != OBJECT_CLASS_NULL &&
-            objectClass != OBJECT_CLASS_FIXED_OBJECT &&
-            object != g_nNavPointerObject &&
-            g_aObjectViewPosition[object].z != 0) {
-            /* transform_objects_to_your_view's divide, which truncates toward
-             * zero (issue #62). */
-            projectedScreenX = (short)DivideFixed(
-                MultiplyFixed(g_nScreenWidth >> 1,
-                              g_aObjectViewPosition[object].x),
-                g_aObjectViewPosition[object].z);
-            projectedScreenY = (short)DivideFixed(
-                MultiplyFixed(g_nScreenWidth >> 1,
-                              g_aObjectViewPosition[object].y),
-                g_aObjectViewPosition[object].z);
-            if (projectedScreenX == g_asObjectScreenX[object] &&
-                projectedScreenY == g_asObjectScreenY[object]) {
-                enhancedScreenX =
-                    (float)g_15_nStoredScreenViewCentreX +
-                    (float)(((double)(g_nScreenWidth & ~1) * 0.5 *
-                             g_aObjectViewPosition[object].x) /
-                            g_aObjectViewPosition[object].z);
-                enhancedScreenY =
-                    (float)g_37_nViewCenterY +
-                    (float)(((double)(g_nScreenWidth & ~1) * 0.5 *
-                             g_aObjectViewPosition[object].y) /
-                            g_aObjectViewPosition[object].z);
-            }
-        } else if (objectClass == OBJECT_CLASS_FIXED_OBJECT &&
-                   g_asObjectType[object] ==
-                       OBJECT_DATA_THRUSTERS) {
-            SdlGetThrusterScreenPosition(
-                (short)object, &enhancedScreenX, &enhancedScreenY);
-        }
+        SdlEnhancedObjectPosition((short)object, &enhancedScreenX,
+                                  &enhancedScreenY);
 #endif
         if (g_aeObjectClass[object] != OBJECT_CLASS_NULL) {
             switch (g_aeObjectClass[object]) {

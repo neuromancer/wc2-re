@@ -23,6 +23,8 @@ void SdlSetMouseGrab(int enabled);
 void SdlSuspendMouseGrab(void);
 void SdlResumeMouseGrab(void);
 void SdlQueuePadKeyPress(SDL_Scancode key, Uint16 modifiers);
+/* Where to draw the cursor: the newest position the input queue holds. */
+void SdlNewestCursorPosition(int *x, int *y);
 void SdlStartEventPump(void);
 int SdlTranslateScanCode(SDL_Scancode scanCode);
 
