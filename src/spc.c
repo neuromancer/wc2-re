@@ -1041,7 +1041,7 @@ void house_keep_objects(void)
                         send_message(g_nYourWingman, RADIO_PRAISE);
                     }
                     Create_explosion_debris(obj);
-                    if (g_nArcadeState != 0)
+                    if (g_nArcadeState != ARCADE_STATE_FLYING)
                         return;
                     if (g_bMissionDeathSequencePending != 0 &&
                         g_nPendingEjectionShip == obj)
@@ -1084,7 +1084,7 @@ void house_keep_objects(void)
                 normal_speed(0) != 0 &&
                 distance_from_object(0, obj) < 700) {
                 g_nPlayerCollisionObject = obj;
-                g_nArcadeState = 1;
+                g_nArcadeState = ARCADE_STATE_LANDED;
             }
             break;
         }

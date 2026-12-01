@@ -304,8 +304,8 @@ short RunTitleScreen(void)
     if (AllocateViewport(&screenCopy,
                          g_cSecondaryViewBufferColour, 0) == 0)
         ReportFatalErrorCode("032");
-    PreloadMusicTrack(0x36);
-    spacetrack(0x36, 1, 1);
+    PreloadMusicTrack(MUSIC_TITLE);
+    spacetrack(MUSIC_TITLE, 1, 1);
     init_constellation(0);
     InitializeConstellationField(
         &g_stSecondaryViewBufferBlock, 0, 0x10);
@@ -524,7 +524,7 @@ short RunTitleScreen(void)
     free_viewport(&g_stSecondaryViewBufferBlock);
     FreePacketAndClear(&g_pConstellationSprite, 0);
     StopMusicUnlessSuppressed();
-    ReleaseMusicTrack(0x36);
+    ReleaseMusicTrack(MUSIC_TITLE);
     g_bSceneEscapeRequested = 0;
     return (short)(menuChoice - 1);
 }

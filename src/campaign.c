@@ -167,7 +167,7 @@ short RunCampaignGameLoop(short campaignSlot)
     }
     g_bDeveloperCampaignReady = 0;
     g_pCampaignGlobals->field_08 = 0;
-    g_pCampaignGlobals->arcadeState = 0;
+    g_pCampaignGlobals->arcadeState = ARCADE_STATE_FLYING;
 
     while (campaignDone == 0) {
         g_pCutsceneCockpitPalette =
@@ -182,7 +182,7 @@ short RunCampaignGameLoop(short campaignSlot)
         g_pCampaignGlobals->damageLevel = 0;
         clear_cockpit_damage();
         while (RunCampaignChalkboardMenu(campaignSlot) != 0) {
-            if (g_pCampaignGlobals->arcadeState >= 4)
+            if (g_pCampaignGlobals->arcadeState >= ARCADE_STATE_DEAD)
                 break;
         }
         g_bNewPilotCampaignInitialized = 0;
@@ -193,14 +193,14 @@ short RunCampaignGameLoop(short campaignSlot)
             ShowMemoryStatusDebug();
             WaitForAnyInputPress();
         }
-        if (g_pCampaignGlobals->arcadeState >= 4) {
+        if (g_pCampaignGlobals->arcadeState >= ARCADE_STATE_DEAD) {
             g_pCampaignGlobals->series = 1;
             g_pCampaignGlobals->mission = 0;
             campaignDone++;
         }
         InitializeCampaignConstellationState(
             g_pCampaignGlobals, 1);
-        g_pCampaignGlobals->arcadeState = 0;
+        g_pCampaignGlobals->arcadeState = ARCADE_STATE_FLYING;
         SaveAndFreeTemporaryCampaignGlobals();
         for (slot = 0; slot < 4; slot++) {
             if (g_36_apTextGlyphs[slot] != 0) {
@@ -229,15 +229,15 @@ short RunCampaignGameLoop(short campaignSlot)
             init_mission(series, mission);
             ReleaseSceneMusicPacket();
             switch (RunSpaceFlight(-1)) {
-            case 1:
+            case ARCADE_STATE_LANDED:
                 flightComplete = 1;
                 break;
-            case 3:
+            case ARCADE_STATE_STRANDED:
                 ShowPlayerStrandingSequence();
                 flightComplete = 1;
-                g_nArcadeState = 3;
+                g_nArcadeState = ARCADE_STATE_STRANDED;
                 break;
-            case 4:
+            case ARCADE_STATE_DEAD:
 #ifdef SDL_PORT
                 /* SO2.exe 0x4451D4: after a scene that showed the death,
                  * such as the bomb at Nav 3, skip the cockpit sequence. */
@@ -253,10 +253,10 @@ short RunCampaignGameLoop(short campaignSlot)
                     flightComplete = 1;
                 }
                 break;
-            case 2:
+            case ARCADE_STATE_EJECTED:
                 ShowPlayerEjectionSequence();
                 check_stranded();
-                if (g_nArcadeState == 3)
+                if (g_nArcadeState == ARCADE_STATE_STRANDED)
                     ShowPlayerStrandingSequence();
                 if (PromptToContinueCampaign(1) != 0) {
                     g_asShipSide[0] = 0;
@@ -264,9 +264,9 @@ short RunCampaignGameLoop(short campaignSlot)
                     flightComplete = 0;
                     LoadSelectedPilotCampaign();
                 } else {
-                    if (g_nArcadeState == 5) {
+                    if (g_nArcadeState == ARCADE_STATE_QUIT) {
                         ejection_sequence(1000, 0);
-                        g_nArcadeState = 5;
+                        g_nArcadeState = ARCADE_STATE_QUIT;
                     }
                     flightComplete = 1;
                 }
@@ -300,22 +300,22 @@ short RunCampaignGameLoop(short campaignSlot)
                 AllocateScenePointerTable(1, 0x3420, 2, "HB2");
             g_13_pActiveCutscenePixelsAddress =
                 g_pCutsceneCockpitPalette;
-            if (g_nArcadeState == 4) {
+            if (g_nArcadeState == ARCADE_STATE_DEAD) {
                 g_pCampaignGlobals->series = 1000;
                 g_pCampaignGlobals->mission = 5000;
                 g_pCampaignGlobals->previousSeries =
                     g_stCurrentPilotProfile.series;
                 g_pCampaignGlobals->previousMission =
                     g_stCurrentPilotProfile.mission;
-                g_pCampaignGlobals->arcadeState = 4;
+                g_pCampaignGlobals->arcadeState = ARCADE_STATE_DEAD;
                 if (g_asShipSide[0] == 1 ||
                     g_bFriendlyFireWarningIssued != 0) {
                     g_pCampaignGlobals->shipMissionFlags[0] = 4;
                 }
-            } else if (g_nArcadeState == 5) {
+            } else if (g_nArcadeState == ARCADE_STATE_QUIT) {
                 g_pCampaignGlobals->series = 1;
                 g_pCampaignGlobals->mission = 0;
-                g_pCampaignGlobals->arcadeState = 5;
+                g_pCampaignGlobals->arcadeState = ARCADE_STATE_QUIT;
                 g_pCampaignGlobals->shipMissionFlags[0] = 4;
             } else {
                 g_pCampaignGlobals->field_08 =
@@ -323,8 +323,8 @@ short RunCampaignGameLoop(short campaignSlot)
             }
             g_pCampaignGlobals->damageLevel =
                 (short)calculate_damage_level();
-            if (g_nArcadeState != 3 &&
-                g_nArcadeState != 5) {
+            if (g_nArcadeState != ARCADE_STATE_STRANDED &&
+                g_nArcadeState != ARCADE_STATE_QUIT) {
                 RunCampaignScript(campaignSlot);
             }
             g_pCampaignGlobals->field_08 = 0;
@@ -332,9 +332,9 @@ short RunCampaignGameLoop(short campaignSlot)
             g_13_pActiveCutscenePixelsAddress = 0;
             g_nArcadeState =
                 g_pCampaignGlobals->arcadeState;
-            g_pCampaignGlobals->arcadeState = 0;
+            g_pCampaignGlobals->arcadeState = ARCADE_STATE_FLYING;
             g_pCampaignGlobals->damageLevel = 0;
-            if (g_nArcadeState > 2) {
+            if (g_nArcadeState > ARCADE_STATE_EJECTED) {
                 ReleasePacketSlot((void **)&g_pCampaignGlobals);
                 LoadStartingCampaignGlobals(campaignSlot);
                 SaveAndFreeTemporaryCampaignGlobals();

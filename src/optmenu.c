@@ -415,8 +415,8 @@ short RunCampaignChalkboardMenu(short campaignSlot)
     selection = 0;
     result = 1;
     again = 1;
-    PreloadMusicTrack(0x35);
-    spacetrack(0x35, 2, 1);
+    PreloadMusicTrack(MUSIC_CHALKBOARD);
+    spacetrack(MUSIC_CHALKBOARD, 2, 1);
     SetInputViewport(&g_stSecondaryViewBufferBlock);
     while (selection == 0) {
         g_bDisableChalkboardReplay =
@@ -430,7 +430,7 @@ short RunCampaignChalkboardMenu(short campaignSlot)
             FreePacketAndClear(&g_pCampaignChalkboardShape, 0);
             free_viewport(&g_stSecondaryViewBufferBlock);
             StopMusicUnlessSuppressed();
-            ReleaseMusicTrack(0x35);
+            ReleaseMusicTrack(MUSIC_CHALKBOARD);
             g_pCampaignGlobals->field_08 =
                 g_pCampaignGlobals->field_0a;
             RunCampaignScript(campaignSlot);
@@ -462,7 +462,7 @@ short RunCampaignChalkboardMenu(short campaignSlot)
             FreePacketAndClear(&g_pCampaignChalkboardShape, 0);
             free_viewport(&g_stSecondaryViewBufferBlock);
             StopMusicUnlessSuppressed();
-            ReleaseMusicTrack(0x35);
+            ReleaseMusicTrack(MUSIC_CHALKBOARD);
             ClearViewport(&g_2_stModalSourceWindow, 0);
             while (again != 0) {
                 RunCampaignScript(campaignSlot);

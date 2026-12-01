@@ -209,7 +209,7 @@ void TryBeginStarSystemJump(void)
         ejection_sequence(g_ucPendingEjectionTransition, 1);
         g_ucPendingEjectionTransition = 0xff;
     }
-    spacetrack(0x2f, 1, 0);
+    spacetrack(MUSIC_JUMP, 1, 0);
     force_view(0x0d, 0);
     g_bStarSystemJumpTransition = 1;
     g_acJumpDriveUsedBySystem[

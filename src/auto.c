@@ -162,7 +162,7 @@ void auto_pilot_sequence(void)
         ejection_sequence(
             g_ucPendingEjectionTransition, 1);
         g_ucPendingEjectionTransition = 0xff;
-        if (g_nArcadeState == 1)
+        if (g_nArcadeState == ARCADE_STATE_LANDED)
             return;
     }
     if (distance_between_points(

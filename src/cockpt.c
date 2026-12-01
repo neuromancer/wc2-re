@@ -3614,7 +3614,7 @@ void check_stranded(void)
     if (g_aMissionShips[
             g_6_nHomeOperationShipIndexValue].state == 3 &&
         any_enemy(0, 30000) == 0)
-        g_nArcadeState = 3;
+        g_nArcadeState = ARCADE_STATE_STRANDED;
 }
 
 /* Function start: 0x43F110 */

@@ -37,8 +37,8 @@ void death_sequence(void)
     g_1_nResourcePaletteState = 1;
     StopMusicUnlessSuppressed();
     if (g_98_nMemConfiguration == 1)
-        SceneLeaveHook(0x20);
-    spacetrack(0x20, 2, 1);
+        SceneLeaveHook(MUSIC_DEATH);
+    spacetrack(MUSIC_DEATH, 2, 1);
     animShape = FetchDiskPacketRetrying("pilotanm.vga", 0, 0);
     cockpitBackground = FetchDiskPacketRetrying(
         g_7_szCockpitAssetFilenameText, 3, 0);
@@ -70,7 +70,7 @@ void death_sequence(void)
         ServiceInputDevices(-1);
         if (g_bSceneEscapeRequested == 1)
             break;
-        g_nArcadeState = 0;
+        g_nArcadeState = ARCADE_STATE_FLYING;
         load_all_slots();
         g_1_nResourcePaletteState = 0;
         new_view(5, 0);
@@ -106,7 +106,7 @@ void death_sequence(void)
      * left waiting is drawn once the ships are gone. */
     SdlResetFrameInterpolation();
 #endif
-    g_nArcadeState = 4;
+    g_nArcadeState = ARCADE_STATE_DEAD;
     g_bSceneEscapeRequested = 0;
     free_all_slots();
     g_101_stScrViewInfo.top = 0;

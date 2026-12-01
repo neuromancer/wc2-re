@@ -71,11 +71,11 @@ void StoreMissionResultsInCampaignGlobals(CampaignGlobals *globals)
     globals->shipMissionFlags[0] = 0;
     globals->damageLevel = (short)calculate_damage_level();
     globals->arcadeState = (short)g_nArcadeState;
-    if (g_nArcadeState == 2)
+    if (g_nArcadeState == ARCADE_STATE_EJECTED)
         globals->shipMissionFlags[0] |= 2;
     if (g_asShipSide[0] == 1)
         globals->shipMissionFlags[0] |= 4;
-    if (g_nArcadeState >= 3)
+    if (g_nArcadeState >= ARCADE_STATE_STRANDED)
         globals->shipMissionFlags[0] |= 1;
 
     for (index = 1; index < 8; index++) {
@@ -122,7 +122,8 @@ void InitializeCampaignConstellationState(CampaignGlobals *globals,
 #ifdef SDL_PORT
     /* SO2.exe 0x41845A: note when the campaign script itself ended the
      * flight in the player's death, as a mid-flight scene can. */
-    g_bSdlScriptedDeath = g_nSdlCampaign == 2 && g_nArcadeState == 4;
+    g_bSdlScriptedDeath = g_nSdlCampaign == 2 &&
+        g_nArcadeState == ARCADE_STATE_DEAD;
 #endif
 }
 

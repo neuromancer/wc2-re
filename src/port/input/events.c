@@ -557,7 +557,7 @@ static void SdlQueueGameKey(SDL_Scancode key, SDL_Keycode symbol,
         if (pressed && (modifiers & KMOD_ALT) != 0 &&
             SdlIsAltRadioHotkey(virtualKey) &&
             g_1_bSpaceFlightActive != 0 &&
-            g_nArcadeState == 0 &&
+            g_nArcadeState == ARCADE_STATE_FLYING &&
             g_nCannedSceneMode == 0 &&
             g_bJumpSequenceActive == 0 &&
             g_176_pfnCurrentInputPump == get_player_input) {

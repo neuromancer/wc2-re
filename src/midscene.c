@@ -90,7 +90,7 @@ void ejection_sequence(short outcome, signed char restoreCockpit)
     mainLargestBefore = GetLargestMainMemoryBlock();
     farLargestBefore = GetLargestFreeMemoryBlock();
     if ((unsigned short)outcome == 0x75) {
-        g_nArcadeState = 1;
+        g_nArcadeState = ARCADE_STATE_LANDED;
         return;
     }
 
@@ -143,7 +143,7 @@ void ejection_sequence(short outcome, signed char restoreCockpit)
     for (ship = 0; ship < 10; ship++)
         g_asShipIntelState[ship] = 0;
 
-    if (restoreCockpit != 0 && g_nArcadeState == 0) {
+    if (restoreCockpit != 0 && g_nArcadeState == ARCADE_STATE_FLYING) {
         if (g_bAutopilotDebugEnabled != 0)
             LogMemoryStateToFile(stream);
         InitializeCockpitResources(g_stCurrentPilotProfile.playerShipType);

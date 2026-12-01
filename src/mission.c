@@ -1007,7 +1007,7 @@ void ProcessMissionWaveCommands(MissionNavPoint *navPoint)
                 ejection_sequence(
                     (unsigned char)navPoint->waveCommands[offset + 1],
                     1);
-                if (g_nArcadeState != 0)
+                if (g_nArcadeState != ARCADE_STATE_FLYING)
                     return;
                 break;
             case 5:

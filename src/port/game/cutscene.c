@@ -19,7 +19,7 @@ void SdlRunSelectedCampaignCutscene(void)
     g_pCampaignGlobals->mission =
         g_stDirectMissionSelection.mission;
     g_pCampaignGlobals->field_08 = 0;
-    g_pCampaignGlobals->arcadeState = 0;
+    g_pCampaignGlobals->arcadeState = ARCADE_STATE_FLYING;
     g_bDeveloperCampaignReady = 0;
 
     savedWingman = g_nYourWingman;

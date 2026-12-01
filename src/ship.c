@@ -1101,7 +1101,7 @@ short pilot_hit(short obj)
             if (obj == 0) {
                 if (g_bPlayerDamageEnabled != 0 &&
                     g_bDeathSequenceActive == 0)
-                    g_nArcadeState = 4;
+                    g_nArcadeState = ARCADE_STATE_DEAD;
                 return -1;
             }
         } else if (skill_check(obj, 9) == 0 && obj != 0) {
@@ -2152,7 +2152,7 @@ short ResolveObjectDestruction(short attacker, short victim)
         else {
             g_8_bUserDestroyedFlag = 1;
             if (g_bDeathSequenceActive == 0)
-                g_nArcadeState = 4;
+                g_nArcadeState = ARCADE_STATE_DEAD;
             return 1;
         }
     } else if (victim == g_nExternalViewShip)

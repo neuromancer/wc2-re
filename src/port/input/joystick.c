@@ -854,7 +854,7 @@ int SdlSpaceflightInputActive(void)
 {
     return g_bSdlJoystickSpaceflightActive &&
         g_176_pfnCurrentInputPump == get_player_input &&
-        g_nArcadeState == 0;
+        g_nArcadeState == ARCADE_STATE_FLYING;
 }
 
 void SdlEndJoystickSpaceflight(void)

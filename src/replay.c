@@ -33,7 +33,7 @@ void FinishCannedScenePlayback(void)
             g_1_pCannedSceneStateBlockRef,
             CANNED_SCENE_SNAPSHOT_BYTES);
 #endif
-    if (g_nArcadeState != 4) {
+    if (g_nArcadeState != ARCADE_STATE_DEAD) {
         force_view(0, 0);
         SetHudMessageText(_("END INFLIGHT REPLAY"),
                           (unsigned short)g_cRedColour,

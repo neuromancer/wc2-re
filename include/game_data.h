@@ -1799,6 +1799,45 @@ typedef char BarracksAnimationState_size_must_be_0x68[
 #define VDU_MODE_TRANSMISSION         6 /* vid_transmit, right */
 #define VDU_MODE_WINGMAN_TARGET       9 /* show_target_disp, right */
 
+/* g_nArcadeState, which RunSpaceFlight returns: how the flight ended. */
+#define ARCADE_STATE_FLYING           0
+#define ARCADE_STATE_LANDED           1
+#define ARCADE_STATE_EJECTED          2
+/* The carrier lost and no enemy left (check_stranded). */
+#define ARCADE_STATE_STRANDED         3
+#define ARCADE_STATE_DEAD             4
+#define ARCADE_STATE_QUIT             5
+
+/* Music tracks, as spacetrack, PreloadMusicTrack and ReleaseMusicTrack take
+ * them, named from where the game plays each; a mission can name its own.
+ * gametrack, in combat: */
+#define MUSIC_COMBAT                  0
+#define MUSIC_ENEMY_ON_TAIL           1 /* detect_enemy_tail */
+#define MUSIC_ON_TARGET_TAIL          2 /* is_ship_tailing_player_target */
+#define MUSIC_MISSILE_ON_TAIL         3
+#define MUSIC_HEAVY_DAMAGE            4
+#define MUSIC_LIGHT_DAMAGE            5
+/* new_space_music_changes, as a ship is destroyed. The player's kills play
+ * MUSIC_ACE_KILLED for a named pilot and for a quarter of the others. */
+#define MUSIC_ENEMY_KILLED            6
+#define MUSIC_FRIENDLY_LOST           7
+#define MUSIC_WINGMAN_LOST            8
+#define MUSIC_ACE_KILLED              9
+#define MUSIC_KILRATHI_ROUTED         10
+#define MUSIC_PROTECTED_SHIP_LOST     11 /* the ship the mission protects */
+/* changetrack, out of combat: by the mission, and on the way home. */
+#define MUSIC_HOMEWARD                12 /* the objectives not met */
+#define MUSIC_HOMEWARD_PATROL_TRIUMPH 13
+#define MUSIC_HOMEWARD_TRIUMPH        14
+#define MUSIC_PATROL                  15 /* and any other mission */
+#define MUSIC_DEFEND                  16 /* and a rendezvous */
+#define MUSIC_STRIKE                  17
+#define MUSIC_ESCORT                  18
+#define MUSIC_DEATH                   32 /* death_sequence */
+#define MUSIC_JUMP                    47
+#define MUSIC_CHALKBOARD              53 /* RunCampaignChalkboardMenu */
+#define MUSIC_TITLE                   54 /* RunTitleScreen */
+
 /* --------------------------------------------------------------------------
  * Pilot record field order, from the DOS build's live memory layout
  * (WingCommanderArduinoBridge).  The DOS offsets themselves do not apply to

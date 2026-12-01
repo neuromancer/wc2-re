@@ -228,17 +228,17 @@ void new_space_music_changes(short attacker, short victim)
     if (g_nInFlightMusicActive != 0) {
         if (g_asShipSide[victim] == SIDE_KILRATHI) {
             if (report_kilrathi_rout(1) == 0) {
-                spacetrack(10, 1, 0);
+                spacetrack(MUSIC_KILRATHI_ROUTED, 1, 0);
             } else if (attacker == 0) {
                 if (g_acShipPortrait[victim] != -1 ||
                     RandomInRange(0, 3) == 0)
-                    spacetrack(9, 3, 0);
+                    spacetrack(MUSIC_ACE_KILLED, 3, 0);
                 else
-                    spacetrack(6, 3, 0);
+                    spacetrack(MUSIC_ENEMY_KILLED, 3, 0);
             }
         } else {
             if (g_nYourWingman == victim) {
-                spacetrack(8, 3, 0);
+                spacetrack(MUSIC_WINGMAN_LOST, 3, 0);
                 return;
             }
             if (g_asShipSide[victim] == SIDE_IMPERIAL) {
@@ -248,10 +248,10 @@ void new_space_music_changes(short attacker, short victim)
                          MISSION_TYPE_ESCORT) &&
                     g_asShipMissionIndex[victim] ==
                         g_asShipMissionParameter[0]) {
-                    spacetrack(11, 3, 0);
+                    spacetrack(MUSIC_PROTECTED_SHIP_LOST, 3, 0);
                     return;
                 }
-                spacetrack(7, 3, 0);
+                spacetrack(MUSIC_FRIENDLY_LOST, 3, 0);
             }
         }
     }
@@ -264,28 +264,28 @@ int changetrack(void)
 
     switch (g_asShipMissionType[0]) {
     case MISSION_TYPE_STRIKE:
-        track = 17;
+        track = MUSIC_STRIKE;
         break;
     case MISSION_TYPE_ESCORT:
-        track = 18;
+        track = MUSIC_ESCORT;
         break;
     case MISSION_TYPE_DEFEND:
     case MISSION_TYPE_RENDEZVOUS:
-        track = 16;
+        track = MUSIC_DEFEND;
         break;
     default:
-        track = 15;
+        track = MUSIC_PATROL;
         break;
     }
     if (g_aMissionObjectives[
             g_cCurrentObjective].type == OBJECTIVE_HOME_BASE) {
         if (triumph(0) != 0) {
             if (g_asShipMissionType[0] != MISSION_TYPE_PATROL)
-                track = 14;
+                track = MUSIC_HOMEWARD_TRIUMPH;
             else
-                track = 13;
+                track = MUSIC_HOMEWARD_PATROL_TRIUMPH;
         } else
-            track = 12;
+            track = MUSIC_HOMEWARD;
     }
     return track;
 }
@@ -305,19 +305,19 @@ void gametrack(void)
             if (g_nInitialFlightMusicPending != 0)
                 g_nInitialFlightMusicPending = 0;
             if (FindMissileTargetingObject(0) != 0) {
-                track = 3;
+                track = MUSIC_MISSILE_ON_TAIL;
             } else if (detect_enemy_tail(0) != -1) {
-                track = 1;
+                track = MUSIC_ENEMY_ON_TAIL;
             } else if (is_ship_tailing_player_target(0) != 0) {
-                track = 2;
+                track = MUSIC_ON_TARGET_TAIL;
             } else {
                 level = (short)calculate_damage_level();
                 if (level >= 2)
-                    track = 4;
+                    track = MUSIC_HEAVY_DAMAGE;
                 else if (level == 1)
-                    track = 5;
+                    track = MUSIC_LIGHT_DAMAGE;
                 else
-                    track = 0;
+                    track = MUSIC_COMBAT;
             }
             if (g_nMissionMusicTrackOverride != 0)
                 track = g_nMissionMusicTrackOverride;
@@ -327,7 +327,7 @@ void gametrack(void)
     } else if ((g_nSpaceFrame & 0xf) == 0 ||
                g_nMusicTrackComplete != 0) {
         if (g_bJumpSequenceActive != 0)
-            track = 0x2f;
+            track = MUSIC_JUMP;
         else
             track = changetrack();
         if (report_kilrathi_rout(2) != 0)

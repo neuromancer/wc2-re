@@ -323,7 +323,7 @@ void Update_3Space(void)
     house_keep();
     CheckAllGuardedAllocations();
     house_keep_objects();
-    if (g_nArcadeState != 0)
+    if (g_nArcadeState != ARCADE_STATE_FLYING)
         return;
     update_objects_in_space();
     set_eye_direction_and_position();
@@ -1165,7 +1165,7 @@ short HandleSpaceFlightControls(void)
                     COMPONENT_DESTROYED) {
                 if (RandomInRange(
                         0, g_acPlayerComponentDamage[COMPONENT_EJECTOR]) == 0)
-                    g_nArcadeState = 2;
+                    g_nArcadeState = ARCADE_STATE_EJECTED;
                 else
                     malf_sound();
             }
@@ -1879,7 +1879,7 @@ void RenderSpaceViewFrame(void)
 short Draw_3Space_Frame(void)
 {
     Update_3Space();
-    if (g_nArcadeState != 0)
+    if (g_nArcadeState != ARCADE_STATE_FLYING)
         return 0;
     if (g_nFrameSkipCountdown <= 1)
         clear_view_buffer();
@@ -1986,13 +1986,13 @@ int RunSpaceFlight(short entryNavPoint)
                  g_27_stViewScratchInfo.bottom) / 2));
 #endif
     g_nCockpitControlState = 0;
-    g_nArcadeState = 0;
+    g_nArcadeState = ARCADE_STATE_FLYING;
 #ifdef SDL_PORT
     SdlSetMouseGrab(1);
     SdlResetFrameInterpolation();
 #endif
 
-    while (g_nArcadeState == 0) {
+    while (g_nArcadeState == ARCADE_STATE_FLYING) {
         SetFrameTimerPeriodDirect(g_nSpaceFramePeriod);
         if (g_nCannedSceneMode != 0) {
             ProcessCannedSceneInput();
@@ -2007,13 +2007,13 @@ int RunSpaceFlight(short entryNavPoint)
             g_bJumpSequenceActive == 0)
             result = (short)HandleSpaceFlightControls();
         if (result == -1) {
-            g_nArcadeState = 5;
+            g_nArcadeState = ARCADE_STATE_QUIT;
         } else {
 #ifdef SDL_PORT
             SdlCaptureFlightPoses();
 #endif
             Update_3Space();
-            if (g_nArcadeState != 0)
+            if (g_nArcadeState != ARCADE_STATE_FLYING)
                 break;
             g_bRenderingSpaceFrame = 1;
             RenderSpaceViewFrame();
@@ -2044,7 +2044,7 @@ int RunSpaceFlight(short entryNavPoint)
                     (unsigned short)(g_nScreenWidth - 1),
                     (unsigned short)(g_nScreenHeight - 1));
     g_nCockpitDisplayMode = 0;
-    if (g_nArcadeState == 1)
+    if (g_nArcadeState == ARCADE_STATE_LANDED)
         flag_objective(find_objective(1, -1), 2);
     ResetCockpitPaletteEntries();
     SetDefaultFrameTiming();
@@ -2108,7 +2108,7 @@ int g_nSfxVolumeSetting = 0x14; /* 0x0049d74c */
 int g_nMusicVolumeSetting = 0x14; /* 0x0049d750 */
 int g_nUnusedMainWord1 = 0x1370; /* 0x0049d754 */
 int g_nTrainSimActive = 0; /* 0x0049d758 */
-int g_nArcadeState = 0; /* 0x0049d75c */
+int g_nArcadeState = ARCADE_STATE_FLYING; /* 0x0049d75c */
 short g_nFrameSkipCountdown = 1; /* 0x0049d760 */
 short g_nFrameSkip = 0; /* 0x0049d764 */
 short g_nSpaceFramePeriod = 4; /* 0x0049d768 */
