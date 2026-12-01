@@ -189,6 +189,8 @@ Special thanks to:
   AdLib emulation;
 - the [Munt project](https://github.com/munt/munt), whose libmt32emu
   (LGPL-2.1 or later) emulates the Roland MT-32 and CM-32L;
+- the [ScummVM project](https://www.scummvm.org/), whose code inspired the
+  SDL2 port's patterns, code quality and formatting;
 - Trov for the [double-resolution cockpit font](third_party/double-resolution-cockpit-font/README.md)
   (CC BY 4.0) that the hi-res HUD shows cockpit text in; and
 - DaisenryakuFan for providing very advanced source reconstructions for the DOS
