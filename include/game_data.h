@@ -1786,6 +1786,19 @@ typedef char BarracksAnimationState_size_must_be_0x68[
 #define SOUND_CAPITAL_SHIP_EXPLOSION  49
 #define SOUND_JUMP                    52
 
+/* The cockpit's two VDUs, and the modes get_mode and set_mode give them,
+ * named after the routine update_VDUs shows each with. */
+#define VDU_LEFT                      0
+#define VDU_RIGHT                     1
+#define VDU_MODE_DEAD                 0 /* update_dead_disp; vdu_malf sets it */
+#define VDU_MODE_WEAPONS              1 /* show_weapon_disp, left */
+#define VDU_MODE_DAMAGE               2 /* show_damage_disp, left */
+#define VDU_MODE_TARGET               3 /* show_target_disp, right */
+#define VDU_MODE_COMMUNICATIONS       4 /* show_communications_disp, right */
+#define VDU_MODE_NAVIGATION           5 /* show_navigation_disp, right */
+#define VDU_MODE_TRANSMISSION         6 /* vid_transmit, right */
+#define VDU_MODE_WINGMAN_TARGET       9 /* show_target_disp, right */
+
 /* --------------------------------------------------------------------------
  * Pilot record field order, from the DOS build's live memory layout
  * (WingCommanderArduinoBridge).  The DOS offsets themselves do not apply to

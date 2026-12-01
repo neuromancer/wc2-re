@@ -649,8 +649,8 @@ unsigned int fire_players_lasers(void)
         g_asShipWeaponEnergy[0] > 0) {
         fire_fixed_projectile_weapon(0);
         if (g_acShipTarget[0] != -1 &&
-            get_mode(1) == 5)
-            SelectCockpitVduMode(1, 3);
+            get_mode(VDU_RIGHT) == VDU_MODE_NAVIGATION)
+            SelectCockpitVduMode(VDU_RIGHT, VDU_MODE_TARGET);
     }
 #ifdef SDL_PORT
     return 0;
@@ -1126,8 +1126,8 @@ short HandleSpaceFlightControls(void)
         case 0x1e:
             if (notRepeated && controlHeld == 0) {
                 g_nCockpitControlState = 0;
-                if (get_mode(1) != 5)
-                    SelectCockpitVduMode(1, 5);
+                if (get_mode(VDU_RIGHT) != VDU_MODE_NAVIGATION)
+                    SelectCockpitVduMode(VDU_RIGHT, VDU_MODE_NAVIGATION);
                 if (g_nCockpitDisplayMode == 0) {
                     auto_pilot_sequence();
                 } else {
@@ -1152,8 +1152,8 @@ short HandleSpaceFlightControls(void)
                 g_bDisplayWingmanTargetData = 0;
                 if (message_showing() != 0) {
                     EndCommMenu();
-                } else if (get_mode(1) != 4) {
-                    SelectCockpitVduMode(1, 4);
+                } else if (get_mode(VDU_RIGHT) != VDU_MODE_COMMUNICATIONS) {
+                    SelectCockpitVduMode(VDU_RIGHT, VDU_MODE_COMMUNICATIONS);
                 } else {
                     CloseCommChoiceMenu();
                 }
@@ -1172,7 +1172,7 @@ short HandleSpaceFlightControls(void)
             break;
         case 0x31:
             if (notRepeated) {
-                SelectCockpitVduMode(1, 5);
+                SelectCockpitVduMode(VDU_RIGHT, VDU_MODE_NAVIGATION);
                 g_bDisplayWingmanTargetData = 0;
             }
             break;
@@ -1202,11 +1202,11 @@ short HandleSpaceFlightControls(void)
         case 8:
         case 9:
         case 10:
-            if (notRepeated && get_mode(1) == 4 &&
+            if (notRepeated && get_mode(VDU_RIGHT) == VDU_MODE_COMMUNICATIONS &&
                 g_nCurrentView == 0 && (signed char)g_cCurrentKey >= 2 &&
                 (signed char)g_cCurrentKey <=
                     g_nCommMenuChoiceCount + 2 &&
-                get_mode(1) == 4) {
+                get_mode(VDU_RIGHT) == VDU_MODE_COMMUNICATIONS) {
                 Chosen_communicate_option(
                     (short)((signed char)g_cCurrentKey - 2));
             }
@@ -1595,7 +1595,7 @@ short HandleSpaceFlightControls(void)
         break;
     case 1:
         g_bSceneEscapeRequested = 0;
-        if (get_mode(1) == 4) {
+        if (get_mode(VDU_RIGHT) == VDU_MODE_COMMUNICATIONS) {
             CloseCommChoiceMenu();
 #ifdef SDL_PORT
         } else {
@@ -1607,7 +1607,7 @@ short HandleSpaceFlightControls(void)
         break;
     case 0x14:
         if (notRepeated && controlHeld == 0) {
-            SelectCockpitVduMode(1, 3);
+            SelectCockpitVduMode(VDU_RIGHT, VDU_MODE_TARGET);
             g_bDisplayWingmanTargetData = 0;
         }
         break;
@@ -1616,7 +1616,7 @@ short HandleSpaceFlightControls(void)
             if (g_nCurrentView == 4) {
                 ToggleTargetCameraOverlay();
             } else if (IsCockpitWeaponShapeLoaded() != 0) {
-                SelectCockpitVduMode(0, 1);
+                SelectCockpitVduMode(VDU_LEFT, VDU_MODE_WEAPONS);
             }
         }
         break;
@@ -1651,14 +1651,14 @@ pause_spaceflight:
     case 0x20:
         if (notRepeated && controlHeld == 0 &&
             IsCockpitWeaponShapeLoaded() != 0)
-            SelectCockpitVduMode(0, 2);
+            SelectCockpitVduMode(VDU_LEFT, VDU_MODE_DAMAGE);
         break;
     case 0x22:
         if (notRepeated) {
             if (g_nCurrentView == 4) {
                 ToggleTargetCameraOverlay();
             } else if (IsCockpitWeaponShapeLoaded() != 0) {
-                SelectCockpitVduMode(0, 1);
+                SelectCockpitVduMode(VDU_LEFT, VDU_MODE_WEAPONS);
             }
         }
         break;
@@ -1667,8 +1667,8 @@ pause_spaceflight:
             g_bTargetLockMode =
                 (short)(g_bTargetLockMode == 0);
             PlaySfxWaveFileByNumber(SOUND_SELECT, -1, 0);
-            if (get_mode(1) == 3)
-                InvalidateVduMode(1);
+            if (get_mode(VDU_RIGHT) == VDU_MODE_TARGET)
+                InvalidateVduMode(VDU_RIGHT);
         }
         break;
     case 0x32:

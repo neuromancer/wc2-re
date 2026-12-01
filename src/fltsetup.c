@@ -237,8 +237,8 @@ void initialize_cockpit(signed char mode)
             explosion_draw(0);
         }
         reset_cockpit();
-        InvalidateVduMode(0);
-        InvalidateVduMode(1);
+        InvalidateVduMode(VDU_LEFT);
+        InvalidateVduMode(VDU_RIGHT);
         update_VDUs();
         if (g_bCockpitDamageFrame0Shown == 0)
             clear_head_up_display();
@@ -527,7 +527,7 @@ void init_vdus(void)
         &g_2_stLeftwardVduPortBlock;
     g_5_stLeftVduStringContextRecord.text =
         g_6_szDefaultTextBufferText;
-    set_mode(0, 1);
+    set_mode(VDU_LEFT, VDU_MODE_WEAPONS);
     g_anLastDrawnVduMode[0] = 0;
 
     InitializeTextContextFromFont(
@@ -538,7 +538,7 @@ void init_vdus(void)
         &g_4_stRightVduView;
     g_1_stRightVduTextContextBlock.text =
         g_6_szDefaultTextBufferText;
-    set_mode(1, 5);
+    set_mode(VDU_RIGHT, VDU_MODE_NAVIGATION);
     g_anLastDrawnVduMode[1] = 0;
 }
 

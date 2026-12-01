@@ -319,7 +319,8 @@ void ClearHudMessageSlot(HudMessageSlot *slot)
     if (slot->text != 0) {
         slot->text = 0;
         if (slot->text == 0 && g_nCurrentView == 0 &&
-            get_mode(0) == 1 && IsCockpitWeaponShapeLoaded() != 0)
+            get_mode(VDU_LEFT) == VDU_MODE_WEAPONS &&
+            IsCockpitWeaponShapeLoaded() != 0)
             show_weapon_disp();
     } else {
         slot->text = 0;
@@ -711,7 +712,7 @@ void pop_mode(short i)
 /* Function start: 0x4393E1 */
 void set_new_vdu(short vdu)
 {
-    if (get_mode(vdu) == 0) {
+    if (get_mode(vdu) == VDU_MODE_DEAD) {
         malf_noise(vdu, 1, g_cDarkGreenColour, SOUND_STATIC, 0);
     } else {
         switch (vdu) {
@@ -860,7 +861,7 @@ void vdu_malf(short vdu, short sound)
         ((vdu == 0 && g_2_stLeftwardVduPortBlock.top > 0) ||
          (vdu == 1 && g_4_stRightVduView.top > 0))) {
         malf_noise(vdu, 1, g_cDarkGreenColour, sound, 0);
-        set_mode(vdu, 0);
+        set_mode(vdu, VDU_MODE_DEAD);
     }
 }
 
@@ -868,7 +869,7 @@ void vdu_malf(short vdu, short sound)
 void ShowComponentHitHudMessage(const char *text, unsigned short colour,
                                 short flashCount)
 {
-    if (get_mode(0) != 0) {
+    if (get_mode(VDU_LEFT) != VDU_MODE_DEAD) {
         if (g_12_aHudTextSlotsArray[0].text != 0)
             ClearHudMessageSlot(&g_12_aHudTextSlotsArray[0]);
         DosStrcpy(g_16_szComponentHitMsg, text);
@@ -893,12 +894,13 @@ signed char damage_your_component(char component, char amount,
     if (malf(component) != 0) {
         switch (component) {
         case COMPONENT_COMPUTER:
-            vdu_malf(0, SOUND_VDU_MALFUNCTION);
-            vdu_malf(1, SOUND_VDU_MALFUNCTION);
+            vdu_malf(VDU_LEFT, SOUND_VDU_MALFUNCTION);
+            vdu_malf(VDU_RIGHT, SOUND_VDU_MALFUNCTION);
             break;
         }
     }
-    if (get_mode(0) == 2 || get_mode(0) == 1) {
+    if (get_mode(VDU_LEFT) == VDU_MODE_DAMAGE ||
+        get_mode(VDU_LEFT) == VDU_MODE_WEAPONS) {
         sprintf(text, _("%s HIT"),
                 _(g_apszComponentNames[(int)component]));
         ShowComponentHitHudMessage(text, g_cRedColour, 5);
@@ -932,7 +934,7 @@ void fire_computer_graphic_missile(void)
     short visible;
 
     if (g_cReleaseWeaponDisplayFrame != -1) {
-        visible = g_nCurrentView == 0 && get_mode(0) == 1;
+        visible = g_nCurrentView == 0 && get_mode(VDU_LEFT) == VDU_MODE_WEAPONS;
         if (g_cReleaseWeaponDisplayState != 0) {
             g_cReleaseWeaponDisplayState = 0;
             RestoreSpriteBackground(
@@ -1000,7 +1002,7 @@ void show_weapon_disp(void)
 #ifdef SDL_PORT
     }
 #endif
-    set_new_vdu(0);
+    set_new_vdu(VDU_LEFT);
     DrawTextAt(&g_5_stLeftVduStringContextRecord,
                g_2_stLeftwardVduPortBlock.left,
                g_2_stLeftwardVduPortBlock.top, _("WEAPON DISPLAY"), 2);
@@ -1399,8 +1401,8 @@ void set_next_destination(void)
         set_new_objective(0);
         cycle_next_objective();
     }
-    if (get_mode(1) == 5)
-        InvalidateVduMode(1);
+    if (get_mode(VDU_RIGHT) == VDU_MODE_NAVIGATION)
+        InvalidateVduMode(VDU_RIGHT);
 }
 
 /* Function start: 0x43A9D7 */
@@ -1585,7 +1587,7 @@ void check_objectives(void)
 {
     if (objective_lost((short)g_cCurrentObjective) != 0) {
         cycle_next_objective();
-        InvalidateVduMode(1);
+        InvalidateVduMode(VDU_RIGHT);
     } else {
         update_objective_location((short)g_cCurrentObjective);
     }
@@ -1884,7 +1886,7 @@ void draw_3d_scanner(void)
         }
     }
 
-    if (get_mode(1) == 5 &&
+    if (get_mode(VDU_RIGHT) == VDU_MODE_NAVIGATION &&
         g_nCurrentView != 4 &&
         IsMissionObjectiveOutOfSystem(
             (short)g_cCurrentObjective) == 0) {
@@ -2290,7 +2292,7 @@ void ClearHudMessageDisplay(short closeCommMenu)
     }
     g_bCaptureHudMessageBackground = 1;
     if (g_bDisplayWingmanTargetData != 0)
-        SelectCockpitVduMode(1, 9);
+        SelectCockpitVduMode(VDU_RIGHT, VDU_MODE_WINGMAN_TARGET);
 }
 
 /* Function start: 0x43C6D8 */
@@ -2440,7 +2442,7 @@ void draw_nav_pointer(void)
     FixedVector objectivePos;
     short onScreen;
 
-    if (get_mode(1) == 5 &&
+    if (get_mode(VDU_RIGHT) == VDU_MODE_NAVIGATION &&
         g_nTrainSimActive != 4 &&
         g_nCannedSceneMode == 0 &&
         (g_nCurrentView == 0 || g_nCurrentView == 5) &&
@@ -3593,7 +3595,7 @@ void vid_transmit(void)
 /* Function start: 0x43F042 */
 void vid_equiv(short obj, short message)
 {
-    if (get_mode(1) != 4 &&
+    if (get_mode(VDU_RIGHT) != VDU_MODE_COMMUNICATIONS &&
         g_nTrainSimActive == 0 &&
         g_nCurrentView == 0 &&
         message_showing() == 0)
@@ -3708,24 +3710,24 @@ void update_VDUs(void)
     }
     if (IsCockpitWeaponShapeLoaded() != 0) {
         SetTextContext(&g_5_stLeftVduStringContextRecord);
-        if (update_vid_disp(0) != 0) {
-            switch (get_mode(0)) {
-            case 0:
-                update_dead_disp(0);
+        if (update_vid_disp(VDU_LEFT) != 0) {
+            switch (get_mode(VDU_LEFT)) {
+            case VDU_MODE_DEAD:
+                update_dead_disp(VDU_LEFT);
                 break;
-            case 2:
+            case VDU_MODE_DAMAGE:
                 show_damage_disp();
                 break;
-            case 1:
+            case VDU_MODE_WEAPONS:
                 show_weapon_disp();
                 break;
             }
         } else {
-            switch (get_mode(0)) {
-            case 0:
-                update_dead_disp(0);
+            switch (get_mode(VDU_LEFT)) {
+            case VDU_MODE_DEAD:
+                update_dead_disp(VDU_LEFT);
                 break;
-            case 2:
+            case VDU_MODE_DAMAGE:
                 if (g_nCockpitDisplayMode != 0) {
                     g_bForceDamageDisplayRedraw = 1;
                     show_damage_disp();
@@ -3733,66 +3735,67 @@ void update_VDUs(void)
                 }
                 UpdateDamageDisplay();
                 break;
-            case 1:
+            case VDU_MODE_WEAPONS:
                 if (g_nCockpitDisplayMode != 0)
                     show_weapon_disp();
                 update_status_text();
                 break;
             }
         }
-        if (get_mode(0) == 0)
+        if (get_mode(VDU_LEFT) == VDU_MODE_DEAD)
             g_12_aHudTextSlotsArray[0].text = 0;
         else
             UpdateMessage(&g_12_aHudTextSlotsArray[0]);
     }
 
     SetTextContext(&g_1_stRightVduTextContextBlock);
-    if (update_vid_disp(1) != 0) {
-        switch (get_mode(1)) {
-        case 0:
-            update_dead_disp(1);
+    if (update_vid_disp(VDU_RIGHT) != 0) {
+        switch (get_mode(VDU_RIGHT)) {
+        case VDU_MODE_DEAD:
+            update_dead_disp(VDU_RIGHT);
             break;
-        case 4:
+        case VDU_MODE_COMMUNICATIONS:
             show_communications_disp();
             break;
-        case 5:
+        case VDU_MODE_NAVIGATION:
             show_navigation_disp();
             break;
-        case 3:
-        case 9:
+        case VDU_MODE_TARGET:
+        case VDU_MODE_WINGMAN_TARGET:
             show_target_disp();
             break;
-        case 6:
+        case VDU_MODE_TRANSMISSION:
             vid_transmit();
             break;
         }
     } else {
-        switch (get_mode(1)) {
-        case 0:
-            update_dead_disp(1);
+        switch (get_mode(VDU_RIGHT)) {
+        case VDU_MODE_DEAD:
+            update_dead_disp(VDU_RIGHT);
             break;
-        case 4:
+        case VDU_MODE_COMMUNICATIONS:
             if (g_nCockpitDisplayMode != 0)
                 show_communications_disp();
             RefreshCommunicationMenu();
             break;
-        case 5:
+        case VDU_MODE_NAVIGATION:
             if (g_nCockpitDisplayMode != 0)
                 show_navigation_disp();
             check_objectives();
             break;
-        case 3:
-        case 9:
+        case VDU_MODE_TARGET:
+        case VDU_MODE_WINGMAN_TARGET:
             if (g_nCockpitDisplayMode != 0)
                 show_target_disp();
             DrawTargetRangeReadout();
             break;
-        case 6:
+        case VDU_MODE_TRANSMISSION:
             vid_transmit();
             break;
         }
     }
-    if (get_mode(1) == 6 || get_mode(1) == 0)
+    if (get_mode(VDU_RIGHT) == VDU_MODE_TRANSMISSION ||
+        get_mode(VDU_RIGHT) == VDU_MODE_DEAD)
         g_12_aHudTextSlotsArray[1].text = 0;
     else
         UpdateMessage(&g_12_aHudTextSlotsArray[1]);
@@ -3866,7 +3869,7 @@ void vdu_pop_all(short vdu)
 {
     while ((short)GetVduModeStackDepth(vdu) > 0) {
         switch (get_mode(vdu)) {
-        case 6:
+        case VDU_MODE_TRANSMISSION:
             EndCommMenu();
             break;
         default:
@@ -3880,11 +3883,13 @@ void SelectCockpitVduMode(short vdu, int mode)
 {
     short changed;
 
-    if (vdu == 1 && mode == 9 && get_mode(vdu) == mode)
+    if (vdu == VDU_RIGHT && mode == VDU_MODE_WINGMAN_TARGET &&
+        get_mode(vdu) == mode)
         return;
     if (g_nCurrentView == 0) {
         if (malf(COMPONENT_COMPUTER) != 0 ||
-            (mode == 4 && malf(COMPONENT_INTERCOM) != 0)) {
+            (mode == VDU_MODE_COMMUNICATIONS &&
+             malf(COMPONENT_INTERCOM) != 0)) {
             vdu_malf(vdu, SOUND_STATIC);
             return;
         }
@@ -3893,7 +3898,7 @@ void SelectCockpitVduMode(short vdu, int mode)
         if (changed != 0) {
             vdu_pop_all(vdu);
             InvalidateVduMode(vdu);
-            if (mode != 4)
+            if (mode != VDU_MODE_COMMUNICATIONS)
                 set_mode(vdu, mode);
             else
                 show_communications_disp();
@@ -3901,23 +3906,23 @@ void SelectCockpitVduMode(short vdu, int mode)
             return;
         }
         switch (mode) {
-        case 0:
+        case VDU_MODE_DEAD:
             break;
-        case 2:
+        case VDU_MODE_DAMAGE:
             g_68_nDamageShowTicksNumber = 0;
             break;
-        case 4:
+        case VDU_MODE_COMMUNICATIONS:
             RefreshCommunicationMenu();
             break;
-        case 5:
+        case VDU_MODE_NAVIGATION:
             InflightComputer();
             break;
-        case 3:
+        case VDU_MODE_TARGET:
             cycle_onscreen_targets();
             break;
-        case 9:
+        case VDU_MODE_WINGMAN_TARGET:
             break;
-        case 1:
+        case VDU_MODE_WEAPONS:
             if (g_cCurrentKey == 0x22) {
                 select_new_gun();
             } else if (g_cCurrentKey == 0x11) {

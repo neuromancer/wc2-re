@@ -87,8 +87,8 @@ void select_new_gun(void)
 {
     g_nSelectedGunType =
         select_guns(find_next_gun(0, g_nSelectedGunType));
-    if (get_mode(0) == 1)
-        InvalidateVduMode(0);
+    if (get_mode(VDU_LEFT) == VDU_MODE_WEAPONS)
+        InvalidateVduMode(VDU_LEFT);
 }
 
 /* Function start: 0x4616B8 */
@@ -156,6 +156,6 @@ void select_new_release_weapon(short preferredType)
                 break;
         }
     }
-    if (get_mode(0) == 1)
-        InvalidateVduMode(0);
+    if (get_mode(VDU_LEFT) == VDU_MODE_WEAPONS)
+        InvalidateVduMode(VDU_LEFT);
 }

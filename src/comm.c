@@ -103,21 +103,21 @@ void OpenCommMenuForTarget(const char *heading, const char *message)
 /* Function start: 0x4474F4 */
 short IsCommChoiceMenuOpen(void)
 {
-    return get_mode(1) == 4;
+    return get_mode(VDU_RIGHT) == VDU_MODE_COMMUNICATIONS;
 }
 
 /* Function start: 0x447526 */
 void OpenCommRecipientMenu(void)
 {
-    push_mode(1, 4);
+    push_mode(VDU_RIGHT, VDU_MODE_COMMUNICATIONS);
     g_cPendingCommMenuAction = 1;
 }
 
 /* Function start: 0x447544 */
 void CloseCommChoiceMenu(void)
 {
-    if (get_mode(1) == 4)
-        pop_mode(1);
+    if (get_mode(VDU_RIGHT) == VDU_MODE_COMMUNICATIONS)
+        pop_mode(VDU_RIGHT);
 }
 
 /* Function start: 0x44756F */
@@ -362,7 +362,7 @@ void RefreshCommunicationMenu(void)
         if (g_cPendingCommMenuAction == 2)
             BuildCommunicationCommandMenu();
         if (g_nCommMenuReuseMode == 0)
-            InvalidateVduMode(1);
+            InvalidateVduMode(VDU_RIGHT);
     }
 }
 
@@ -391,7 +391,7 @@ void show_communications_disp(void)
     if (IsCommChoiceMenuOpen() == 0)
         HandleCommunicationMenuRequest();
     if (IsCommChoiceMenuOpen() != 0) {
-        set_new_vdu(1);
+        set_new_vdu(VDU_RIGHT);
         DrawTextAt(&g_1_stRightVduTextContextBlock,
                    g_4_stRightVduView.left,
                    g_4_stRightVduView.top,
@@ -474,11 +474,11 @@ void FreeCommDisplayResources(void)
 void EndCommSessionWithWingman(void)
 {
     if (g_pCommPortraitResource != 0)
-        malf_noise(1, 1, g_cDarkGreenColour,
+        malf_noise(VDU_RIGHT, 1, g_cDarkGreenColour,
                    SOUND_STATIC, 1);
     FreeCommDisplayResources();
-    if (get_mode(1) == 6)
-        pop_mode(1);
+    if (get_mode(VDU_RIGHT) == VDU_MODE_TRANSMISSION)
+        pop_mode(VDU_RIGHT);
 }
 
 /* Function start: 0x4480C6 */
@@ -486,7 +486,7 @@ void EndCommMenu(void)
 {
     RestoreHudMessageBackground();
     clear_message_time();
-    if (get_mode(1) == 6)
+    if (get_mode(VDU_RIGHT) == VDU_MODE_TRANSMISSION)
         EndCommSessionWithWingman();
     g_pszPendingHudMessage = 0;
 }
@@ -597,8 +597,8 @@ void real_vid_transmit(short obj, short message)
                 g_nCommPortraitIndex;
         }
         if (g_pCommPortraitResource != 0) {
-            push_mode(1, 6);
-            malf_noise(1, 3, g_cDarkGreenColour,
+            push_mode(VDU_RIGHT, VDU_MODE_TRANSMISSION);
+            malf_noise(VDU_RIGHT, 3, g_cDarkGreenColour,
                        SOUND_STATIC, 1);
             g_19_nCommPortraitAnimationTickWord = 0;
             DrawSpriteDefault(&g_4_stRightVduView,

@@ -149,7 +149,7 @@ void DrawTargetRangeReadout(void)
     if (SPECIAL_MANEUVER_OF(target) == SPECIAL_MANEUVER_UNKNOWN_9) {
         g_acShipTarget[0] = -1;
         g_bDisplayWingmanTargetData = 0;
-        InvalidateVduMode(1);
+        InvalidateVduMode(VDU_RIGHT);
         return;
     }
     if (target != -1 &&
@@ -161,7 +161,7 @@ void DrawTargetRangeReadout(void)
         g_nRenderedSpaceFrame % 8 == 0 ||
         (target != -1 && g_anShipCloakState[target] == 1 &&
          g_asShipCloakElapsedFrames[target] < 40)) {
-        set_new_vdu(1);
+        set_new_vdu(VDU_RIGHT);
         show_target_disp();
     }
     if (target != -1) {

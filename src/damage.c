@@ -46,7 +46,7 @@ void show_damage_disp(void)
             g_cDamagedPartCount++;
     }
 
-    set_new_vdu(0);
+    set_new_vdu(VDU_LEFT);
     DrawTextAt(&g_5_stLeftVduStringContextRecord,
                g_2_stLeftwardVduPortBlock.left,
                g_2_stLeftwardVduPortBlock.top,
@@ -104,7 +104,7 @@ void UpdateDamageDisplay(void)
     }
 
     if ((short)g_cDamagedPartCount != componentCount) {
-        InvalidateVduMode(0);
+        InvalidateVduMode(VDU_LEFT);
         return;
     }
     if (g_cDamagedPartCount == 0)

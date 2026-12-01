@@ -363,8 +363,8 @@ void remove_weapon(short obj, short weapon)
                 select_new_release_weapon(removedType);
             }
         }
-        if (get_mode(0) == 1)
-            InvalidateVduMode(0);
+        if (get_mode(VDU_LEFT) == VDU_MODE_WEAPONS)
+            InvalidateVduMode(VDU_LEFT);
     }
 }
 
@@ -2977,7 +2977,7 @@ short fire_missile(short ship)
                 if ((index->type == 0x10 || index->type == 0x12 ||
                      index->type == 0x13) &&
                     g_nTargetLockCountdown != 0) {
-                    if (get_mode(0) == 1)
+                    if (get_mode(VDU_LEFT) == VDU_MODE_WEAPONS)
                         ShowComponentHitHudMessage(
                             _("Need Lock"),
                             g_cYellowColour, 3);

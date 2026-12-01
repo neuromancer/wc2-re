@@ -962,7 +962,7 @@ static int SdlHandleCommunicationDpad(int button)
 {
     int selection;
 
-    if (get_mode(1) != 4)
+    if (get_mode(VDU_RIGHT) != VDU_MODE_COMMUNICATIONS)
         return 0;
     selection = SdlGetCommunicationMenuSelection();
     switch ((SdlJoystickButton)button) {
@@ -971,7 +971,7 @@ static int SdlHandleCommunicationDpad(int button)
             if (selection == 0)
                 selection = g_nCommMenuChoiceCount;
             g_nSdlCommunicationMenuSelection = selection - 1;
-            InvalidateVduMode(1);
+            InvalidateVduMode(VDU_RIGHT);
         }
         return 1;
     case SDL_JOYSTICK_BUTTON_DPAD_DOWN:
@@ -980,7 +980,7 @@ static int SdlHandleCommunicationDpad(int button)
             if (selection >= g_nCommMenuChoiceCount)
                 selection = 0;
             g_nSdlCommunicationMenuSelection = selection;
-            InvalidateVduMode(1);
+            InvalidateVduMode(VDU_RIGHT);
         }
         return 1;
     case SDL_JOYSTICK_BUTTON_DPAD_LEFT:

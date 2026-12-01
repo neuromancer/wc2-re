@@ -254,7 +254,8 @@ static int SdlPadFunctionHeld(SdlJoystickDevice *device, SdlPadFunctionKind kind
 
     for (control = 0; control < SDL_PAD_CONTROLS; control++) {
         if (g_aSdlPadBindings[control].kind == kind &&
-            !(SdlPadControlIsDpad(control) && get_mode(1) == 4) &&
+            !(SdlPadControlIsDpad(control) &&
+              get_mode(VDU_RIGHT) == VDU_MODE_COMMUNICATIONS) &&
             (kind != SDL_PAD_KEY || g_aSdlPadBindings[control].value == action) &&
             SdlPadControlHeld(device, control))
             return 1;
@@ -445,7 +446,8 @@ const Uint8 *SdlPadKeyboardState(const Uint8 *keys)
 
         if (binding->kind != SDL_PAD_KEY || binding->value == g_nSdlPadFireGuns ||
             binding->value == g_nSdlPadAfterburner ||
-            (SdlPadControlIsDpad(control) && get_mode(1) == 4) ||
+            (SdlPadControlIsDpad(control) &&
+             get_mode(VDU_RIGHT) == VDU_MODE_COMMUNICATIONS) ||
             (g_abSdlPadLatches[control] == 0 && !SdlPadControlHeld(device, control)))
             continue;
         if (!copied) {
