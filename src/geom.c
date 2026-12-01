@@ -103,11 +103,7 @@ void position_relative(FixedVector *position, FixedVector direction,
 {
     if (distance != 0) {
         NormalizeFixedVector(&direction);
-#ifdef SDL_PORT
         ScaleFixedVector(&direction, (int)distance * 0x100, &direction);
-#else
-        ScaleFixedVector(&direction, (int)distance << 8, &direction);
-#endif
         AddFixedVectors(position, &direction, position);
     }
 }
@@ -267,15 +263,9 @@ short ChooseRandomSignedMagnitude(short minimum, short maximum,
 /* Function start: 0x40AC24 */
 void MakeRandomVectorFixed(short minimum, short maximum, FixedVector *vector)
 {
-#ifdef SDL_PORT
     vector->x = ChooseRandomSignedMagnitude(minimum, maximum, 1) * 0x100;
     vector->y = ChooseRandomSignedMagnitude(minimum, maximum, 1) * 0x100;
     vector->z = ChooseRandomSignedMagnitude(minimum, maximum, 1) * 0x100;
-#else
-    vector->x = ChooseRandomSignedMagnitude(minimum, maximum, 1) << 8;
-    vector->y = ChooseRandomSignedMagnitude(minimum, maximum, 1) << 8;
-    vector->z = ChooseRandomSignedMagnitude(minimum, maximum, 1) << 8;
-#endif
 }
 
 /* Function start: 0x40AC88 */
@@ -763,11 +753,7 @@ void NormalizeAndScaleVector(FixedVector *vector, int scale)
 /* Function start: 0x40BF36 */
 void SetVectorFixedPoint(unsigned int *p, short v)
 {
-#ifdef SDL_PORT
     NormalizeAndScaleVector((FixedVector *)p, (int)v * 0x100);
-#else
-    NormalizeAndScaleVector((FixedVector *)p, (int)v << 8);
-#endif
 }
 
 /* Function start: 0x40BF55 */

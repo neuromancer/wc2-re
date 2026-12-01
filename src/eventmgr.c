@@ -2366,13 +2366,9 @@ void FlushPendingInputEvents(void)
 /* Function start: 0x464F25 */
 long GetNamedPacketSize(const char *filename, short section)
 {
-#ifdef SDL_PORT
-    /* Keep retail's 32-bit -1 for a missing packet, which a 64-bit long would
-     * widen to a size. */
+    /* A 32-bit -1 for a missing packet, which a 64-bit long would widen to
+     * a size. */
     return (int)GetPacketSize(filename, section);
-#else
-    return GetPacketSize(filename, section);
-#endif
 }
 
 /* Function start: 0x464F45 */

@@ -2500,13 +2500,8 @@ int RandomFixedAimComponent(short radius, short speed, short maximum)
 
     aim = RandomSign(MinShort(
         maximum, (short)(RandomBelowOrEqual(radius) + speed)));
-#ifdef SDL_PORT
-    /* SHL supplies the fixed-point scale in retail, including for a negative
-     * random component; multiplication has the same value without C shift UB. */
+    /* aim can be negative, which C will not shift: multiply instead. */
     return (int)aim * 256;
-#else
-    return aim << 8;
-#endif
 }
 
 /* Function start: 0x4156A7 */
@@ -3368,13 +3363,8 @@ void accelerate(short amount)
         if (g_nSpaceFrame % 3 == 0)
             PlaySfxWaveFileByNumber(3, -1, 0);
     }
-#ifdef SDL_PORT
-    /* amount goes negative when the throttle is cut, and shifting a negative
-     * value left is undefined in C even though it is what the 386 does. */
+    /* amount goes negative when the throttle is cut, which C will not shift. */
     celerate(0, (int)amount * 256);
-#else
-    celerate(0, (int)amount << 8);
-#endif
 }
 
 /* Function start: 0x417471 */

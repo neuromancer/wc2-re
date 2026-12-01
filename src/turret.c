@@ -567,22 +567,12 @@ void UpdateShipTurretGuns(short ship)
             g_aShipForwardVector[ship].z * gunOffset.z +
             g_aShipPosition[ship].z;
         ammo = 8;
-#ifdef SDL_PORT
-        /* Retail's SHL converts signed random offsets to fixed point. */
         spread.x =
             ((unsigned short)RandomInRange(0, 500) - 250) * 256;
         spread.y =
             ((unsigned short)RandomInRange(0, 500) - 250) * 256;
         spread.z =
             ((unsigned short)RandomInRange(0, 500) - 250) * 256;
-#else
-        spread.x =
-            ((unsigned short)RandomInRange(0, 500) - 250) << 8;
-        spread.y =
-            ((unsigned short)RandomInRange(0, 500) - 250) << 8;
-        spread.z =
-            ((unsigned short)RandomInRange(0, 500) - 250) << 8;
-#endif
 
         for (round = 0; round < 2; round++) {
             projectile = new_object(ammo, ship);

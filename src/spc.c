@@ -19,16 +19,10 @@ extern short g_nCockpitCameraObject; /* 0x0049d770 */
 
 extern FixedVector g_vExternalViewOffset; /* 0x005d3200 */
 
-/* WC2's collision response uses SHL for the signed mass difference.  Native C
- * cannot left-shift a negative value, so use the equivalent bounded multiply
- * in the port while retaining the original expression for comparison. */
-#ifdef SDL_PORT
+/* The signed mass difference in fixed point: C will not shift a negative
+ * value, so multiply, which CL 4.1 compiles to the original's shl. */
 #define COLLISION_MASS_DIFFERENCE_SCALE(objectMass, partnerMass) \
     (((objectMass) - (partnerMass)) * 0x100)
-#else
-#define COLLISION_MASS_DIFFERENCE_SCALE(objectMass, partnerMass) \
-    (((objectMass) - (partnerMass)) << 8)
-#endif
 
 /* WC2 reads a ship maximum velocity for any colliding object, though only
  * slots 0-11 have one; the retail layout gives zero beyond them, which the
@@ -697,15 +691,9 @@ unsigned int generate_stars(void)
     for (star = 40; star < 55; star++) {
         if (star < 48) {
             distance = RandomInRange(0, 1400);
-#ifdef SDL_PORT
             start_dust(star, origin, distance,
                        signed_random(distance) * 0x100,
                        signed_random(distance) * 0x100);
-#else
-            start_dust(star, origin, distance,
-                       signed_random(distance) << 8,
-                       signed_random(distance) << 8);
-#endif
         } else {
             g_aeObjectClass[star] = OBJECT_CLASS_STAR;
             g_1_nStarFieldIRotation = signed_random(45);
