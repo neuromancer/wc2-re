@@ -2,6 +2,25 @@
 
 int g_bSdlCutsceneOnly;
 
+/* A voice can outlast its line's text, and the next line can begin before
+ * it stops. */
+static int g_bSdlVoiceOwnsLine;
+
+void SdlStartCutsceneLine(void)
+{
+    g_bSdlVoiceOwnsLine = 0;
+}
+
+void SdlStartCutsceneVoice(void)
+{
+    g_bSdlVoiceOwnsLine = 1;
+}
+
+int SdlCutsceneVoiceEndsLine(void)
+{
+    return g_bSdlVoiceOwnsLine;
+}
+
 void SdlRunSelectedCampaignCutscene(void)
 {
     short savedWingman;

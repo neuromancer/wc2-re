@@ -340,6 +340,9 @@ void PlayRawSpeechBuffer(void *buffer, size_t size, int interrupt)
     strcpy(g_1_pVoiceWav->name, "RAW");
     g_bSpeechSoundActive = 1;
     g_16_nSpeechCompletionDelay = 0;
+#ifdef SDL_PORT
+    SdlStartCutsceneVoice();
+#endif
     if (g_1_bSpaceFlightActive == 0)
         SetCinematicFrameTiming(20.0f);
 }
@@ -442,7 +445,9 @@ void ServiceSoundSystem(void)
             /* Clear these as the speech stops, not after the grace period:
              * opcode 0x9c waits on them to start the next line. */
             g_bSpeechSoundActive = 0;
-            if (g_1_bSpaceFlightActive == 0) {
+            /* A voice that outlasted its line's text must not end the line
+             * begun since. */
+            if (g_1_bSpaceFlightActive == 0 && SdlCutsceneVoiceEndsLine()) {
                 g_bCutsceneSpeechActive = 0;
                 g_2_bMovieStringAdvanceState = 0;
                 g_pszCutsceneSpeechCursor = 0;

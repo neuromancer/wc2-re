@@ -2296,6 +2296,9 @@ cutscene_input_processed:
             break;
         case 0x8a:
             g_2_bMovieStringAdvanceState = 1;
+#ifdef SDL_PORT
+            SdlStartCutsceneLine();
+#endif
             g_pLinkedCutsceneSprite =
                 g_apSceneObjects[
                     FindActiveCutsceneObjectResources(
