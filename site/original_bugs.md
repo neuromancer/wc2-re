@@ -3,7 +3,8 @@
 Bugs of the original game and its data. This source keeps them, since it
 rebuilds `WC2.EXE` byte for byte; the SDL2 port fixes the ones listed here.
 Unless an entry says otherwise, Wing Commander II and both Special Operations
-have the bug, in the DOS release and the Kilrathi Saga alike.
+have the bug, in the DOS release and the Kilrathi Saga alike. An entry's origin
+is where the bug was first described or fixed.
 
 ## Planets never appear in the Kilrathi Saga {#bug_planets_as_stars}
 
@@ -34,6 +35,23 @@ size.
 
 **Origin:** [wc2-re](https://github.com/neuromancer/wc2-re)
 
+## Cockpit damage shows only once {#bug_cockpit_damage}
+
+explosion_draw() and DrawPendingCockpitDamage() free the cockpit's damage sheet
+after drawing a hit, and cockpit_explosion() frees the explosion's animation
+after it plays. The sheet loads once a flight and the animation once a session,
+so later damage leaves no mark and no explosion, and the marks already made
+vanish when the cockpit is drawn again. The Kilrathi Saga has this bug; the DOS
+release was not checked.
+
+**How to reproduce:** let the cockpit be damaged twice in one flight. Only the
+first damage shows, and looking back and forward again clears it.
+
+**How it was fixed:** by keeping the sheet for the whole flight and the
+animation for later hits.
+
+**Origin:** [wcdx](https://github.com/Bekenn/wcdx)
+
 ## Keyboard steering lags, then jerks {#bug_keyboard_steering}
 
 The Kilrathi Saga steers from key events: each press, and each repeat the system
@@ -51,6 +69,121 @@ Wing Commander I's Kilrathi Saga build does: a held key turns one step harder
 each frame, and a released one levels only its own axis.
 
 **Origin:** [wc2-re](https://github.com/neuromancer/wc2-re)
+
+## Steering puts out the afterburner and silences the guns {#bug_held_keys}
+
+In flight the Kilrathi Saga acts on one key a frame, the one its latest key
+event named, and the system repeats only the key pressed last. A held gun,
+afterburner or throttle key acts on its press, waits out the repeat delay, and
+stops for good when another key goes down, so steering with the arrow keys
+silences the guns and puts out the afterburner
+([#6](https://github.com/neuromancer/wc2-re/issues/6)). The DOS release was not
+checked.
+
+**How to reproduce:** fire with the space bar, or light the afterburner with
+Tab, and steer with an arrow key.
+
+**How it was fixed:** by acting on these keys every frame they are held; a tap
+of + or - still moves the throttle one step.
+
+**Origin:** [wc2-re](https://github.com/neuromancer/wc2-re)
+
+## Radio shortcuts fail or fire again {#bug_radio_shortcuts}
+
+MainWindowProc() clears the flags of all six Alt+letter radio shortcuts when
+any key comes up while Alt is held, and HandleSpaceFlightControls() remembers
+one last command for all six. A shortcut can do nothing, or a held one can fire
+again after another, so the wingman switches between breaking to attack and
+forming on the player with no order given
+([#7](https://github.com/neuromancer/wc2-re/issues/7)). The Kilrathi Saga has
+this bug; the DOS release was not checked.
+
+**How to reproduce:** in a fight with a wingman, give orders with the Alt+letter
+shortcuts in quick succession. Some do nothing, and the wingman changes orders
+on its own.
+
+**How it was fixed:** by keeping each shortcut's press until the flight
+controls read it, and remembering each command's hold apart.
+
+**Origin:** [wc2-re](https://github.com/neuromancer/wc2-re)
+
+## Guns keep firing after a mouse click {#bug_mouse_fire}
+
+In flight a mouse press holds down Space for the guns, or Enter for a missile
+when both buttons are down. player_input() lets go of that key only on a frame
+with no mouse motion queued or with a key released, so after a click made while
+steering, the guns fire until the mouse stops, and the next two-button press
+fires no missile ([#61](https://github.com/neuromancer/wc2-re/issues/61)).
+
+**How to reproduce:** steer with the mouse and click the left button without
+stopping the mouse.
+
+**How it was fixed:** by letting go of the key once a button that chose it is
+up.
+
+**Origin:** [WCAT](https://www.wcnews.com/chatzone/threads/wing-commander-a-t-wcat-dos-overhaul-mod-1-0-2-released.32327/page-9)
+
+## Keys are lost while the mouse moves {#bug_input_queue}
+
+GetNextInputEvent() returns the first queued mouse motion and empties the rest
+of the queue, so whatever followed it in the same frame is lost. While the
+mouse steers, most presses of Tab, C or the communication choices do nothing,
+and clicks between two motions are lost too
+([#63](https://github.com/neuromancer/wc2-re/issues/63)). The Kilrathi Saga has
+this bug; the DOS release was not checked.
+
+**How to reproduce:** steer with the mouse and press C. The communication menu
+seldom opens.
+
+**How it was fixed:** by dropping only a motion that a later one replaces.
+
+**Origin:** [Wing Commander II's 35th Anniversary Edition](https://www.gog.com/en/game/wing_commander_ii_vengeance_of_the_kilrathi_35th_anniversary_edition)
+
+## Mouse steering is off centre without the cockpit {#bug_mouse_centre}
+
+player_input() centres mouse steering on the middle of the view's rectangle,
+which in the cockpit is the reticle. The cockpitless view (F1) draws space over
+the whole screen but keeps the reticle where it was, so flying straight needs
+the pointer 31 pixels below it, and the first move after F1 jolts the pitch
+([#72](https://github.com/neuromancer/wc2-re/issues/72)). The Kilrathi Saga has
+this bug; the DOS release was not checked.
+
+**How to reproduce:** press F1 in flight and hold the pointer on the reticle.
+The ship pitches.
+
+**How it was fixed:** by centring mouse steering on the reticle in every view.
+
+**Origin:** [Wing Commander II's 35th Anniversary Edition](https://www.gog.com/en/game/wing_commander_ii_vengeance_of_the_kilrathi_35th_anniversary_edition)
+
+## The autopilot fly-by plays at half speed {#bug_flyby_speed}
+
+visit_the_cinema() draws the autopilot's fly-by without marking it as a space
+frame, so dump_buffer_to_screen() presents each frame and the loop presents it
+again, each time waiting out a frame period. The fly-by plays at half the
+flight's frame rate, about ten frames a second for nine seconds. Only the
+Kilrathi Saga has this bug.
+
+**How to reproduce:** engage autopilot and watch the ships fly by.
+
+**How it was fixed:** by marking the fly-by as a space frame, so each frame is
+presented once.
+
+**Origin:** [Wing Commander II's 35th Anniversary Edition](https://www.gog.com/en/game/wing_commander_ii_vengeance_of_the_kilrathi_35th_anniversary_edition)
+
+## Steering in the cockpit slows the game {#bug_hand_present}
+
+DrawPilotHandFrame() copies each new pose of the pilot's hand to the screen,
+which presents a half-drawn cockpit and waits out a frame period before the
+flight loop presents and waits again. Steering through the poses on consecutive
+frames cuts the frame rate, and the game's speed with it, by up to a third. Only
+the Kilrathi Saga has this bug.
+
+**How to reproduce:** steer back and forth in the cockpit. The game slows while
+the pilot's hand moves.
+
+**How it was fixed:** by leaving the present to the flight loop.
+
+**Origin:** [Wing Commander II's 35th Anniversary Edition](https://www.gog.com/en/game/wing_commander_ii_vengeance_of_the_kilrathi_35th_anniversary_edition)
 
 ## Cloaked ships stay cloaked {#bug_cloak}
 
@@ -241,6 +374,54 @@ as they load.
 
 **Origin:** [wc2-re](https://github.com/neuromancer/wc2-re)
 
+## One click skips two lines {#bug_click_skips_two}
+
+MainWindowProc() counts a mouse button's press up and its release down, and
+unlike a key's release, does not stop at zero. A cutscene takes and clears the
+count at the press, so the release leaves -1, which reads as another press, and
+the line after the clicked one is skipped too. The Kilrathi Saga has this bug.
+
+**How to reproduce:** click through a cutscene's dialogue. Lines are often
+skipped two at a time.
+
+**How it was fixed:** by not counting a button's release.
+
+**Origin:** [wcdx](https://github.com/Bekenn/wcdx)
+
+## Escape is slow to end a cutscene {#bug_cutscene_escape}
+
+RunCutsceneScript()'s waits for a timer, the next frame or a voice still loading
+do not look for Escape, so it ends a cutscene only when the wait is over,
+seconds later in a long shot
+([#33](https://github.com/neuromancer/wc2-re/issues/33)). The Kilrathi Saga has
+this bug; the DOS release was not checked.
+
+**How to reproduce:** press Escape during a long, still shot of a cutscene.
+
+**How it was fixed:** by ending each wait once Escape is pressed.
+
+**Origin:** [wc2-re](https://github.com/neuromancer/wc2-re)
+
+## Fighter cockpits float in space {#bug_cutscene_pacing}
+
+A few cutscene shots move their objects once per presented frame while a 60 Hz
+timer bounds the shot, and both releases present those frames as fast as they
+draw them. At the Kilrathi Saga's 70 frames a second the shots overrun their
+artwork: the flight shots of the player's fighter pan past the end of its hull
+and leave the cockpit floating in space, Spirit's explosion in series 5 mission
+3 starts about 100 pixels from her fighter, and Special Operations 2's
+Morningstar flyby scrolls its star field off its tiles. The DOS release does the
+same on a fast machine.
+
+**How to reproduce:** watch a flight shot of the player's fighter, such as the
+Sabre's in Wing Commander II's final mission. The hull stops short and the
+cockpit floats alone.
+
+**How it was fixed:** by data patches that set the cutscene's own frame delay
+for each of these shots.
+
+**Origin:** [wcdx](https://github.com/Bekenn/wcdx)
+
 ## The rescue scene hangs after a key press {#bug_pickup_scene}
 
 RunCutsceneScript() skips the drawing of an animation that starts while a key
@@ -316,6 +497,21 @@ mixer's lock.
 
 **Origin:** [wc2-re](https://github.com/neuromancer/wc2-re)
 
+## Sounds are stopped after they are freed {#bug_stale_sounds}
+
+The speech's sound deletes itself when it stops. PlayRawSpeechBuffer() stops a
+line that a new one interrupts and then releases its freed sound, and
+stop_all_sounds() deletes every sound and then stops and releases the VDU
+static's again. Only the Kilrathi Saga has this bug.
+
+**How to reproduce:** hard to see in play: interrupt a voiced line with
+another, or let a VDU show static before the sounds are stopped.
+
+**How it was fixed:** by releasing the speech's sound only while it lives, and
+forgetting the static's sound once every sound is deleted.
+
+**Origin:** [wcdx](https://github.com/Bekenn/wcdx)
+
 ## Reads and writes just outside their tables {#bug_harmless_overreads}
 
 Many routines reach just outside their tables, most often for object -1 when a
@@ -326,9 +522,11 @@ Mkill_missile() and imperial_formation() steer by object -1;
 push_mode() writes a fifth display mode past its four-deep stack;
 init_intelligence_data() reads a raider's strike target past the nav table;
 sprites at the screen's edge read past the row table; a turret's firing chance
-reads the side of the previous turret's shot; PollSceneHotspotInput() reads an
-event type it never set; and PlayRawSpeechBuffer() releases a sound its stop
-already freed. In the original each finds harmless data, or none that shows.
+reads the side of the previous turret's shot; Build_objective_list() and
+cleanup_objectives() read the record after their eight; ships 8 and 9 keep
+their projectile-evasion timers in the stress of ships 0 to 3; and
+PollSceneHotspotInput() reads an event type it never set. In the original each
+finds harmless data, or none that shows.
 
 **How to reproduce:** nothing shows in play.
 
