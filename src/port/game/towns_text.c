@@ -14,8 +14,20 @@
 #define SDL_TOWNS_MOUTH_PATTERNS 0x422b0
 #define SDL_TOWNS_MOUTH_SHORT 0x423c4
 #define SDL_TOWNS_MOUTH_SHORTEST 0x423c0
+/* Its names: 0x91 pairs of pointers, English then Japanese, and a pointer to
+ * the name of one it does not list. */
+#define SDL_TOWNS_NAMES 0x43780
+#define SDL_TOWNS_NAME_COUNT 0x91
+#define SDL_TOWNS_UNLISTED_NAME 0x43778
 
 extern const unsigned char abTownsFont[];
+
+/* Its English texts that Japanese replaces, by address: the English, then
+ * the Japanese. */
+static const unsigned int g_aSdlTownsTexts[][2] = {
+    { 0x4370c, 0x43704 }, /* OUT OF RANGE */
+    { 0x43728, 0x4371c }  /* ITTS ENGAGED */
+};
 
 static unsigned char g_bSdlTownsPendingLead;
 static TextContext *g_pSdlTownsPendingContext;
@@ -260,6 +272,54 @@ char *SdlCutsceneMouthText(char *text)
         address = SDL_TOWNS_MOUTH_SHORTEST;
     pattern = SdlTownsImageString(address);
     return pattern != 0 ? (char *)pattern : text;
+}
+
+/* WC2.EXP 0x72ce4: the name from its first capital letter, without the
+ * spaces that end it, looked up as the release lists it. */
+const char *SdlTownsName(const char *name)
+{
+    char listed[64];
+    const char *start;
+    const char *english;
+    const char *japanese;
+    size_t length;
+    unsigned int entry;
+
+    if (!SdlUsingTownsJapanese() || name == 0)
+        return name;
+    start = strpbrk(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    SDL_strlcpy(listed, start != 0 ? start : name, sizeof(listed));
+    length = strlen(listed);
+    while (length > 0 && listed[length - 1] == ' ')
+        listed[--length] = 0;
+    for (entry = SDL_TOWNS_NAMES;
+         entry < SDL_TOWNS_NAMES + SDL_TOWNS_NAME_COUNT * 8; entry += 8) {
+        english = SdlTownsImageString(SdlTownsImage32(entry));
+        if (english != 0 && strcmp(listed, english) == 0) {
+            japanese = SdlTownsImageString(SdlTownsImage32(entry + 4));
+            return japanese != 0 ? japanese : name;
+        }
+    }
+    japanese = SdlTownsImageString(SdlTownsImage32(SDL_TOWNS_UNLISTED_NAME));
+    return japanese != 0 ? japanese : name;
+}
+
+const char *SdlTranslateTownsText(const char *text)
+{
+    const char *english;
+    const char *japanese;
+    size_t index;
+
+    if (!SdlUsingTownsJapanese() || text == 0)
+        return text;
+    for (index = 0; index < SDL_arraysize(g_aSdlTownsTexts); index++) {
+        english = SdlTownsImageString(g_aSdlTownsTexts[index][0]);
+        if (english != 0 && strcmp(text, english) == 0) {
+            japanese = SdlTownsImageString(g_aSdlTownsTexts[index][1]);
+            return japanese != 0 ? japanese : text;
+        }
+    }
+    return text;
 }
 
 static unsigned int SdlTownsText32(const unsigned char *bytes)

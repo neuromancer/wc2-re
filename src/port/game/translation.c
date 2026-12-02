@@ -526,6 +526,8 @@ char *SdlTranslateText(const char *context, const char *source)
 
     if (text == source)
         text = FindGermanText(source);
+    if (text == source)
+        text = SdlTranslateTownsText(source);
     return (char *)text;
 }
 

@@ -671,7 +671,7 @@ void real_vid_transmit(short obj, short message)
         else
             sprintf(callsign, _("UNKNOWN"));
 #ifdef SDL_PORT
-        snprintf(text, sizeof(text), "%s: %s", callsign,
+        snprintf(text, sizeof(text), "%s: %s", SdlTownsName(callsign),
                  g_szCommMessageTextText);
 #else
         sprintf(text, "%s: %Fs", callsign,

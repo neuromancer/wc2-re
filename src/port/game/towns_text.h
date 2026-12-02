@@ -24,6 +24,11 @@ int SdlTownsTextSpan(const unsigned char *source, unsigned char *token);
 /* The text AnimateCutsceneSpeakerMouth reads a line's mouth from: in
  * Japanese, WC2.EXP's pattern of Latin letters instead. */
 char *SdlCutsceneMouthText(char *text);
+/* In Japanese, a radio speaker's name as WC2.EXP gives it; else the name. */
+const char *SdlTownsName(const char *name);
+/* In Japanese, the Japanese for one of the game's English texts that the
+ * Towns release translates; else the text. */
+const char *SdlTranslateTownsText(const char *text);
 /* real_vid_transmit's text for a speaker's message, from the packet it names
  * or, in Japanese, PILOTALK.J00; the size of the text, 0 for none. */
 long SdlLoadCommMessageText(char *packetFile, int speaker, short message,
