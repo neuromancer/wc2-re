@@ -29,7 +29,22 @@ static unsigned int SdlTowns32(const unsigned char *bytes)
         (unsigned int)bytes[2] << 16 | (unsigned int)bytes[3] << 24;
 }
 
-/* The Towns executable, a Phar Lap P3 program, stands beside GAMEDAT. */
+/* The Towns executable stands beside GAMEDAT, which RunGameApplication
+ * enters as the game starts. */
+static const char *SdlTownsExecutable(void)
+{
+    char current[4096];
+    const char *leaf;
+
+    if (GetCurrentDirectoryA(sizeof(current), current) == 0)
+        return "WC2.EXP";
+    leaf = current + strlen(current);
+    while (leaf > current && leaf[-1] != '/' && leaf[-1] != '\\')
+        leaf--;
+    return SDL_strcasecmp(leaf, "gamedat") == 0 ? "../WC2.EXP" : "WC2.EXP";
+}
+
+/* The Towns executable is a Phar Lap P3 program. */
 int SdlUsingTownsData(void)
 {
     char header[2];
@@ -38,7 +53,7 @@ int SdlUsingTownsData(void)
 
     if (g_nSdlTownsData >= 0)
         return g_nSdlTownsData;
-    file = _open("WC2.EXP", 0x8000);
+    file = _open(SdlTownsExecutable(), 0x8000);
     if (file == -1)
         return 0;
     bytesRead = (int)_read(file, header, sizeof(header));
@@ -66,7 +81,7 @@ static int SdlLoadTownsImage(void)
 
     if (g_pSdlTownsImage != 0)
         return 1;
-    if (!SdlResolvePath("WC2.EXP", path, sizeof(path)))
+    if (!SdlResolvePath(SdlTownsExecutable(), path, sizeof(path)))
         return 0;
     file = (unsigned char *)SDL_LoadFile(path, &fileSize);
     if (file == 0)
