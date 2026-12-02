@@ -93,6 +93,11 @@ def main():
         shutil.copytree(directories["GAMEDAT"], root / "GAMEDAT", ignore=ignore)
         if "STREAMS" in directories:
             shutil.copytree(directories["STREAMS"], root / "STREAMS")
+        # The FM Towns release keeps its executable, whose tables the port
+        # reads, beside GAMEDAT.
+        for entry in installation.iterdir():
+            if entry.is_file() and entry.name.upper() == "WC2.EXP":
+                shutil.copy2(entry, root / "WC2.EXP")
         complete = root / "GAMEDAT" / "probe-complete"
         env["WC2_TEST_ROOT"] = scratch
         inventory = subprocess.run([str(probe)], env=dict(env, WC2_FLIGHT_LIST="1"),
