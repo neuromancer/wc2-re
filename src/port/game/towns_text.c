@@ -347,12 +347,13 @@ static int SdlLoadTownsRadioLine(int speaker, int message, char *text,
     packet = (unsigned char *)LoadPacketAllocated(name, (short)speaker);
     if (packet == 0)
         return 0;
-    count = (SdlTownsText32(packet + 4) & 0xffffff) / 4 - 1;
+    /* The table's words: the packet's size, then a word per message. */
+    count = (SdlTownsText32(packet + 4) & 0xffffff) / 4;
     length = 0;
-    if ((unsigned int)message < count &&
-        (count + 1) * 4 <= (unsigned long)packetSize) {
+    if (count > 1 && (unsigned int)message < count - 1 &&
+        count * 4 <= (unsigned long)packetSize) {
         start = SdlTownsText32(packet + 4 + message * 4) & 0xffffff;
-        end = (unsigned int)message + 1 < count ?
+        end = (unsigned int)message + 2 < count ?
             SdlTownsText32(packet + 8 + message * 4) & 0xffffff :
             SdlTownsText32(packet);
         if (start <= end && end <= (unsigned long)packetSize) {
