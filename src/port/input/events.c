@@ -917,6 +917,7 @@ void SdlPumpEvents(void)
 
     SdlServiceOriginFxMusic();
     SdlRepeatMouseKeys();
+    SdlUpdatePadTextEntry();
     /* The screenshot message goes on time where the game shows no new
      * frame. */
     if (SdlScreenshotMessageChanged())

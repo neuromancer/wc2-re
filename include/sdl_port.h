@@ -15,6 +15,7 @@
 #include "input/flight_input.h"
 #include "input/joystick.h"
 #include "input/pad_controls.h"
+#include "input/pad_text.h"
 #include "input/rumble.h"
 #include "input/keymap.h"
 #include "graphics/video.h"

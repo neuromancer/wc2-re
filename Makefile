@@ -503,6 +503,7 @@ MODERN_GAME_HOST_SRCS = \
 	src/port/platform/folders.c \
 	src/port/input/joystick.c \
 	src/port/input/pad_controls.c \
+	src/port/input/pad_text.c \
 	src/port/input/rumble.c \
 	src/port/input/keymap.c \
 	src/port/platform/options.c \

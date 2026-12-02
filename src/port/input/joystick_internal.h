@@ -1,5 +1,5 @@
 /* What joystick.c shares with the files split from it: the Custom mode's
- * controls (pad_controls.c) and rumble (rumble.c). */
+ * controls (pad_controls.c), rumble (rumble.c) and text entry (pad_text.c). */
 #ifndef SDL_PORT_JOYSTICK_INTERNAL_H
 #define SDL_PORT_JOYSTICK_INTERNAL_H
 
@@ -17,6 +17,26 @@ typedef struct SdlJoystickDevice {
     Uint8 triggersHeld;
     Uint8 triggersPressed;
 } SdlJoystickDevice;
+
+/* A button by number: a mapped controller's, or a joystick's raw button. */
+typedef enum SdlJoystickButton {
+    SDL_JOYSTICK_BUTTON_A,
+    SDL_JOYSTICK_BUTTON_B,
+    SDL_JOYSTICK_BUTTON_X,
+    SDL_JOYSTICK_BUTTON_Y,
+    SDL_JOYSTICK_BUTTON_LEFT_SHOULDER,
+    SDL_JOYSTICK_BUTTON_RIGHT_SHOULDER,
+    SDL_JOYSTICK_BUTTON_LEFT_TRIGGER,
+    SDL_JOYSTICK_BUTTON_RIGHT_TRIGGER,
+    SDL_JOYSTICK_BUTTON_BACK = 8,
+    SDL_JOYSTICK_BUTTON_START,
+    SDL_JOYSTICK_BUTTON_LEFT_STICK,
+    SDL_JOYSTICK_BUTTON_RIGHT_STICK,
+    SDL_JOYSTICK_BUTTON_DPAD_UP,
+    SDL_JOYSTICK_BUTTON_DPAD_DOWN,
+    SDL_JOYSTICK_BUTTON_DPAD_LEFT,
+    SDL_JOYSTICK_BUTTON_DPAD_RIGHT
+} SdlJoystickButton;
 
 typedef enum SdlJoystickMode {
     SDL_JOYSTICK_ORIGINAL,

@@ -106,6 +106,7 @@ or any folder containing `GAMEDAT`), then select **Start WC2**.
 | `[` / `]` (spaceflight) | Slow the game down / speed it up |
 | Mouse wheel (spaceflight) | Change speed |
 | Gamepad Start / Back (spaceflight) | Pause / cycle the views |
+| Gamepad in text fields, such as the pilot's name | ↑/↓ choose a letter, → or A keeps it, ← or B deletes, LB/RB jump between letters and digits, Y changes case, Start accepts and Back cancels |
 | `Ctrl+J` or `Alt+C` (menus, spaceflight) | Calibrate the joystick |
 
 The launcher's **Joystick** and **Keyboard and mouse** tabs show every binding

@@ -266,6 +266,10 @@ short ReadTextInput(char *destination, short maximumLength,
 
     MarkDibDirty();
     DIBslamReal();
+#ifdef SDL_PORT
+    SdlBeginPadTextEntry(textBuffer, maximumLength, mode,
+                         allowPathSeparators);
+#endif
     while (done == 0) {
         keyHandled = 0;
         while (keyHandled == 0) {
@@ -278,6 +282,9 @@ short ReadTextInput(char *destination, short maximumLength,
                     EraseCharacterAfterTextCursor(' ');
                 g_29_pCurrentTextContext->text = oldText;
                 g_29_pCurrentTextContext->viewport = oldViewport;
+#ifdef SDL_PORT
+                SdlEndPadTextEntry();
+#endif
                 return 0;
             case 13:
                 keyHandled++;
@@ -334,6 +341,9 @@ short ReadTextInput(char *destination, short maximumLength,
     g_29_pCurrentTextContext->text = oldText;
     g_29_pCurrentTextContext->viewport = oldViewport;
     g_29_pCurrentTextContext->backgroundColour = backgroundInk;
+#ifdef SDL_PORT
+    SdlEndPadTextEntry();
+#endif
     return 1;
 }
 

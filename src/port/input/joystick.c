@@ -1,30 +1,11 @@
 /* Joysticks and game controllers: the devices in the game's two joystick
  * slots, the joystick modes, and their buttons, hats and axes in flight and
  * elsewhere. The Custom mode's bindings are in pad_controls.c, rumble in
- * rumble.c. */
+ * rumble.c, text entry in pad_text.c. */
 #include "game.h"
 #include "joystick_calibration.h"
 #include "joystick_internal.h"
 #include "pad_bindings.h"
-
-typedef enum SdlJoystickButton {
-    SDL_JOYSTICK_BUTTON_A,
-    SDL_JOYSTICK_BUTTON_B,
-    SDL_JOYSTICK_BUTTON_X,
-    SDL_JOYSTICK_BUTTON_Y,
-    SDL_JOYSTICK_BUTTON_LEFT_SHOULDER,
-    SDL_JOYSTICK_BUTTON_RIGHT_SHOULDER,
-    SDL_JOYSTICK_BUTTON_LEFT_TRIGGER,
-    SDL_JOYSTICK_BUTTON_RIGHT_TRIGGER,
-    SDL_JOYSTICK_BUTTON_BACK = 8,
-    SDL_JOYSTICK_BUTTON_START,
-    SDL_JOYSTICK_BUTTON_LEFT_STICK,
-    SDL_JOYSTICK_BUTTON_RIGHT_STICK,
-    SDL_JOYSTICK_BUTTON_DPAD_UP,
-    SDL_JOYSTICK_BUTTON_DPAD_DOWN,
-    SDL_JOYSTICK_BUTTON_DPAD_LEFT,
-    SDL_JOYSTICK_BUTTON_DPAD_RIGHT
-} SdlJoystickButton;
 
 static SdlJoystickDevice g_aSdlJoystickDevices[2];
 static int g_bSdlJoystickDebug;
@@ -629,6 +610,15 @@ BOOL SdlReadJoystick(unsigned int deviceIndex, JOYINFO *information)
     device = &g_aSdlJoystickDevices[deviceIndex];
     if (device->joystick == 0)
         return FALSE;
+    /* An open text field reads the pad itself (pad_text.c): the game sees
+     * it centred, with no button down, so no click accepts the text. */
+    if (SdlPadTextEntryActive()) {
+        information->wXpos = 32768;
+        information->wYpos = 32768;
+        information->wZpos = 0;
+        information->wButtons = 0;
+        return TRUE;
+    }
 
     information->wXpos =
         (unsigned int)((int)SdlReadJoystickAxis(device, 0) + 32768);
@@ -1096,6 +1086,12 @@ void SdlHandleJoystickButtonEvent(SDL_JoystickID instanceId,
         button = SdlControllerButtonIndex(button);
     } else if (device->controller != 0 &&
                SdlControllerMapsRawButton(device, button)) {
+        return;
+    }
+    /* An open text field takes the buttons (pad_text.c). */
+    if (SdlPadTextEntryActive()) {
+        if (pressed)
+            SdlPressPadTextEntry(button);
         return;
     }
 

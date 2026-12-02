@@ -1203,13 +1203,15 @@ export component ControlsView inherits Rectangle {
             return (root.custom && root.pad-device.connected && !root.pad-device.mapped
                     ? @tr("This device has no gamepad mapping. Choose Joystick to bind its numbered inputs.") + " " : "")
                 + (root.custom ? @tr("Click a binding or press its control to change it. Rear buttons mirror the D-pad.") + " " : "")
-                + @tr("Steam Input: assign L4 to ↑, L5 to ↓, R4 to ← and R5 to →. In communications, ↑/↓ choose, → sends and ← closes. L3/R3 are stick clicks. Y answers Yes; View is Escape outside flight.");
+                + @tr("Steam Input: assign L4 to ↑, L5 to ↓, R4 to ← and R5 to →. In communications, ↑/↓ choose, → sends and ← closes. L3/R3 are stick clicks. Y answers Yes; View is Escape outside flight.")
+                + " " + @tr("In text fields, ↑/↓ choose a letter, → or A keeps it, ← or B deletes and Menu accepts.");
         }
         if root.controller-view {
             return (root.custom && root.pad-device.connected && !root.pad-device.mapped
                     ? @tr("This device has no gamepad mapping. Choose Joystick to bind its numbered inputs.") + " " : "")
                 + (root.custom ? @tr("Click a binding or press its control to change it. The grips mirror the left pad's ← and →.") + " " : "")
-                + @tr("Without Steam, the game reads the controller itself; with Steam Input, assign the left grip to ← and the right grip to →. The right pad's click (R3) reaches the game only through Steam Input. In communications, ↑/↓ choose, → sends and ← closes. Y answers Yes; Back is Escape outside flight.");
+                + @tr("Without Steam, the game reads the controller itself; with Steam Input, assign the left grip to ← and the right grip to →. The right pad's click (R3) reaches the game only through Steam Input. In communications, ↑/↓ choose, → sends and ← closes. Y answers Yes; Back is Escape outside flight.")
+                + " " + @tr("In text fields, ↑/↓ choose a letter, → or A keeps it, ← or B deletes and Start accepts.");
         }
         return (root.custom && !root.raw-view && root.pad-device.connected && !root.pad-device.mapped
                 ? @tr("This device has no gamepad mapping. Choose Joystick to bind its numbered inputs.") + " " : "")
@@ -1221,7 +1223,9 @@ export component ControlsView inherits Rectangle {
                 : root.raw-view ? @tr("In the communications display, hat 1's up and down choose, right sends and left closes.")
                 : @tr("In the communications display, the D-pad's up and down choose, right sends and left closes."))
             + " " + (root.raw-view ? @tr("Button 4 answers Yes in prompts; button 9 is Escape outside flight.")
-                : @tr("Y answers Yes in prompts; Back is Escape outside flight."));
+                : @tr("Y answers Yes in prompts; Back is Escape outside flight."))
+            + " " + (root.raw-view ? @tr("In text fields, the hat's up and down choose a letter, right or button 1 keeps it, left or button 2 deletes and button 10 accepts.")
+                : @tr("In text fields, ↑/↓ choose a letter, → or A keeps it, ← or B deletes and Start accepts."));
     }
 
     VerticalLayout {
