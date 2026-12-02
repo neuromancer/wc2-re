@@ -46,11 +46,22 @@ void *LoadSpeechPacketIntoBuffer(char *fileName, short section,
                                  void *destination)
 {
     void *packet;
+#ifdef SDL_PORT
+    long packetSize;
+#endif
 
     packet = destination;
     if (packet == 0) {
+#ifdef SDL_PORT
+        /* An FM Towns voice can be longer than the speech buffer. */
+        packetSize = GetNamedPacketSize(fileName, section);
+        packet = AllocateTaggedMemory(
+            packetSize > g_nDigiSampleBytes ? (unsigned int)packetSize :
+                (unsigned short)g_nDigiSampleBytes, 0x44);
+#else
         packet = AllocateTaggedMemory(
             (unsigned short)g_nDigiSampleBytes, 0x44);
+#endif
     }
     if (packet == 0)
         return 0;
@@ -64,8 +75,13 @@ void *LoadSpeechPacketIntoBuffer(char *fileName, short section,
 /* Plays a loaded speech packet through the Win32 speech player.  The DOS
  * DMA set-up that followed survives behind the early return, without its
  * port writes. */
+#ifdef SDL_PORT
+void PlaySpeechPacketBuffer(void *packet, unsigned int packetSize,
+                            int interrupt)
+#else
 void PlaySpeechPacketBuffer(void *packet, unsigned short packetSize,
                             int interrupt)
+#endif
 {
     void *src;
 
@@ -103,8 +119,23 @@ void PlaySpeechPacketBuffer(void *packet, unsigned short packetSize,
 void LoadAndPlaySpeechPacket(char *fileName, short section)
 {
     unsigned int packetSize;
+#ifdef SDL_PORT
+    void *packet;
+#endif
 
     packetSize = GetNamedPacketSize(fileName, section);
+#ifdef SDL_PORT
+    /* An FM Towns voice longer than the speech buffer takes a buffer of its
+     * own; the sound keeps a copy of its samples. */
+    if (packetSize > (unsigned int)g_nDigiSampleBytes) {
+        packet = LoadSpeechPacketIntoBuffer(fileName, section, 0);
+        if (packet != 0) {
+            PlaySpeechPacketBuffer(packet, packetSize, 0);
+            ReleasePacketHandle(packet);
+        }
+        return;
+    }
+#endif
     if (LoadSpeechPacketIntoBuffer(
             fileName, section, g_pDigiSample) != 0) {
         PlaySpeechPacketBuffer(

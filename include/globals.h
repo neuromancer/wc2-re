@@ -492,7 +492,11 @@ extern char g_szCutsceneSequenceType[12]; /* 0x00499f54 */
 extern char g_szCutsceneScriptType[8]; /* 0x00499f60 */
 extern signed char g_bSceneCockpitLoaded; /* 0x005d2d66 */
 extern short g_8_nSavedCutsceneResourceOwnerValue; /* 0x005d2d68 */
+#ifdef SDL_PORT
+extern int g_1_asCutsceneSpeechChannelsTable[8];
+#else
 extern short g_1_asCutsceneSpeechChannelsTable[8]; /* 0x005d2d70 */
+#endif
 extern Viewport g_10_stCutsceneStringViewportBlock; /* 0x005d2d90 */
 extern char *g_27_pszCutsceneFormattedText; /* 0x005d2dc8 */
 extern CutsceneResourceTable *g_1_pActiveSceneFileResourcesRef; /* 0x005d2da4 */

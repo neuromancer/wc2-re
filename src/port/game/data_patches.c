@@ -1,7 +1,7 @@
 /* Corrections to decoded Origin packets, in memory only. Each patch names its
  * file and section, with the original's length and CRC32; anything else passes
- * unchanged. See data_patch_table.h, mission_patches.h and
- * cutscene_patches.h. */
+ * unchanged. See data_patch_table.h, mission_patches.h, cutscene_patches.h
+ * and towns_patches.h. */
 #include "game.h"
 
 typedef struct SdlDataEdit {
@@ -27,6 +27,7 @@ typedef struct SdlDataPatch {
 #include "data_patch_table.h"
 #include "mission_patches.h"
 #include "cutscene_patches.h"
+#include "towns_patches.h"
 
 /* All packet patch tables, searched in this order. */
 static const SdlDataPatch *SdlPacketPatch(size_t index)
@@ -36,7 +37,10 @@ static const SdlDataPatch *SdlPacketPatch(size_t index)
     index -= SDL_arraysize(packetPatches);
     if (index < SDL_arraysize(missionPacketPatches))
         return &missionPacketPatches[index];
-    return &cutscenePacketPatches[index - SDL_arraysize(missionPacketPatches)];
+    index -= SDL_arraysize(missionPacketPatches);
+    if (index < SDL_arraysize(cutscenePacketPatches))
+        return &cutscenePacketPatches[index];
+    return &townsPacketPatches[index - SDL_arraysize(cutscenePacketPatches)];
 }
 
 static const char *SdlDataBasename(const char *filename)
@@ -106,7 +110,8 @@ int SdlPatchPacketSection(const char *filename, short section,
     int success = 0;
     short error = g_nPacketError;
     const size_t patchCount = SDL_arraysize(packetPatches) +
-        SDL_arraysize(missionPacketPatches) + SDL_arraysize(cutscenePacketPatches);
+        SDL_arraysize(missionPacketPatches) + SDL_arraysize(cutscenePacketPatches) +
+        SDL_arraysize(townsPacketPatches);
 
     for (index = 0; index < patchCount; index++) {
         patch = SdlPacketPatch(index);

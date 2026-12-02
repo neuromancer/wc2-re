@@ -12,6 +12,10 @@ short MeasureTextPixelWidthClamped(const char *text)
     const char *scan;
     short total;
 
+#ifdef SDL_PORT
+    if (SdlTownsJapaneseText(text))
+        return (short)SdlMeasureTownsText(text);
+#endif
     total = 0;
     scan = text;
     while (total < 320 && *scan != 0)

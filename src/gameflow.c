@@ -102,7 +102,12 @@ void AnimateCutsceneSpeakerMouth(SceneFlicObject *sprite)
         speechSpeed = 0;
     sprite->waitStart = g_196_nInputTimerTicks;
     if (g_pszCutsceneSpeechCursor == 0)
+#ifdef SDL_PORT
+        g_pszCutsceneSpeechCursor =
+            SdlCutsceneMouthText(g_pszCurrentCutsceneText);
+#else
         g_pszCutsceneSpeechCursor = g_pszCurrentCutsceneText;
+#endif
     speaker = (signed char)toupper(*g_pszCutsceneSpeechCursor);
     if (speaker < 0) {
         speaker = (signed char)(speaker + 0x80);
@@ -733,8 +738,12 @@ void LoadCutsceneSpeechSlot(short resourceIndex, short slot)
                 g_12_apszMovieSpeechFiles[slot],
                 g_19_asCutsceneSpeechSectionsList[slot], 0);
         if (g_3_apSceneSpeechPacketsList[slot] != 0) {
+#ifdef SDL_PORT
+            g_1_asCutsceneSpeechChannelsTable[slot] = packetSize;
+#else
             g_1_asCutsceneSpeechChannelsTable[slot] =
                 (short)packetSize;
+#endif
         }
     }
 }
@@ -3990,7 +3999,12 @@ signed char g_cCutsceneTextStyle = 0; /* 0x00499f40 */
  * identifiers' hash keys, so these spellings follow the original addresses. */
 signed char g_bSceneCockpitLoaded; /* 0x005d2d66 */
 short g_8_nSavedCutsceneResourceOwnerValue; /* 0x005d2d68 */
+#ifdef SDL_PORT
+/* An FM Towns voice can be longer than a short counts. */
+int g_1_asCutsceneSpeechChannelsTable[8];
+#else
 short g_1_asCutsceneSpeechChannelsTable[8]; /* 0x005d2d70 */
+#endif
 char g_13_nFreeGameflowWord1; /* 0x005d2d80 */ /* never referenced */
 Viewport g_10_stCutsceneStringViewportBlock; /* 0x005d2d90 */
 CutsceneResourceTable *g_1_pActiveSceneFileResourcesRef; /* 0x005d2da4 */

@@ -299,7 +299,10 @@ int SdlSetLanguage(int language)
     const char *code;
     int result;
 
-    if (language == SDL_LAUNCHER_LANGUAGE_ENGLISH) {
+    if (!SdlSetTownsJapanese(language == SDL_LAUNCHER_LANGUAGE_JAPANESE))
+        return 0;
+    if (language == SDL_LAUNCHER_LANGUAGE_ENGLISH ||
+        language == SDL_LAUNCHER_LANGUAGE_JAPANESE) {
         SdlShutdownTranslations();
         return 1;
     }
@@ -523,6 +526,8 @@ char *SdlTranslateText(const char *context, const char *source)
 
     if (text == source)
         text = FindGermanText(source);
+    if (text == source)
+        text = SdlTranslateTownsText(source);
     return (char *)text;
 }
 
@@ -891,11 +896,28 @@ void SdlExpandCutsceneText(const unsigned char *source, char *destination)
         return;
     memset(destination, 0, 256);
     while (*source && used < 255) {
-        unsigned char character = *source++;
+        unsigned char character;
         const char *replacement = 0;
         char number[16];
         short value = 0;
         int numeric = 0;
+        /* FM Towns Japanese keeps its two-byte characters whole and names
+         * its placeholders with '$'. */
+        if (SdlUsingTownsJapanese()) {
+            int length = SdlTownsTextSpan(source, &character);
+
+            if (character == 0) {
+                if (length > 255 - (int)used)
+                    break;
+                memcpy(destination + used, source, length);
+                used += length;
+                source += length;
+                continue;
+            }
+            source += length;
+        } else {
+            character = *source++;
+        }
         switch (character) {
         case 0x85: replacement = g_stPilotNameVariables.lastName; break;
         case 0x86: replacement = g_stPilotNameVariables.callsign; break;

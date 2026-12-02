@@ -861,6 +861,12 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
     Require(mkdir(prefPath, 0700) == 0 || errno == EEXIST, "create disposable preferences");
     Require(chdir(scratch) == 0, "enter scratch installation");
     Require(SdlSelectCampaign(fuzzCampaign), "campaign data installed");
+    /* WC2_FLIGHT_LANGUAGE selects a launcher language by number, as the
+     * launcher does before the game starts: 3 flies the FM Towns release in
+     * Japanese. */
+    if (getenv("WC2_FLIGHT_LANGUAGE") != NULL)
+        Require(SdlSetLanguage(atoi(getenv("WC2_FLIGHT_LANGUAGE"))),
+                "selected language available");
     SDL_SetMainReady();
     Require(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_EVENTS) == 0, "SDL init");
     window = SDL_CreateWindow("WC2 flight fuzzer", 0, 0, 640, 400, SDL_WINDOW_HIDDEN);

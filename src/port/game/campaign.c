@@ -28,8 +28,8 @@ int SdlIsDepartingCommContact(short ship)
 }
 
 /* The expansions use campaign slot zero, like WC2: give their bare file names
- * their own files, saves and temporary state included; explicit paths are left
- * alone. */
+ * their own files, saves and temporary state included, then Japanese Towns
+ * data its own; explicit paths are left alone. */
 const char *SdlCampaignPath(const char *path)
 {
     static const char *const names[][3] = {
@@ -50,10 +50,10 @@ const char *SdlCampaignPath(const char *path)
     if (g_nSdlCampaign >= 1 && g_nSdlCampaign <= 2 && path != 0) {
         for (index = 0; index < SDL_arraysize(names); index++) {
             if (SDL_strcasecmp(path, names[index][0]) == 0)
-                return names[index][g_nSdlCampaign];
+                return SdlTownsFilename(names[index][g_nSdlCampaign]);
         }
     }
-    return path;
+    return SdlTownsFilename(path);
 }
 
 static int SdlPrepareCampaignFiles(int campaign, const char *directory)

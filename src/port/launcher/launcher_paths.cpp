@@ -148,6 +148,14 @@ DirectoryStatus validate_game_directory(std::string_view directoryText, int camp
         status.germanText = executable &&
             SdlCountGermanText(path_to_utf8(*executable).c_str()) > 0;
     }
+    // As SdlUsingTownsData: the Towns executable, a Phar Lap P3 program.
+    if (const auto towns = find_child_case_insensitive(directory, "WC2.EXP")) {
+        std::ifstream townsFile(*towns, std::ios::binary);
+        char signature[2] = {};
+        townsFile.read(signature, sizeof(signature));
+        status.townsData = townsFile.gcount() == 2 &&
+            signature[0] == 'P' && signature[1] == '3';
+    }
     return status;
 }
 

@@ -18,8 +18,9 @@ make check-fuzz-so2 SO2_DATA=/path/to/WC2 FUZZ_ARGS='-- -max_total_time=3600'
 ASan and UBSan, apart from the normal SDL build; `FUZZ_CC` and `FUZZ_CXX`
 select a Clang that ships libFuzzer, such as Homebrew's LLVM on macOS. UBSan
 reports are printed and fuzzing continues; ASan reports, aborts and fatal game
-exits are crashes. DOS and Kilrathi Saga data are accepted, and `STREAMS` is
-copied when present. The runner copies assets into a temporary directory and
+exits are crashes. DOS, Kilrathi Saga and FM Towns data are accepted, and
+`STREAMS` and the Towns release's `WC2.EXP` are copied when present; the
+expansions need DOS or Kilrathi Saga data. The runner copies assets into a temporary directory and
 excludes existing saves, temporary campaign state, configuration and log
 files; the source installation is not written, and the preferences the volume
 keys save stay in the temporary directory too.
@@ -69,6 +70,8 @@ listed once, and every allocated flight viewport is registered. Before every
 update and again before drawing, it checks that each ship's resource slot
 still holds the type the ship had. `WC2_FLIGHT_INVULNERABLE=1` turns off player damage, as the
 developer option `-k` does, so that long inputs reach late waves and scenes.
+`WC2_FLIGHT_LANGUAGE` selects a launcher language by its number: `3` flies the
+FM Towns release in Japanese.
 
 ## Running and replaying
 

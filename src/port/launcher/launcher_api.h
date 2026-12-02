@@ -17,11 +17,13 @@ enum SdlLauncherResult {
     SDL_LAUNCHER_ACCEPTED = 1
 };
 
-/* Game catalogs: none, translations/es.dat and translations/pl.dat. */
+/* Game catalogs: none, translations/es.dat and translations/pl.dat; Japanese
+ * plays an FM Towns install's own Japanese data. */
 enum SdlLauncherLanguage {
     SDL_LAUNCHER_LANGUAGE_ENGLISH = 0,
     SDL_LAUNCHER_LANGUAGE_SPANISH = 1,
-    SDL_LAUNCHER_LANGUAGE_POLISH = 2
+    SDL_LAUNCHER_LANGUAGE_POLISH = 2,
+    SDL_LAUNCHER_LANGUAGE_JAPANESE = 3
 };
 
 enum SdlLauncherJoystickMode {

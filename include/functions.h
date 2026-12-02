@@ -881,8 +881,13 @@ short QueryCurrentGraphicsMode(void);                                   /* 0x45B
 short LoadGraphicsDriver(short rewritePacketExtensions);               /* 0x446560 */
 void *LoadSpeechPacketIntoBuffer(char *fileName, short section,
                                  void *destination);                   /* 0x44F332 */
+#ifdef SDL_PORT
+void PlaySpeechPacketBuffer(void *packet, unsigned int packetSize,
+                            int interrupt);                            /* 0x44F3A4 */
+#else
 void PlaySpeechPacketBuffer(void *packet, unsigned short packetSize,
                             int interrupt);                            /* 0x44F3A4 */
+#endif
 void LoadAndPlaySpeechPacket(char *fileName, short section);           /* 0x44F52E */
 void SoundBlasterOut(unsigned short port, unsigned char value);      /* 0x44F300 */
 unsigned char SoundBlasterIn(unsigned short port);                   /* 0x44F310 */

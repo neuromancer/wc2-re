@@ -88,8 +88,12 @@ void AppendCommMenuChoice(const char *text, short command)
 void SendCommMenuChoice(short i)
 {
     if (g_48_apCommunicationTextPacketsTable[i] == 0)
+#ifdef SDL_PORT
+        g_48_apCommunicationTextPacketsTable[i] = SdlLoadPlayerCommLine(i);
+#else
         g_48_apCommunicationTextPacketsTable[i] =
             LoadPacketAllocated("communic.you", i);
+#endif
     AppendCommMenuChoice(g_48_apCommunicationTextPacketsTable[i], i);
 }
 
@@ -653,18 +657,21 @@ void real_vid_transmit(short obj, short message)
      * naming a missing "palcomm.st8". Change the extension's letter instead,
      * so that PALCOMM.T08's text appears. */
     strrchr(packetFile, '.')[1] = 't';
+    if (SdlLoadCommMessageText(packetFile, commFile, message,
+                               g_szCommMessageTextText,
+                               sizeof(g_szCommMessageTextText)) > 0) {
 #else
     packetFile[9] = 't';
-#endif
     if (GetNamedPacketSize(packetFile, message) > 0) {
         LoadPacketIntoBuffer(packetFile, message,
                              g_szCommMessageTextText, 0);
+#endif
         if (g_asShipIdentified[obj] != 0)
             sprintf(callsign, g_apShipMissionRecord[obj]->name);
         else
             sprintf(callsign, _("UNKNOWN"));
 #ifdef SDL_PORT
-        snprintf(text, sizeof(text), "%s: %s", callsign,
+        snprintf(text, sizeof(text), "%s: %s", SdlTownsName(callsign),
                  g_szCommMessageTextText);
 #else
         sprintf(text, "%s: %Fs", callsign,
