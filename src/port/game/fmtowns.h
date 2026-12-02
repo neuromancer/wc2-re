@@ -24,6 +24,10 @@ int SdlSetTownsJapanese(int japanese);
 int SdlUsingTownsJapanese(void);
 /* A bare file name, or its Japanese counterpart (SdlCampaignPath). */
 const char *SdlTownsFilename(const char *path);
+/* WC2.EXP's data, by its address once loaded, while Japanese plays; 0 for an
+ * address outside it. */
+unsigned int SdlTownsImage32(unsigned int address);
+const char *SdlTownsImageString(unsigned int address);
 int SdlParseTownsSample(const unsigned char *data, size_t size,
                         SdlTownsSample *sample);
 /* A voice for PlayRawSpeechBuffer, in the other releases' form. */

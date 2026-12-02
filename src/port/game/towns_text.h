@@ -21,6 +21,9 @@ int SdlDrawTownsCharacter(unsigned char character);
  * kept whole, or a placeholder ($N, $C, $K, $L, $F), whose byte in the other
  * releases' text then sets token. */
 int SdlTownsTextSpan(const unsigned char *source, unsigned char *token);
+/* The text AnimateCutsceneSpeakerMouth reads a line's mouth from: in
+ * Japanese, WC2.EXP's pattern of Latin letters instead. */
+char *SdlCutsceneMouthText(char *text);
 /* real_vid_transmit's text for a speaker's message, from the packet it names
  * or, in Japanese, PILOTALK.J00; the size of the text, 0 for none. */
 long SdlLoadCommMessageText(char *packetFile, int speaker, short message,

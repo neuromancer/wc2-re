@@ -10,11 +10,15 @@
 
 /* Name, number, sample count, loop start and length, rate and base note. */
 #define SDL_TOWNS_SAMPLE_HEADER 32
+/* The revision whose addresses the port reads: "FM-Towns Version F2.1". */
+#define SDL_TOWNS_VERSION 0x4a49c
 /* A line of the Towns COMMUNIC.YOU. */
 #define SDL_TOWNS_PLAYER_LINE 20
 
 static int g_nSdlTownsData = -1;
 static int g_bSdlTownsJapanese;
+static unsigned char *g_pSdlTownsImage;
+static size_t g_nSdlTownsImageSize;
 /* CAMPAIGN.J00-J02 and COMMUNIC.J00-J99, named once for every thread. */
 static char g_aszSdlTownsCampaigns[3][13];
 static char g_aszSdlTownsVoices[100][13];
@@ -44,12 +48,103 @@ int SdlUsingTownsData(void)
     return g_nSdlTownsData;
 }
 
+/* WC2.EXP's load image is packed in Phar Lap P3 runs: a 16-bit count, then
+ * as many bytes, or, with bit 15 set, a pattern's length and the pattern,
+ * repeated to fill count & 0x7fff bytes (zeros for an empty pattern). Once
+ * unpacked, its addresses are offsets into it. */
+static int SdlLoadTownsImage(void)
+{
+    static const char version[] = "FM-Towns Version F2.1";
+    char path[4096];
+    unsigned char *file;
+    unsigned char *image;
+    size_t fileSize;
+    size_t position;
+    size_t end;
+    size_t used;
+    unsigned int memory;
+
+    if (g_pSdlTownsImage != 0)
+        return 1;
+    if (!SdlResolvePath("WC2.EXP", path, sizeof(path)))
+        return 0;
+    file = (unsigned char *)SDL_LoadFile(path, &fileSize);
+    if (file == 0)
+        return 0;
+    image = 0;
+    used = 0;
+    if (fileSize < 0x80 || memcmp(file, "P3", 2) != 0 || (file[0x72] & 1) == 0)
+        goto invalid;
+    position = SdlTowns32(file + 0x26);
+    end = position + SdlTowns32(file + 0x2a);
+    memory = SdlTowns32(file + 0x74);
+    if (end > fileSize || end < position || memory > 4 * 1024 * 1024 ||
+        (image = (unsigned char *)SDL_calloc(memory, 1)) == 0)
+        goto invalid;
+    while (position + 2 <= end) {
+        unsigned int count = file[position] | file[position + 1] << 8;
+        unsigned int length;
+        unsigned int index;
+
+        position += 2;
+        if ((count & 0x8000) == 0) {
+            if (count > end - position || count > memory - used)
+                goto invalid;
+            memcpy(image + used, file + position, count);
+            position += count;
+            used += count;
+            continue;
+        }
+        count &= 0x7fff;
+        if (position >= end || count > memory - used)
+            goto invalid;
+        length = file[position++];
+        if (length > end - position)
+            goto invalid;
+        for (index = 0; index < count && length != 0; index++)
+            image[used + index] = file[position + index % length];
+        position += length;
+        used += count;
+    }
+    if (used != memory || SDL_TOWNS_VERSION + sizeof(version) > memory ||
+        memcmp(image + SDL_TOWNS_VERSION, version, sizeof(version)) != 0)
+        goto invalid;
+    SDL_free(file);
+    g_pSdlTownsImage = image;
+    g_nSdlTownsImageSize = memory;
+    return 1;
+
+invalid:
+    SDL_free(image);
+    SDL_free(file);
+    return 0;
+}
+
+unsigned int SdlTownsImage32(unsigned int address)
+{
+    if (g_pSdlTownsImage == 0 || address > g_nSdlTownsImageSize - 4)
+        return 0;
+    return SdlTowns32(g_pSdlTownsImage + address);
+}
+
+const char *SdlTownsImageString(unsigned int address)
+{
+    if (g_pSdlTownsImage == 0 || address >= g_nSdlTownsImageSize ||
+        memchr(g_pSdlTownsImage + address, 0, g_nSdlTownsImageSize - address) == 0)
+        return 0;
+    return (const char *)g_pSdlTownsImage + address;
+}
+
 int SdlSetTownsJapanese(int japanese)
 {
     int index;
 
     if (japanese && !SdlUsingTownsData()) {
         SDL_SetError("Japanese needs the FM Towns WC2.EXP and GAMEDAT");
+        return 0;
+    }
+    if (japanese && !SdlLoadTownsImage()) {
+        SDL_SetError("Japanese needs the FM Towns WC2.EXP F2.1");
         return 0;
     }
     for (index = 0; index < 3; index++)

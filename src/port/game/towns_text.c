@@ -9,6 +9,11 @@
 #include <string.h>
 
 #define SDL_TOWNS_LINE_HEIGHT 10
+/* WC2.EXP F2.1's mouth patterns: four pointers, to 82, 60, 41 and 20 letters
+ * of one sentence, then a short pattern and a shorter one. */
+#define SDL_TOWNS_MOUTH_PATTERNS 0x422b0
+#define SDL_TOWNS_MOUTH_SHORT 0x423c4
+#define SDL_TOWNS_MOUTH_SHORTEST 0x423c0
 
 extern const unsigned char abTownsFont[];
 
@@ -227,6 +232,34 @@ int SdlTownsTextSpan(const unsigned char *source, unsigned char *token)
         return 2;
     }
     return 1;
+}
+
+/* The Towns release does not read Japanese for the mouth (WC2.EXP 0x5f46c):
+ * a voiced line takes the longest pattern, any other the one its length in
+ * bytes picks. Each pattern's letters then pick frames as English ones do. */
+char *SdlCutsceneMouthText(char *text)
+{
+    unsigned int address;
+    size_t length;
+    const char *pattern;
+
+    if (!SdlUsingTownsJapanese() || text == 0)
+        return text;
+    length = strlen(text);
+    if ((g_bSpeechEnabledFlag != 0 && g_bSpeechSoundActive != 0) || length > 80)
+        address = SdlTownsImage32(SDL_TOWNS_MOUTH_PATTERNS);
+    else if (length > 60)
+        address = SdlTownsImage32(SDL_TOWNS_MOUTH_PATTERNS + 4);
+    else if (length > 40)
+        address = SdlTownsImage32(SDL_TOWNS_MOUTH_PATTERNS + 8);
+    else if (length > 20)
+        address = SdlTownsImage32(SDL_TOWNS_MOUTH_PATTERNS + 12);
+    else if (length >= 5)
+        address = SDL_TOWNS_MOUTH_SHORT;
+    else
+        address = SDL_TOWNS_MOUTH_SHORTEST;
+    pattern = SdlTownsImageString(address);
+    return pattern != 0 ? (char *)pattern : text;
 }
 
 static unsigned int SdlTownsText32(const unsigned char *bytes)

@@ -102,7 +102,12 @@ void AnimateCutsceneSpeakerMouth(SceneFlicObject *sprite)
         speechSpeed = 0;
     sprite->waitStart = g_196_nInputTimerTicks;
     if (g_pszCutsceneSpeechCursor == 0)
+#ifdef SDL_PORT
+        g_pszCutsceneSpeechCursor =
+            SdlCutsceneMouthText(g_pszCurrentCutsceneText);
+#else
         g_pszCutsceneSpeechCursor = g_pszCurrentCutsceneText;
+#endif
     speaker = (signed char)toupper(*g_pszCutsceneSpeechCursor);
     if (speaker < 0) {
         speaker = (signed char)(speaker + 0x80);
