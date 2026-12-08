@@ -97,6 +97,8 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      - name: Check out shared SDL2 port code
+        run: git submodule update --init sdl2-re
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
         run: |
@@ -109,7 +111,7 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: "15.0"
         run: |
-          brew install cmake pkg-config
+          brew install cmake ninja pkg-config
           echo "MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET" >> "$GITHUB_ENV"
           # Homebrew's sdl2 is sdl2-compat, which needs SDL3 at run time.
           deps_prefix="$RUNNER_TEMP/wc2-macos-deps"
@@ -235,6 +237,8 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      - name: Check out shared SDL2 port code
+        run: git submodule update --init sdl2-re
       # A mirror that stalls during pacman's database sync fails the whole
       # release, as it did for v0.9.12's first build. Install once more into
       # a fresh location before giving up; the second install replaces the
@@ -282,7 +286,7 @@ jobs:
       # MSYS2's SDL2 package is sdl2-compat, which needs SDL3 at run time.
       - name: Build SDL2
         shell: msys2 {0}
-        run: packaging/build-windows-deps.sh
+        run: sdl2-re/packaging/build-sdl2.sh "$MINGW_PREFIX"
       # Chocolatey's community feed sometimes answers 503 for a while. Try it
       # three times a minute apart, then install NSIS 3.13 from its own
       # SourceForge release, pinned by the installer's SHA-256 (SourceForge

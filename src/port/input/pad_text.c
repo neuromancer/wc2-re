@@ -346,10 +346,11 @@ static void SdlReadPadTextDirections(const SdlJoystickDevice *device,
         held[SDL_PAD_TEXT_RIGHT] |= SDL_GameControllerGetButton(
             device->controller, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
     } else {
-        held[SDL_PAD_TEXT_UP] |= (device->hatState & SDL_HAT_UP) != 0;
-        held[SDL_PAD_TEXT_DOWN] |= (device->hatState & SDL_HAT_DOWN) != 0;
-        held[SDL_PAD_TEXT_LEFT] |= (device->hatState & SDL_HAT_LEFT) != 0;
-        held[SDL_PAD_TEXT_RIGHT] |= (device->hatState & SDL_HAT_RIGHT) != 0;
+        const Uint8 hat = SdlJoystickHatState(device);
+        held[SDL_PAD_TEXT_UP] |= (hat & SDL_HAT_UP) != 0;
+        held[SDL_PAD_TEXT_DOWN] |= (hat & SDL_HAT_DOWN) != 0;
+        held[SDL_PAD_TEXT_LEFT] |= (hat & SDL_HAT_LEFT) != 0;
+        held[SDL_PAD_TEXT_RIGHT] |= (hat & SDL_HAT_RIGHT) != 0;
     }
 }
 

@@ -1,3 +1,7 @@
 [submodule "wibo-src"]
 	path = wibo-src
 	url = https://github.com/neuromancer/wibo
+[submodule "sdl2-re"]
+	path = sdl2-re
+	url = https://github.com/neuromancer/sdl2-re
+	branch = main

@@ -2,11 +2,12 @@
 #include "launcher_api.h"
 #include "launcher_config.h"
 #include "launcher_joystick.h"
+#include "sdl2-re/joystick.h"
 #include "launcher_paths.h"
 #include "wc2_logo.h"
 #include "../input/pad_bindings.h"
 
-#include <nfd.h>
+#include "sdl2-re/launcher_platform.h"
 #include <slint.h>
 #include <SDL.h>
 
@@ -31,12 +32,11 @@ namespace {
 namespace fs = std::filesystem;
 
 using namespace wc2_launcher;
-
-struct LauncherJoystick {
-    SDL_JoystickID instanceId;
-    SDL_JoystickGUID guid;
-    std::string path;
-};
+using sdl2re::AxisKind;
+using sdl2re::JoystickInfo;
+using sdl2re::JoystickPosition;
+using sdl2re::JoystickReader;
+using sdl2re::PadSnapshot;
 
 int supported_language(int language)
 {
@@ -60,29 +60,13 @@ const char *launcher_locale(int language)
     }
 }
 
-std::vector<LauncherJoystick> list_joysticks(LauncherWindow &window)
+std::vector<JoystickInfo> list_joysticks(LauncherWindow &window)
 {
-    std::vector<LauncherJoystick> joysticks;
+    auto joysticks = sdl2re::listJoysticks();
     std::vector<slint::SharedString> names = {window.get_automatic_joystick()};
-
-    SDL_JoystickUpdate();
-    SDL_LockJoysticks();
-    const int count = SDL_NumJoysticks();
-    for (int index = 0; index < count; ++index) {
-        const auto instanceId = SDL_JoystickGetDeviceInstanceID(index);
-        if (instanceId < 0)
-            continue;
-        const char *name = SDL_JoystickNameForIndex(index);
-        const char *path = nullptr;
-#if SDL_VERSION_ATLEAST(2, 24, 0)
-        path = SDL_JoystickPathForIndex(index);
-#endif
-        joysticks.push_back({instanceId, SDL_JoystickGetDeviceGUID(index),
-                             path != nullptr ? path : ""});
-        names.emplace_back(std::to_string(index + 1) + " — " +
-                            (name != nullptr ? std::string(name) : std::string(window.get_unnamed_joystick())));
-    }
-    SDL_UnlockJoysticks();
+    for (const auto &device : joysticks)
+        names.emplace_back(std::to_string(device.index + 1) + " — " +
+                           (device.name.empty() ? std::string(window.get_unnamed_joystick()) : device.name));
     window.set_joystick_devices(
         std::make_shared<slint::VectorModel<slint::SharedString>>(names));
     window.set_joystick_device_index(0);
@@ -179,34 +163,15 @@ void report_picker_error(LauncherWindow &window, LauncherMessage message,
     window.set_status_detail(details ? details : "");
 }
 
-/* The folder the player picks, starting from the current one; empty when
- * the player cancels or the picker fails, which it reports. */
-std::string pick_folder(LauncherWindow &window, const std::string &currentDirectory)
+sdl2re::FolderSelection pick_folder(LauncherWindow &window, sdl2re::FolderPicker &picker,
+                                   const std::string &currentDirectory)
 {
-    std::string defaultDirectory;
-    std::error_code error;
-
-    if (!currentDirectory.empty()) {
-        const fs::path candidate = path_from_utf8(currentDirectory);
-        if (fs::is_directory(candidate, error)) {
-            const fs::path absolute = fs::absolute(candidate, error);
-            if (!error)
-                defaultDirectory = path_to_utf8(absolute);
-        }
+    auto choice = picker.pick(path_from_utf8(currentDirectory));
+    if (choice.status == sdl2re::FolderStatus::InitFailed || choice.status == sdl2re::FolderStatus::Failed) {
+        report_picker_error(window, choice.status == sdl2re::FolderStatus::InitFailed
+            ? LauncherMessage::PickerInitFailed : LauncherMessage::PickerFailed, choice.error.c_str());
     }
-    nfdu8char_t *selectedDirectory = nullptr;
-    const nfdresult_t result = NFD_PickFolderU8(
-        &selectedDirectory,
-        defaultDirectory.empty() ? nullptr : defaultDirectory.c_str());
-    if (result == NFD_CANCEL)
-        return {};
-    if (result != NFD_OKAY || selectedDirectory == nullptr) {
-        report_picker_error(window, LauncherMessage::PickerFailed, NFD_GetError());
-        return {};
-    }
-    const std::string selection(selectedDirectory);
-    NFD_FreePathU8(selectedDirectory);
-    return selection;
+    return choice;
 }
 
 /* What the ROM folder holds, for the MT-32 line under the music choice. */
@@ -219,16 +184,6 @@ void refresh_mt32_roms(LauncherWindow &window, const std::string &roms,
     window.set_mt32_ready(!roms.empty() &&
                           SdlDescribeMt32Roms(roms.c_str(), model.c_str(), detail, sizeof(detail)));
     window.set_mt32_detail(slint::SharedString(detail));
-}
-
-void browse_for_game_directory(LauncherWindow &window,
-                               std::vector<GameInstallation> &installations)
-{
-    const std::string selection = pick_folder(window, std::string(window.get_game_directory()));
-    if (selection.empty())
-        return;
-    window.set_game_directory(slint::SharedString(selection));
-    refresh_window(window, installations);
 }
 
 using KeyboardBindings = slint::VectorModel<std::shared_ptr<slint::Model<InputBinding>>>;
@@ -725,38 +680,6 @@ std::string pad_bindings(const LauncherWindow &window)
     return text;
 }
 
-#ifdef __linux__
-/* Under Gamescope the launcher fills the output, or the cursor misses its
-   buttons (issue #65). */
-bool running_under_gamescope()
-{
-    const char *desktop = std::getenv("XDG_CURRENT_DESKTOP");
-
-    return std::getenv("GAMESCOPE_WAYLAND_DISPLAY") != nullptr ||
-           (desktop != nullptr && std::string_view(desktop) == "gamescope");
-}
-
-/* Fits the launcher to the output, as the Steam Deck's own scale is too large,
-   unless SLINT_SCALE_FACTOR is set. */
-void fit_scale_to_output()
-{
-    constexpr double pageWidth = 800.0;
-    constexpr double pageHeight = 660.0;
-    SDL_DisplayMode mode;
-
-    if (std::getenv("SLINT_SCALE_FACTOR") != nullptr || SDL_InitSubSystem(SDL_INIT_VIDEO) != 0)
-        return;
-    if (SDL_GetDesktopDisplayMode(0, &mode) == 0 && mode.w > 0 && mode.h > 0) {
-        const double scale = std::clamp(std::min(mode.w / pageWidth, mode.h / pageHeight), 0.5, 4.0);
-        char text[16];
-
-        std::snprintf(text, sizeof(text), "%.2f", std::floor(scale * 20.0) / 20.0);
-        setenv("SLINT_SCALE_FACTOR", text, 0);
-    }
-    SDL_QuitSubSystem(SDL_INIT_VIDEO);
-}
-#endif
-
 int dead_zone_percent(float value)
 {
     return std::clamp(static_cast<int>(std::lround(value)), 0, SDL_JOYSTICK_DEAD_ZONE_MAXIMUM);
@@ -832,6 +755,7 @@ public:
     void tick()
     {
         joysticks.update();
+        SDL_FlushEvents(SDL_JOYAXISMOTION, SDL_FINGERDOWN - 1);
         const auto names = joysticks.names();
         if (names != shownNames) {
             shownNames = names;
@@ -1048,6 +972,7 @@ private:
             SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAM, "1");
         joysticks.use_raw(source == SDL_PAD_SOURCE_JOYSTICK);
         joysticks.update();
+        SDL_FlushEvents(SDL_JOYAXISMOTION, SDL_FINGERDOWN - 1);
         const auto names = joysticks.names();
         if (names != shownNames) {
             shownNames = names;
@@ -1139,7 +1064,6 @@ void SdlSaveLauncherFlightFps(int halves)
 int SdlRunLauncherGui(SdlLauncherOptions *options)
 {
     bool accepted;
-    bool pickerInitialized;
     int selectedCampaign = 0;
 
     if (options == nullptr)
@@ -1158,16 +1082,10 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
         initialDirectory = error ? "." : path_to_utf8(currentDirectory);
     }
 
-#ifdef __linux__
-    const bool gamescope = running_under_gamescope();
-    if (gamescope)
-        fit_scale_to_output();
-#endif
+    const bool gamescope = sdl2re::fitLauncherToGamescope(800, 660);
     auto window = LauncherWindow::create();
-#ifdef __linux__
     if (gamescope)
         window->window().set_fullscreen(true);
-#endif
     slint::select_bundled_translation(launcher_locale(options->language));
     // The keyboard and mouse tab takes the saved bindings when it first opens.
     bool controlsReady = false;
@@ -1190,7 +1108,6 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
         pad.hide();
     };
     accepted = false;
-    pickerInitialized = false;
     window->set_title_artwork(
         slint::private_api::load_image_from_embedded_data(
             wc2_launcher_artwork::kWingCommanderLogoPng, "png"));
@@ -1211,7 +1128,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
     // Keep the subsystem alive through the SDL handoff so IDs stay valid.
     SDL_SetMainReady();
     const bool joystickInitialized = SDL_InitSubSystem(SDL_INIT_JOYSTICK) == 0;
-    std::vector<LauncherJoystick> joysticks;
+    std::vector<JoystickInfo> joysticks;
     if (joystickInitialized)
         joysticks = list_joysticks(*window);
     window->on_joystick_device_chosen([&pad, &joysticks](int index) {
@@ -1330,37 +1247,28 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
     });
 
     window->show();
-    /* NFD_Init records Cocoa's activation policy. Initialize it from the
-     * callbacks, after winit launches NSApplication, so NFD_Quit cannot restore
-     * the temporary pre-launch Prohibited policy before SDL takes over. */
-    const auto start_picker = [&window, &pickerInitialized]() {
-        if (pickerInitialized)
-            return true;
-        if (NFD_Init() != NFD_OKAY) {
-            report_picker_error(*window, LauncherMessage::PickerInitFailed, NFD_GetError());
-            return false;
-        }
-        pickerInitialized = true;
-        return true;
-    };
-    window->on_mt32_browse_requested([&window, &mt32Roms, &mt32Model, start_picker]() {
-        if (!start_picker())
+    sdl2re::FolderPicker picker;
+    window->on_mt32_browse_requested([&window, &mt32Roms, &mt32Model, &picker]() {
+        const auto choice = pick_folder(*window, picker, mt32Roms);
+        if (choice.status != sdl2re::FolderStatus::Selected)
             return;
-        const std::string selection = pick_folder(*window, mt32Roms);
+        const std::string selection = path_to_utf8(choice.directory);
         if (selection.empty() || selection.size() >= SDL_LAUNCHER_DIRECTORY_CAPACITY)
             return;
         mt32Roms = selection;
         refresh_mt32_roms(*window, mt32Roms, mt32Model);
     });
-    window->on_browse_requested([&window, &installations, stop_calibration, start_picker]() {
-        if (!start_picker())
+    window->on_browse_requested([&window, &installations, stop_calibration, &picker]() {
+        const auto choice = pick_folder(*window, picker, std::string(window->get_game_directory()));
+        if (choice.status == sdl2re::FolderStatus::InitFailed)
             return;
-        browse_for_game_directory(*window, installations);
+        if (choice.status == sdl2re::FolderStatus::Selected) {
+            window->set_game_directory(slint::SharedString(path_to_utf8(choice.directory)));
+            refresh_window(*window, installations);
+        }
         stop_calibration();
     });
     slint::run_event_loop();
-    if (pickerInitialized)
-        NFD_Quit();
     stop_joysticks();
     window->hide();
     if (!accepted) {
@@ -1412,12 +1320,8 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
     if (deviceIndex >= 0 && static_cast<size_t>(deviceIndex) < joysticks.size()) {
         const auto &device = joysticks[deviceIndex];
         options->joystickInstanceId = device.instanceId;
-        options->joystickGuidUnique = std::count_if(
-            joysticks.begin(), joysticks.end(), [&device](const LauncherJoystick &other) {
-                return std::memcmp(&device.guid, &other.guid, sizeof(device.guid)) == 0;
-            }) == 1;
-        SDL_JoystickGetGUIDString(device.guid, options->joystickGuid,
-                                  sizeof(options->joystickGuid));
+        options->joystickGuidUnique = device.uniqueGuid;
+        SDL_strlcpy(options->joystickGuid, device.guid.c_str(), sizeof(options->joystickGuid));
         if (device.path.size() < sizeof(options->joystickPath))
             std::memcpy(options->joystickPath, device.path.c_str(), device.path.size() + 1);
     }

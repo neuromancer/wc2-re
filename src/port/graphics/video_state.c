@@ -1,4 +1,5 @@
 #include "video_internal.h"
+#include "sdl2-re/viewport.h"
 #include "game_data.h"
 
 static SdlVideoBackend g_videoBackend;
@@ -75,106 +76,22 @@ int SdlConfigureVideoWindow(Uint32 *windowFlags)
     return 1;
 }
 
-void SdlCalculateOutputViewport(int width, int height, int *left,
-                                   int *bottom, int *viewportWidth,
-                                   int *viewportHeight)
-{
-    if (width < 1 || height < 1) {
-        *left = 0;
-        *bottom = 0;
-        *viewportWidth = 1;
-        *viewportHeight = 1;
-        return;
-    }
+/* Mode 13h artwork is composed for a 4:3 display. */
+static const SdlDisplayGeometry g_display = {
+    SDL_FRAME_WIDTH, SDL_FRAME_HEIGHT, SDL_DISPLAY_ASPECT_WIDTH, SDL_DISPLAY_ASPECT_HEIGHT
+};
 
-    /* Mode 13h artwork is composed for a 4:3 display. */
-    if ((Sint64)width * SDL_DISPLAY_ASPECT_HEIGHT >
-        (Sint64)height * SDL_DISPLAY_ASPECT_WIDTH) {
-        *viewportHeight = height;
-        *viewportWidth =
-            (int)((Sint64)height * SDL_DISPLAY_ASPECT_WIDTH /
-                  SDL_DISPLAY_ASPECT_HEIGHT);
-    } else {
-        *viewportWidth = width;
-        *viewportHeight =
-            (int)((Sint64)width * SDL_DISPLAY_ASPECT_HEIGHT /
-                  SDL_DISPLAY_ASPECT_WIDTH);
-    }
-    if (*viewportWidth < 1)
-        *viewportWidth = 1;
-    if (*viewportHeight < 1)
-        *viewportHeight = 1;
-    *left = (width - *viewportWidth) / 2;
-    *bottom = (height - *viewportHeight) / 2;
+SDL_Rect SdlCalculateOutputViewport(int width, int height)
+{
+    return SdlFitViewport(width, height, g_display.aspectWidth, g_display.aspectHeight);
 }
 
-static int SdlGetWindowViewport(SDL_Window *window, int *left, int *top,
-                                   int *viewportWidth, int *viewportHeight)
+int SdlMapLogicalToWindow(SDL_Window *window, int logicalX, int logicalY, int *windowX, int *windowY)
 {
-    int bottom;
-    int height;
-    int width;
-
-    SDL_GetWindowSize(window, &width, &height);
-    if (width < 1 || height < 1)
-        return 0;
-    SdlCalculateOutputViewport(width, height, left, &bottom,
-                                  viewportWidth, viewportHeight);
-    *top = height - bottom - *viewportHeight;
-    return 1;
+    return SdlLogicalToWindow(&g_display, window, logicalX, logicalY, windowX, windowY);
 }
 
-static int SdlScaleCoordinate(int coordinate, int sourceExtent,
-                                 int destinationExtent)
+int SdlMapWindowToLogical(SDL_Window *window, int windowX, int windowY, int *logicalX, int *logicalY)
 {
-    Sint64 numerator;
-
-    numerator = (Sint64)coordinate * destinationExtent;
-    if (numerator < 0)
-        numerator -= sourceExtent / 2;
-    else
-        numerator += sourceExtent / 2;
-    return (int)(numerator / sourceExtent);
-}
-
-int SdlMapLogicalToWindow(SDL_Window *window, int logicalX, int logicalY,
-                             int *windowX, int *windowY)
-{
-    int viewportHeight;
-    int viewportLeft;
-    int viewportTop;
-    int viewportWidth;
-
-    if (window == 0 || windowX == 0 || windowY == 0)
-        return 0;
-    if (!SdlGetWindowViewport(window, &viewportLeft, &viewportTop,
-                                 &viewportWidth, &viewportHeight))
-        return 0;
-    *windowX = viewportLeft +
-               SdlScaleCoordinate(logicalX, SDL_FRAME_WIDTH,
-                                      viewportWidth);
-    *windowY = viewportTop +
-               SdlScaleCoordinate(logicalY, SDL_FRAME_HEIGHT,
-                                      viewportHeight);
-    return 1;
-}
-
-int SdlMapWindowToLogical(SDL_Window *window, int windowX, int windowY,
-                             int *logicalX, int *logicalY)
-{
-    int viewportHeight;
-    int viewportLeft;
-    int viewportTop;
-    int viewportWidth;
-
-    if (window == 0 || logicalX == 0 || logicalY == 0)
-        return 0;
-    if (!SdlGetWindowViewport(window, &viewportLeft, &viewportTop,
-                                 &viewportWidth, &viewportHeight))
-        return 0;
-    *logicalX = SdlScaleCoordinate(windowX - viewportLeft, viewportWidth,
-                                      SDL_FRAME_WIDTH);
-    *logicalY = SdlScaleCoordinate(windowY - viewportTop, viewportHeight,
-                                      SDL_FRAME_HEIGHT);
-    return 1;
+    return SdlWindowToLogical(&g_display, window, windowX, windowY, logicalX, logicalY);
 }

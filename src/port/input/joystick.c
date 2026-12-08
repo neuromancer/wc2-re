@@ -7,16 +7,27 @@
 #include "joystick_internal.h"
 #include "pad_bindings.h"
 
+static void SdlJoystickSlotChanged(void *context, int slot, int deviceIndex);
 static SdlJoystickDevice g_aSdlJoystickDevices[2];
+static SdlJoystickSlots g_stSdlJoystickSlots = {
+    g_aSdlJoystickDevices, SDL_arraysize(g_aSdlJoystickDevices), SdlJoystickSlotChanged, NULL
+};
+static struct {
+    Uint8 hatState;
+    /* A raw joystick's second hat, which only the Custom mode reads. */
+    Uint8 secondHatState;
+    /* Mapped controllers' analog triggers, as pressed buttons: bit 0 LT,
+       bit 1 RT. Polling and events latch them separately. */
+    Uint8 triggersHeld;
+    Uint8 triggersPressed;
+} g_aSdlJoystickLatches[SDL_arraysize(g_aSdlJoystickDevices)];
 static int g_bSdlJoystickDebug;
 static int g_bSdlJoystickInputStarted;
 static int g_bSdlJoystickSpaceflightActive;
 static int g_bSdlTwoAxisModifierActive;
 static int g_nSdlCommunicationMenuSelection;
-static SDL_JoystickID g_nSdlPreferredJoystickInstance = -1;
-static SDL_JoystickGUID g_stSdlPreferredJoystickGuid;
 static char *g_pszSdlPreferredJoystickPath;
-static int g_bSdlPreferredJoystickGuidUnique;
+static SdlJoystickSelection g_stSdlJoystickSelection = { .instanceId = -1 };
 static SdlJoystickMode g_eSdlJoystickMode;
 /* A preset mode's source, the Steam Deck or the Steam Controller; Automatic
  * in the other modes. */
@@ -61,7 +72,6 @@ int SdlJoystickInFlight(void)
     return g_bSdlJoystickSpaceflightActive;
 }
 
-static void SdlCloseJoystick(SdlJoystickDevice *device);
 static void SdlRefreshJoysticks(void);
 
 int SdlSetJoystickDeadZone(int percent)
@@ -77,8 +87,6 @@ short SdlGetJoystickDeadZoneSteps(void)
 {
     return (short)SdlJoystickDeadZoneSteps(g_nSdlJoystickDeadZone);
 }
-
-static void SdlRefreshJoysticks(void);
 
 /* A missing joystick samples as 0xffff, a position, not as -1. A joystick
  * chosen in the launcher takes slot 0 (SdlRefreshJoysticks); a calibration
@@ -165,20 +173,18 @@ static int SdlPadRawSource(void)
         SdlPadSource() == SDL_PAD_SOURCE_JOYSTICK;
 }
 
-/* SDL reads a Steam Controller itself only when asked, as Steam usually
- * does; its source asks. */
-static void SdlUseSteamControllerDriver(void)
+static void SdlApplyJoystickSource(void)
 {
+    /* SDL reads a Steam Controller outside Steam only when asked. */
     if (g_eSdlJoystickMode == SDL_JOYSTICK_CUSTOM &&
         SdlPadSource() == SDL_PAD_SOURCE_STEAM_CONTROLLER)
         SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAM, "1");
+    if (SdlSetJoystickRaw(&g_stSdlJoystickSlots, SdlPadRawSource()) && g_bSdlJoystickInputStarted)
+        SdlRefreshJoysticks();
 }
 
 int SdlSetJoystickMode(const char *name)
 {
-    int wasRaw = SdlPadRawSource();
-    int slot;
-
     if (strcmp(name, "original") == 0)
         g_eSdlJoystickMode = SDL_JOYSTICK_ORIGINAL;
     else if (strcmp(name, "4button-2axis") == 0)
@@ -193,31 +199,16 @@ int SdlSetJoystickMode(const char *name)
     g_nSdlPadPreset = strcmp(name, "steam-deck") == 0 ? SDL_PAD_SOURCE_STEAM_DECK
         : strcmp(name, "steam-controller") == 0 ? SDL_PAD_SOURCE_STEAM_CONTROLLER
         : SDL_PAD_SOURCE_AUTO;
-    SdlUseSteamControllerDriver();
-    if (wasRaw != SdlPadRawSource()) {
-        for (slot = 0; slot < 2; slot++)
-            SdlCloseJoystick(&g_aSdlJoystickDevices[slot]);
-        if (g_bSdlJoystickInputStarted)
-            SdlRefreshJoysticks();
-    }
+    SdlApplyJoystickSource();
     return 1;
 }
 
 int SdlSetJoystickSource(int source)
 {
-    int wasRaw = SdlPadRawSource();
-    int slot;
-
     if (source < SDL_PAD_SOURCE_AUTO || source > SDL_PAD_SOURCE_STEAM_CONTROLLER)
         return 0;
     g_nSdlJoystickSource = source;
-    SdlUseSteamControllerDriver();
-    if (wasRaw != SdlPadRawSource()) {
-        for (slot = 0; slot < 2; slot++)
-            SdlCloseJoystick(&g_aSdlJoystickDevices[slot]);
-        if (g_bSdlJoystickInputStarted)
-            SdlRefreshJoysticks();
-    }
+    SdlApplyJoystickSource();
     return 1;
 }
 
@@ -254,16 +245,17 @@ void SdlSetPreferredJoystick(SDL_JoystickID instanceId,
                                  const char *guid, const char *path,
                                  int guidUnique)
 {
-    g_nSdlPreferredJoystickInstance = instanceId;
-    g_stSdlPreferredJoystickGuid = SDL_JoystickGetGUIDFromString(guid);
+    g_stSdlJoystickSelection.instanceId = instanceId;
+    g_stSdlJoystickSelection.guid = SDL_JoystickGetGUIDFromString(guid);
     SDL_free(g_pszSdlPreferredJoystickPath);
     g_pszSdlPreferredJoystickPath = path[0] != '\0' ? SDL_strdup(path) : 0;
-    g_bSdlPreferredJoystickGuidUnique = guidUnique;
+    g_stSdlJoystickSelection.path = g_pszSdlPreferredJoystickPath;
+    g_stSdlJoystickSelection.uniqueGuid = guidUnique;
 }
 
 int SdlHasPreferredJoystick(void)
 {
-    return g_nSdlPreferredJoystickInstance >= 0;
+    return g_stSdlJoystickSelection.instanceId >= 0;
 }
 
 void SdlLogJoystickEvent(const SDL_Event *event)
@@ -315,89 +307,17 @@ void SdlLogJoystickEvent(const SDL_Event *event)
     fflush(stdout);
 }
 
-static void SdlCloseJoystick(SdlJoystickDevice *device)
+static void SdlJoystickSlotChanged(void *context, int slot, int deviceIndex)
 {
-    SdlCloseJoystickRumble((int)(device - g_aSdlJoystickDevices));
-    if (device->controller != 0)
-        SDL_GameControllerClose(device->controller);
-    else if (device->joystick != 0)
-        SDL_JoystickClose(device->joystick);
-    device->controller = 0;
-    device->joystick = 0;
-    device->instanceId = -1;
-    device->hatState = SDL_HAT_CENTERED;
-    device->secondHatState = SDL_HAT_CENTERED;
-    device->triggersHeld = 0;
-    device->triggersPressed = 0;
-}
+    const SdlJoystickDevice *device = SdlJoystickInSlot(slot);
+    SDL_Joystick *joystick = device->joystick;
 
-static int SdlFindJoystick(SDL_JoystickID instanceId)
-{
-    int slot;
-
-    slot = 0;
-    while (slot < 2) {
-        if (g_aSdlJoystickDevices[slot].joystick != 0 &&
-            g_aSdlJoystickDevices[slot].instanceId == instanceId)
-            return slot;
-        slot++;
-    }
-    return -1;
-}
-
-static int SdlFindFreeJoystickSlot(void)
-{
-    int slot;
-
-    slot = 0;
-    while (slot < 2) {
-        if (g_aSdlJoystickDevices[slot].joystick == 0)
-            return slot;
-        slot++;
-    }
-    return -1;
-}
-
-static void SdlOpenJoystick(int deviceIndex)
-{
-    SDL_GameController *controller;
-    SDL_Joystick *joystick;
-    SDL_JoystickID instanceId;
-    SdlJoystickDevice *device;
-    int slot;
-
-    instanceId = SDL_JoystickGetDeviceInstanceID(deviceIndex);
-    if (instanceId < 0 || SdlFindJoystick(instanceId) != -1)
+    (void)context;
+    if (deviceIndex < 0) {
+        SdlCloseJoystickRumble(slot);
+        SDL_zero(g_aSdlJoystickLatches[slot]);
         return;
-    slot = SdlFindFreeJoystickSlot();
-    if (slot == -1)
-        return;
-
-    controller = 0;
-    joystick = 0;
-    if (SDL_IsGameController(deviceIndex) &&
-        !SdlPadRawSource()) {
-        controller = SDL_GameControllerOpen(deviceIndex);
-        if (controller != 0)
-            joystick = SDL_GameControllerGetJoystick(controller);
     }
-    if (joystick == 0) {
-        if (controller != 0)
-            SDL_GameControllerClose(controller);
-        controller = 0;
-        joystick = SDL_JoystickOpen(deviceIndex);
-    }
-    if (joystick == 0)
-        return;
-
-    device = &g_aSdlJoystickDevices[slot];
-    device->controller = controller;
-    device->joystick = joystick;
-    device->instanceId = SDL_JoystickInstanceID(joystick);
-    device->hatState = SDL_HAT_CENTERED;
-    device->secondHatState = SDL_HAT_CENTERED;
-    device->triggersHeld = 0;
-    device->triggersPressed = 0;
     SdlOpenJoystickRumble(slot, joystick);
     if (g_bSdlJoystickDebug) {
         const char *name = SDL_JoystickName(joystick);
@@ -406,7 +326,7 @@ static void SdlOpenJoystick(int deviceIndex)
                "SDL type %d (preference %d), %d axes, %d buttons, %d hats\n",
                slot, name != 0 ? name : "unknown",
                (int)device->instanceId,
-               controller != 0 ? "mapped controller" : "raw joystick",
+               device->controller != 0 ? "mapped controller" : "raw joystick",
                (int)SDL_JoystickGetType(joystick), SdlJoystickPreference(deviceIndex),
                SDL_JoystickNumAxes(joystick),
                SDL_JoystickNumButtons(joystick),
@@ -415,153 +335,25 @@ static void SdlOpenJoystick(int deviceIndex)
     }
 }
 
-static int SdlFindPreferredJoystick(int deviceCount)
-{
-    SDL_JoystickGUID guid;
-    const char *path;
-    int deviceIndex;
-    int candidate;
-    int matches;
-
-    if (!SdlHasPreferredJoystick())
-        return -1;
-    /* An attached device keeps its instance ID even if other devices leave. */
-    for (deviceIndex = 0; deviceIndex < deviceCount; deviceIndex++) {
-        if (SDL_JoystickGetDeviceInstanceID(deviceIndex) ==
-            g_nSdlPreferredJoystickInstance)
-            return deviceIndex;
-    }
-
-    candidate = -1;
-    matches = 0;
-    for (deviceIndex = 0; deviceIndex < deviceCount; deviceIndex++) {
-        guid = SDL_JoystickGetDeviceGUID(deviceIndex);
-        if (memcmp(&guid, &g_stSdlPreferredJoystickGuid, sizeof(guid)) != 0)
-            continue;
-        path = 0;
-#if SDL_VERSION_ATLEAST(2, 24, 0)
-        path = SDL_JoystickPathForIndex(deviceIndex);
-#endif
-        if (g_pszSdlPreferredJoystickPath != 0 && path != 0 &&
-            strcmp(path, g_pszSdlPreferredJoystickPath) == 0)
-            return deviceIndex;
-        candidate = deviceIndex;
-        matches++;
-    }
-    /* A GUID identifies a model, not an individual unit. Only use it alone
-     * if that model was unique in the launcher and is still unambiguous. */
-    return g_bSdlPreferredJoystickGuidUnique && matches == 1 ? candidate : -1;
-}
-
 static void SdlRefreshJoysticks(void)
 {
-    SdlJoystickDevice *device;
-    int deviceCount;
-    int deviceIndex;
-    int preferredIndex;
-    int preference;
-    int slot;
-
-    SDL_LockJoysticks();
-    slot = 0;
-    while (slot < 2) {
-        device = &g_aSdlJoystickDevices[slot];
-        if (device->joystick != 0 &&
-            SDL_JoystickGetAttached(device->joystick) == SDL_FALSE)
-            SdlCloseJoystick(device);
-        slot++;
-    }
-
-    deviceCount = SDL_NumJoysticks();
-    preferredIndex = SdlFindPreferredJoystick(deviceCount);
-    if (preferredIndex >= 0) {
-        g_nSdlPreferredJoystickInstance =
-            SDL_JoystickGetDeviceInstanceID(preferredIndex);
-        if (g_aSdlJoystickDevices[0].joystick == 0 ||
-            g_aSdlJoystickDevices[0].instanceId != g_nSdlPreferredJoystickInstance) {
-            /* Reclaim the primary slot even when fallback devices filled both
-             * slots during a disconnection. Rebuild the secondary in preference order. */
-            for (slot = 0; slot < 2; slot++)
-                SdlCloseJoystick(&g_aSdlJoystickDevices[slot]);
-            g_bSdlTwoAxisModifierActive = 0;
-            SdlOpenJoystick(preferredIndex);
-        }
-    }
-    /* Sticks and gamepads before throttles, wheels and pedals. */
-    for (preference = 0; preference < SDL_JOYSTICK_PREFERENCES; preference++) {
-        deviceIndex = 0;
-        while (deviceIndex < deviceCount &&
-               SdlFindFreeJoystickSlot() != -1) {
-            if (SdlJoystickPreference(deviceIndex) == preference)
-                SdlOpenJoystick(deviceIndex);
-            deviceIndex++;
-        }
-    }
-    SDL_UnlockJoysticks();
+    if (SdlRefreshJoystickSlots(&g_stSdlJoystickSlots, &g_stSdlJoystickSelection,
+                                SDL_arraysize(g_aSdlJoystickDevices)))
+        g_bSdlTwoAxisModifierActive = 0;
 }
 
-Sint16 SdlReadJoystickAxis(
-    const SdlJoystickDevice *device, int axis)
+Uint8 SdlJoystickHatState(const SdlJoystickDevice *device)
 {
-    SDL_GameControllerAxis controllerAxis;
-
-    if (device->joystick == 0)
-        return 0;
-    if (device->controller != 0) {
-        switch (axis) {
-        case 0:
-            controllerAxis = SDL_CONTROLLER_AXIS_LEFTX;
-            break;
-        case 1:
-            controllerAxis = SDL_CONTROLLER_AXIS_LEFTY;
-            break;
-        case 2:
-            controllerAxis = SDL_CONTROLLER_AXIS_RIGHTX;
-            break;
-        case 3:
-            controllerAxis = SDL_CONTROLLER_AXIS_RIGHTY;
-            break;
-        default:
-            return 0;
-        }
-        return SDL_GameControllerGetAxis(device->controller,
-                                         controllerAxis);
-    }
-    if (SDL_JoystickNumAxes(device->joystick) <= axis)
-        return 0;
-    return SDL_JoystickGetAxis(device->joystick, axis);
+    return g_aSdlJoystickLatches[device - g_aSdlJoystickDevices].hatState;
 }
 
 static int SdlReadJoystickButton(
     const SdlJoystickDevice *device, int button)
 {
-    SDL_GameControllerButton controllerButton;
-
-    if (device->joystick == 0)
+    if (device->controller != NULL && (button < 0 || button > 3))
         return 0;
-    if (device->controller != 0) {
-        switch (button) {
-        case 0:
-            controllerButton = SDL_CONTROLLER_BUTTON_A;
-            break;
-        case 1:
-            controllerButton = SDL_CONTROLLER_BUTTON_B;
-            break;
-        case 2:
-            controllerButton = SDL_CONTROLLER_BUTTON_X;
-            break;
-        case 3:
-            controllerButton = SDL_CONTROLLER_BUTTON_Y;
-            break;
-        default:
-            return 0;
-        }
-        return SDL_GameControllerGetButton(device->controller,
-                                           controllerButton) != 0;
-    }
-    if (SDL_JoystickNumButtons(device->joystick) <= button)
-        return 0;
-    return SDL_JoystickGetButton(device->joystick, button) != 0;
+    return SdlJoystickControlHeld(device, device->controller != NULL ? button : SDL_PAD_STICK_BUTTON + button,
+                                  SDL_PAD_SOURCE_AUTO);
 }
 
 /* Mapped controllers report LT and RT as axes, 0 to 32767: past half travel
@@ -586,14 +378,15 @@ static int SdlLatchTrigger(Uint8 *latch, Uint8 bit, Sint16 value)
  * button 1 (B: missile, or the original roll/throttle modifier). */
 int SdlReadJoystickTrigger(SdlJoystickDevice *device, int button)
 {
+    int slot = (int)(device - g_aSdlJoystickDevices);
     Uint8 bit = button == 0 ? 2 : button == 1 ? 1 : 0;
 
     if (device->controller == 0 || bit == 0)
         return 0;
-    SdlLatchTrigger(&device->triggersHeld, bit,
+    SdlLatchTrigger(&g_aSdlJoystickLatches[slot].triggersHeld, bit,
         SDL_GameControllerGetAxis(device->controller, bit == 2 ?
             SDL_CONTROLLER_AXIS_TRIGGERRIGHT : SDL_CONTROLLER_AXIS_TRIGGERLEFT));
-    return (device->triggersHeld & bit) != 0;
+    return (g_aSdlJoystickLatches[slot].triggersHeld & bit) != 0;
 }
 
 BOOL SdlReadJoystick(unsigned int deviceIndex, JOYINFO *information)
@@ -883,42 +676,8 @@ static int SdlControllerButtonIndex(int button)
 {
     int source = SdlPadSource();
 
-    if (g_eSdlJoystickMode == SDL_JOYSTICK_CUSTOM &&
-        (source == SDL_PAD_SOURCE_STEAM_DECK || source == SDL_PAD_SOURCE_STEAM_CONTROLLER) &&
-        button >= SDL_CONTROLLER_BUTTON_PADDLE1 && button <= SDL_CONTROLLER_BUTTON_PADDLE4)
-        return SdlPresetPaddleControl(source, button - SDL_CONTROLLER_BUTTON_PADDLE1);
-    switch ((SDL_GameControllerButton)button) {
-    case SDL_CONTROLLER_BUTTON_A:
-        return SDL_JOYSTICK_BUTTON_A;
-    case SDL_CONTROLLER_BUTTON_B:
-        return SDL_JOYSTICK_BUTTON_B;
-    case SDL_CONTROLLER_BUTTON_X:
-        return SDL_JOYSTICK_BUTTON_X;
-    case SDL_CONTROLLER_BUTTON_Y:
-        return SDL_JOYSTICK_BUTTON_Y;
-    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
-        return SDL_JOYSTICK_BUTTON_LEFT_SHOULDER;
-    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:
-        return SDL_JOYSTICK_BUTTON_RIGHT_SHOULDER;
-    case SDL_CONTROLLER_BUTTON_BACK:
-        return SDL_JOYSTICK_BUTTON_BACK;
-    case SDL_CONTROLLER_BUTTON_START:
-        return SDL_JOYSTICK_BUTTON_START;
-    case SDL_CONTROLLER_BUTTON_LEFTSTICK:
-        return SDL_JOYSTICK_BUTTON_LEFT_STICK;
-    case SDL_CONTROLLER_BUTTON_RIGHTSTICK:
-        return SDL_JOYSTICK_BUTTON_RIGHT_STICK;
-    case SDL_CONTROLLER_BUTTON_DPAD_UP:
-        return SDL_JOYSTICK_BUTTON_DPAD_UP;
-    case SDL_CONTROLLER_BUTTON_DPAD_DOWN:
-        return SDL_JOYSTICK_BUTTON_DPAD_DOWN;
-    case SDL_CONTROLLER_BUTTON_DPAD_LEFT:
-        return SDL_JOYSTICK_BUTTON_DPAD_LEFT;
-    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
-        return SDL_JOYSTICK_BUTTON_DPAD_RIGHT;
-    default:
-        return -1;
-    }
+    return SdlControllerButtonControl((SDL_GameControllerButton)button,
+        g_eSdlJoystickMode == SDL_JOYSTICK_CUSTOM ? source : SDL_PAD_SOURCE_AUTO);
 }
 
 void SdlQueueScanCodePress(unsigned short scanCode)
@@ -1076,7 +835,7 @@ void SdlHandleJoystickButtonEvent(SDL_JoystickID instanceId,
     int custom;
     int slot;
 
-    slot = SdlFindJoystick(instanceId);
+    slot = SdlFindJoystickSlot(&g_stSdlJoystickSlots, instanceId);
     if (slot == -1 || slot != (int)g_8_nActiveInputDeviceWord)
         return;
     device = &g_aSdlJoystickDevices[slot];
@@ -1171,23 +930,23 @@ void SdlHandleJoystickTriggerEvent(SDL_JoystickID instanceId, Uint8 axis,
 
     bit = axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT ? 2 :
         axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT ? 1 : 0;
-    slot = SdlFindJoystick(instanceId);
+    slot = SdlFindJoystickSlot(&g_stSdlJoystickSlots, instanceId);
     if (bit == 0 || slot == -1)
         return;
     device = &g_aSdlJoystickDevices[slot];
     if (device->controller == 0 ||
-        !SdlLatchTrigger(&device->triggersPressed, bit, value))
+        !SdlLatchTrigger(&g_aSdlJoystickLatches[slot].triggersPressed, bit, value))
         return;
     /* The Custom mode's triggers are buttons of their own in flight, or
        axes that SdlApplyPadFlightControls reads. */
     if (g_eSdlJoystickMode == SDL_JOYSTICK_CUSTOM && SdlSpaceflightInputActive()) {
-        if ((device->triggersPressed & bit) != 0 && slot == g_8_nActiveInputDeviceWord)
+        if ((g_aSdlJoystickLatches[slot].triggersPressed & bit) != 0 && slot == g_8_nActiveInputDeviceWord)
             SdlPressPadControl(bit == 2 ? SDL_PAD_RIGHT_TRIGGER : SDL_PAD_LEFT_TRIGGER);
         return;
     }
     SdlHandleJoystickButtonEvent(instanceId,
         bit == 2 ? SDL_CONTROLLER_BUTTON_A : SDL_CONTROLLER_BUTTON_B,
-        (device->triggersPressed & bit) != 0, 1);
+        (g_aSdlJoystickLatches[slot].triggersPressed & bit) != 0, 1);
 }
 
 void SdlHandleJoystickHatEvent(SDL_JoystickID instanceId,
@@ -1202,7 +961,7 @@ void SdlHandleJoystickHatEvent(SDL_JoystickID instanceId,
     int direction;
     int slot;
 
-    slot = SdlFindJoystick(instanceId);
+    slot = SdlFindJoystickSlot(&g_stSdlJoystickSlots, instanceId);
     if (slot == -1 || slot != g_8_nActiveInputDeviceWord ||
         hat >= SDL_PAD_STICK_HATS)
         return;
@@ -1210,7 +969,7 @@ void SdlHandleJoystickHatEvent(SDL_JoystickID instanceId,
     if (device->controller != 0)
         return;
 
-    state = hat == 0 ? &device->hatState : &device->secondHatState;
+    state = hat == 0 ? &g_aSdlJoystickLatches[slot].hatState : &g_aSdlJoystickLatches[slot].secondHatState;
     pressed = (value & ~*state);
     *state = value;
     /* The Custom mode's flight binds both hats' directions; the first hat
@@ -1265,9 +1024,9 @@ void SdlHandleJoystickDeviceEvent(Uint32 type, Sint32 which)
     int slot;
 
     if (type == SDL_JOYDEVICEREMOVED) {
-        slot = SdlFindJoystick((SDL_JoystickID)which);
+        slot = SdlFindJoystickSlot(&g_stSdlJoystickSlots, (SDL_JoystickID)which);
         if (slot != -1)
-            SdlCloseJoystick(&g_aSdlJoystickDevices[slot]);
+            SdlCloseJoystickSlot(&g_stSdlJoystickSlots, slot);
     }
     SdlRefreshJoysticks();
     if (type == SDL_JOYDEVICEADDED &&
@@ -1283,7 +1042,7 @@ void SdlShutdownJoysticks(void)
 
     slot = 0;
     while (slot < 2) {
-        SdlCloseJoystick(&g_aSdlJoystickDevices[slot]);
+        SdlCloseJoystickSlot(&g_stSdlJoystickSlots, slot);
         slot++;
     }
     g_bSdlJoystickInputStarted = 0;
@@ -1292,6 +1051,7 @@ void SdlShutdownJoysticks(void)
     g_nSdlCommunicationMenuSelection = 0;
     SDL_free(g_pszSdlPreferredJoystickPath);
     g_pszSdlPreferredJoystickPath = 0;
-    g_nSdlPreferredJoystickInstance = -1;
-    g_bSdlPreferredJoystickGuidUnique = 0;
+    g_stSdlJoystickSelection.instanceId = -1;
+    g_stSdlJoystickSelection.path = g_pszSdlPreferredJoystickPath;
+    g_stSdlJoystickSelection.uniqueGuid = 0;
 }

@@ -187,7 +187,7 @@ MODERN_LZO_LIBS = $(shell pkg-config --libs lzo2 2>/dev/null)
 # Windows, which needs SDL2main.a to supply a WinMain wrapper.  The port has
 # its own main and calls SDL_SetMainReady() itself, so the rename is only a
 # way to fail the link.
-MODERN_CPPFLAGS = -DSDL_PORT=1 -DSDL_MAIN_HANDLED -Iinclude -Isrc/port \
+MODERN_CPPFLAGS = -DSDL_PORT=1 -DSDL_MAIN_HANDLED -Iinclude -Isrc/port -Isdl2-re/include \
 	$(MODERN_SDL_CFLAGS) \
 	$(MODERN_LZO_CFLAGS) $(addprefix -I,$(MODERN_LZO_INCLUDEDIR))
 # The reconstruction reproduces MSVC 4.1's tolerance for mismatched pointer
@@ -494,13 +494,10 @@ MODERN_GAME_HOST_SRCS = \
 	src/port/game/towns_text.c \
 	src/port/input/events.c \
 	src/port/input/flight_input.c \
-	src/port/graphics/gl_functions.c \
 	src/port/graphics/gl_renderer.c \
 	src/port/graphics/hires_hud.c \
 	src/port/graphics/interpolation.c \
-	src/port/graphics/png.c \
 	src/port/graphics/screenshot.c \
-	src/port/platform/folders.c \
 	src/port/input/joystick.c \
 	src/port/input/pad_controls.c \
 	src/port/input/pad_text.c \
@@ -556,33 +553,17 @@ MODERN_GUI_BUILD_TYPE ?= Release
 MODERN_TRANSLATION_LANGUAGES = es pl
 MODERN_TRANSLATIONS = \
 	$(MODERN_TRANSLATION_LANGUAGES:%=$(MODERN_OUT_DIR)/translations/%.dat)
+MODERN_SHARED_SRCS = $(addprefix sdl2-re/src/,audio.c devices.c keys.c sync.c gl_functions.c png.c folders.c viewport.c)
+MODERN_SHARED_OBJS = $(patsubst %.c,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_SHARED_SRCS))
 MODERN_GUI_SRCS = \
-	src/port/input/pad_bindings.h \
-	src/port/input/joystick_calibration.h \
-	$(MODERN_GUI_SOURCE_DIR)/launcher_axes.cpp \
-	$(MODERN_GUI_SOURCE_DIR)/launcher_axes.h \
-	$(wildcard $(MODERN_GUI_SOURCE_DIR)/generic-*.svg) \
-	$(wildcard translations/*/LC_MESSAGES/*.po) \
-	$(wildcard third_party/sc-controller/images/*.svg third_party/sc-controller/images/*/*.svg) \
-	$(wildcard third_party/steam-deck/*.svg) \
-	$(MODERN_GUI_SOURCE_DIR)/CMakeLists.txt \
-	$(MODERN_GUI_SOURCE_DIR)/calibration.slint \
-	$(MODERN_GUI_SOURCE_DIR)/controls.slint \
-	$(MODERN_GUI_SOURCE_DIR)/control_connector.slint \
-	$(MODERN_GUI_SOURCE_DIR)/steamcontroller.slint \
-	$(MODERN_GUI_SOURCE_DIR)/steamdeck.slint \
-	$(MODERN_GUI_SOURCE_DIR)/steamdeck-top.svg \
-	$(MODERN_GUI_SOURCE_DIR)/launcher.cpp \
-	$(MODERN_GUI_SOURCE_DIR)/launcher.slint \
-	$(MODERN_GUI_SOURCE_DIR)/launcher_api.h \
-	$(MODERN_GUI_SOURCE_DIR)/launcher_config.cpp \
-	$(MODERN_GUI_SOURCE_DIR)/launcher_config.h \
-	$(MODERN_GUI_SOURCE_DIR)/launcher_joystick.cpp \
-	$(MODERN_GUI_SOURCE_DIR)/launcher_joystick.h \
-	$(MODERN_GUI_SOURCE_DIR)/launcher_paths.cpp \
-	$(MODERN_GUI_SOURCE_DIR)/launcher_paths.h \
-	$(MODERN_GUI_SOURCE_DIR)/slint_static.h \
-	$(MODERN_GUI_SOURCE_DIR)/wc2_logo.h
+	src/port/input/pad_bindings.h src/port/input/joystick_calibration.h \
+	$(wildcard $(MODERN_GUI_SOURCE_DIR)/*.cpp $(MODERN_GUI_SOURCE_DIR)/*.h $(MODERN_GUI_SOURCE_DIR)/*.slint) \
+	$(MODERN_GUI_SOURCE_DIR)/CMakeLists.txt sdl2-re/CMakeLists.txt sdl2-re/ui/CMakeLists.txt \
+	sdl2-re/packaging/build-launcher.sh \
+	$(MODERN_SHARED_SRCS) $(wildcard sdl2-re/src/*.cpp sdl2-re/include/sdl2-re/*.h) \
+	sdl2-re/ui/launcher_platform.cpp $(wildcard sdl2-re/ui/*.slint sdl2-re/ui/*.svg sdl2-re/ui/*.h) sdl2-re/third_party/stb/stb_image_write.h \
+	$(wildcard sdl2-re/third_party/sc-controller/images/*.svg sdl2-re/third_party/sc-controller/images/*/*.svg) \
+	$(wildcard sdl2-re/third_party/steam-deck/*.svg translations/*/LC_MESSAGES/*.po)
 
 MODERN_GAMEPLAY_OBJS = \
 	$(patsubst src/%.c,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_GAMEPLAY_SRCS)) \
@@ -615,6 +596,7 @@ MODERN_GUI_CMAKE_OBJECTS = $(shell cygpath -m $(abspath $(MODERN_GUI_GAME_OBJS))
 endif
 MODERN_LAUNCHER_OBJ = $(patsubst src/%.c,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_LAUNCHER_SRC))
 MODERN_DEPFILES = \
+	$(MODERN_SHARED_OBJS:.o=.d) \
 	$(MODERN_GAMEPLAY_OBJS:.o=.d) \
 	$(MODERN_IX_OBJS:.o=.d) \
 	$(MODERN_BASE_HOST_OBJS:.o=.d) \
@@ -652,8 +634,8 @@ update-launcher-translations:
 	@mkdir -p $(MODERN_OUT_DIR)
 	$(SLINT_TR_EXTRACTOR) --package-name wc2-re -o $(MODERN_OUT_DIR)/launcher.pot \
 		$(MODERN_GUI_SOURCE_DIR)/launcher.slint $(MODERN_GUI_SOURCE_DIR)/controls.slint \
-		$(MODERN_GUI_SOURCE_DIR)/calibration.slint $(MODERN_GUI_SOURCE_DIR)/steamdeck.slint \
-		$(MODERN_GUI_SOURCE_DIR)/steamcontroller.slint
+		sdl2-re/ui/controls.slint sdl2-re/ui/calibration.slint sdl2-re/ui/steamdeck.slint \
+		sdl2-re/ui/steamcontroller.slint
 	for language in $(MODERN_TRANSLATION_LANGUAGES); do \
 		msgmerge --update --backup=none --no-fuzzy-matching --no-wrap \
 			translations/$$language/LC_MESSAGES/launcher.po \
@@ -684,18 +666,16 @@ $(MODERN_GUI_TARGET): $(MODERN_GUI_GAME_OBJS) $(MODERN_GUI_SRCS) $(MODERN_TRANSL
 			> $(MODERN_GUI_BUILD_DIR)/moved-cmake-args; \
 		rm -f $(MODERN_GUI_BUILD_DIR)/CMakeCache.txt; \
 	fi
-	$(MODERN_CMAKE) -S $(MODERN_GUI_SOURCE_DIR) \
-		-B $(MODERN_GUI_BUILD_DIR) \
+	CMAKE="$(MODERN_CMAKE)" CMAKE_BUILD_TYPE="$(MODERN_GUI_BUILD_TYPE)" \
+		SDL2_RE_LAUNCHER_SOURCE="$(MODERN_GUI_SOURCE_DIR)" \
+		sdl2-re/packaging/build-launcher.sh "$(MODERN_GUI_BUILD_DIR)" wc2-modern-gui \
+		-DCMAKE_C_COMPILER="$(MODERN_CC)" \
 		-DCMAKE_CXX_COMPILER="$(MODERN_CXX)" \
-		-DCMAKE_BUILD_TYPE=$(MODERN_GUI_BUILD_TYPE) \
 		-DWC2_GAME_OBJECTS="$(subst $(MODERN_SPACE),;,$(MODERN_GUI_CMAKE_OBJECTS))" \
 		-DWC2_GAME_SANITIZERS=$(if $(MODERN_SANITIZER_FLAGS),ON,OFF) \
 		-DWC2_GUI_OUTPUT_DIRECTORY=$(abspath $(MODERN_OUT_DIR)) \
 		$$(cat $(MODERN_GUI_BUILD_DIR)/moved-cmake-args 2>/dev/null)
 	@rm -f $(MODERN_GUI_BUILD_DIR)/moved-cmake-args
-	CARGO_PROFILE_RELEASE_LTO=false \
-		$(MODERN_CMAKE) --build $(MODERN_GUI_BUILD_DIR) \
-		--config $(MODERN_GUI_BUILD_TYPE) --target wc2-modern-gui
 	@test -s $@
 
 modern-check-deps:
@@ -714,6 +694,11 @@ $(MODERN_STATIC_GUI_LAUNCHER_OBJ): \
 	$(MODERN_CC) $(MODERN_CPPFLAGS) $(MODERN_LAUNCHER_CPPFLAGS) $(MODERN_CFLAGS) \
 		$(MODERN_SECTION_FLAGS) $(MODERN_SANITIZER_FLAGS) \
 		$(MODERN_DEPFLAGS) -c $< -o $@
+
+$(MODERN_OUT_DIR)/obj/sdl2-re/%.o: sdl2-re/%.c | modern-check-deps
+	@mkdir -p $(@D)
+	$(MODERN_CC) $(MODERN_CPPFLAGS) $(MODERN_CFLAGS) $(MODERN_SECTION_FLAGS) \
+		$(MODERN_SANITIZER_FLAGS) $(MODERN_DEPFLAGS) -c $< -o $@
 
 $(MODERN_OUT_DIR)/obj/%.o: src/%.c | modern-check-deps
 	@mkdir -p $(dir $@)
@@ -798,7 +783,7 @@ $(MODERN_OUT_DIR)/obj/personnel.o: MODERN_CPPFLAGS += \
 	-DHasSavedPilotCampaign=SdlRetailHasSavedPilotCampaign
 $(MODERN_OUT_DIR)/obj/personnel.o: Makefile
 
-$(MODERN_TARGET): \
+$(MODERN_TARGET): $(MODERN_SHARED_OBJS) \
 		$(MODERN_TRANSLATIONS) \
 		$(MODERN_LAUNCHER_OBJ) \
 		$(MODERN_BASE_HOST_OBJS) \
@@ -949,7 +934,7 @@ $(MODERN_OUT_DIR)/obj/fuzz/port/input/input.o: src/port/input/input.c | modern-c
 		-DSDL_GetTicks=SdlFlightProbeGetTicks -DSDL_Delay=SdlFlightProbeDelay \
 		$(MODERN_DEPFLAGS) -c $< -o $@
 
-$(MODERN_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX): $(MODERN_OUT_DIR)/obj/fuzz/flight.o \
+$(MODERN_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX): $(MODERN_SHARED_OBJS) $(MODERN_OUT_DIR)/obj/fuzz/flight.o \
 		$(MODERN_OUT_DIR)/obj/fuzz/port/input/events.o $(MODERN_OUT_DIR)/obj/fuzz/port/input/input.o \
 		$(filter-out $(MODERN_OUT_DIR)/obj/port/input/input.o,$(MODERN_BASE_HOST_OBJS)) \
 		$(filter-out $(MODERN_OUT_DIR)/obj/port/input/events.o,$(MODERN_GAME_HOST_OBJS)) \
@@ -961,7 +946,7 @@ $(MODERN_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX): $(MODERN_OUT_DIR)/obj/fuzz/
 # Sanitizer flag changes must not leave stale objects in the fuzz tree.
 $(MODERN_OUT_DIR)/obj/fuzz/flight.o $(MODERN_OUT_DIR)/obj/fuzz/port/input/events.o \
 		$(MODERN_OUT_DIR)/obj/fuzz/port/input/input.o $(MODERN_BASE_HOST_OBJS) \
-		$(MODERN_GAME_HOST_OBJS) $(MODERN_GAMEPLAY_OBJS) $(MODERN_IX_OBJS): Makefile
+		$(MODERN_GAME_HOST_OBJS) $(MODERN_GAMEPLAY_OBJS) $(MODERN_IX_OBJS) $(MODERN_SHARED_OBJS): Makefile
 endif
 
 -include $(MODERN_DEPFILES) $(MODERN_OUT_DIR)/obj/fuzz/flight.d \

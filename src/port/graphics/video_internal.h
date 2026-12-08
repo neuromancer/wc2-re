@@ -19,9 +19,7 @@ void SdlSetEgaDitherEnabled(int enabled);
 /* Hi-res HUD text in the enhanced renderer (wc1-re issue 29). */
 void SdlSetHiResHudFonts(int enabled);
 int SdlConfigureVideoWindow(Uint32 *windowFlags);
-void SdlCalculateOutputViewport(int width, int height, int *left,
-                                   int *bottom, int *viewportWidth,
-                                   int *viewportHeight);
+SDL_Rect SdlCalculateOutputViewport(int width, int height);
 int SdlMapLogicalToWindow(SDL_Window *window, int logicalX, int logicalY,
                              int *windowX, int *windowY);
 int SdlMapWindowToLogical(SDL_Window *window, int windowX, int windowY,

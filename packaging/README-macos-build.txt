@@ -6,8 +6,8 @@ and creates a disk image with an Applications shortcut. It bundles SDL2 and
 LZO2, includes their existing license notices, and uses ad-hoc code signing.
 The app is not notarized. No game data is included.
 
-Run on macOS with the command-line developer tools, Python 3.10+, and the
-normal modern-gui build dependencies (CMake, Rust, and pkg-config).
+Run on macOS with the command-line developer tools, Python 3.10+, Ninja, and
+the normal modern-gui build dependencies (CMake, Rust, and pkg-config).
 From the repository root, prepare libraries targeting macOS 15:
 
     export MACOSX_DEPLOYMENT_TARGET=15.0

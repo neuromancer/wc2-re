@@ -145,6 +145,10 @@ git submodule update --init --recursive
 make -j modern-gui
 ```
 
+The native port uses the `sdl2-re` submodule for SDL input, audio output, synchronization,
+graphics helpers and launcher controls. The submodule tracks `main`. To advance it to the
+latest shared revision, run `git submodule update --remote sdl2-re`. [Shared library](https://github.com/neuromancer/sdl2-re)
+
 This needs Python 3, a C/C++ compiler, the SDL2 and LZO2 development packages,
 CMake 3.21+, Rust 1.92+, and a C++20 compiler; the game is written to
 `out-modern/`. `make -j` rebuilds the original `WC2.EXE` with Microsoft Visual

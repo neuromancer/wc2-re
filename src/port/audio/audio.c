@@ -1,4 +1,5 @@
 #include "sdl_port.h"
+#include "sdl2-re/audio.h"
 
 static SDL_AudioDeviceID g_wAudioDevice;
 static SdlAudioMixer g_pAudioMixer;
@@ -30,8 +31,6 @@ int SdlStartAudio(SdlAudioMixer mixer,
         return TRUE;
     if (mixer == 0 || criticalSection == 0 || criticalSection->mutex == 0)
         return FALSE;
-    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
-        return FALSE;
     SDL_zero(desired);
     desired.freq = 22050;
     desired.format = AUDIO_S16SYS;
@@ -41,26 +40,21 @@ int SdlStartAudio(SdlAudioMixer mixer,
     g_pAudioMixer = mixer;
     g_pAudioCriticalSection = criticalSection;
     g_pAudioTick = tick;
-    g_wAudioDevice = SDL_OpenAudioDevice(0, 0, &desired, 0, 0);
+    g_wAudioDevice = SdlOpenAudioOutput(&desired);
     if (g_wAudioDevice == 0) {
         g_pAudioMixer = 0;
         g_pAudioCriticalSection = 0;
         g_pAudioTick = 0;
-        SDL_QuitSubSystem(SDL_INIT_AUDIO);
         return FALSE;
     }
-    SDL_PauseAudioDevice(g_wAudioDevice, 0);
     return TRUE;
 }
 
 void SdlStopAudio(void)
 {
-    if (g_wAudioDevice != 0) {
-        SDL_CloseAudioDevice(g_wAudioDevice);
-        g_wAudioDevice = 0;
-    }
+    SdlCloseAudioOutput(g_wAudioDevice);
+    g_wAudioDevice = 0;
     g_pAudioMixer = 0;
     g_pAudioCriticalSection = 0;
     g_pAudioTick = 0;
-    SDL_QuitSubSystem(SDL_INIT_AUDIO);
 }

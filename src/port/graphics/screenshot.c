@@ -1,14 +1,14 @@
 /* Screenshots: the picture as presented goes to a PNG in the screenshots
- * folder (platform/folders.c), named as ScummVM names its own, and a line in
+ * folder, named as ScummVM names its own, and a line in
  * the game's 8-row font says so for two seconds, drawn on a copy of the
  * frame. The renderers save the picture before drawing that line, so neither
  * the game nor any screenshot sees it. */
 #include "game.h"
 
 #include "video_internal.h"
-#include "graphics/png.h"
+#include "sdl2-re/png.h"
 #include "graphics/screenshot.h"
-#include "platform/folders.h"
+#include "sdl2-re/folders.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -63,9 +63,10 @@ void SdlSaveScreenshot(const unsigned char *pixels, int width, int height,
     char path[1200];
     char name[32];
     int number;
+    ptrdiff_t stride = (ptrdiff_t)width * 3;
 
     g_bScreenshotRequested = 0;
-    SdlGetScreenshotFolder(folder, sizeof(folder));
+    SdlGetScreenshotFolder("Wing Commander Screenshots", folder, sizeof(folder));
     /* The first free number, as ScummVM takes it, after the game's name. */
     for (number = 1; number < SDL_SCREENSHOT_LIMIT; number++) {
         SDL_snprintf(name, sizeof(name), "wc2-%05d.png", number);
@@ -74,8 +75,12 @@ void SdlSaveScreenshot(const unsigned char *pixels, int width, int height,
         if (!ScreenshotFileExists(path))
             break;
     }
+    if (bottomUp && pixels != NULL && height > 0) {
+        pixels += stride * (height - 1);
+        stride = -stride;
+    }
     if (number < SDL_SCREENSHOT_LIMIT &&
-        SdlWritePng(path, pixels, width, height, bottomUp)) {
+        SdlWritePng(path, pixels, width, height, 3, stride)) {
         SDL_snprintf(g_szScreenshotMessage, sizeof(g_szScreenshotMessage),
                      "Saved screenshot '%s'", name);
         fprintf(stderr, "Saved screenshot %s\n", path);

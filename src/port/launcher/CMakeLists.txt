@@ -7,128 +7,30 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# The launcher is linked into the modern-gui executable. Keep Slint itself
-# static and enable only the window backend and software renderer it needs.
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(SLINT_FEATURE_ACCESSIBILITY OFF CACHE BOOL "" FORCE)
-set(SLINT_FEATURE_INTERPRETER OFF CACHE BOOL "" FORCE)
-set(SLINT_FEATURE_RENDERER_FEMTOVG OFF CACHE BOOL "" FORCE)
-set(SLINT_FEATURE_RENDERER_SOFTWARE ON CACHE BOOL "" FORCE)
-set(SLINT_FEATURE_TESTING OFF CACHE BOOL "" FORCE)
-set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(NFD_BUILD_SDL2_TESTS OFF CACHE BOOL "" FORCE)
-set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
 set(WC2_GAME_OBJECTS "" CACHE STRING
     "Semicolon-separated game object files for the integrated launcher")
 option(WC2_GAME_SANITIZERS
     "Link the integrated executable with the development sanitizers" OFF)
-if(UNIX AND NOT APPLE)
-    # The portal backend avoids pulling GTK into the optional launcher.
-    set(NFD_PORTAL ON CACHE BOOL "" FORCE)
-endif()
-
-include(FetchContent)
-FetchContent_Declare(
-    Slint
-    GIT_REPOSITORY https://github.com/slint-ui/slint.git
-    GIT_TAG v1.18.1
-    GIT_SHALLOW TRUE
-    SOURCE_SUBDIR api/cpp
-)
-FetchContent_MakeAvailable(Slint)
-FetchContent_Declare(
-    NativeFileDialogExtended
-    GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
-    GIT_TAG v1.3.0
-    GIT_SHALLOW TRUE
-)
-FetchContent_MakeAvailable(NativeFileDialogExtended)
-
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WC2_SDL2 REQUIRED IMPORTED_TARGET sdl2)
+add_library(SDL2::SDL2 ALIAS PkgConfig::WC2_SDL2)
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../sdl2-re" sdl2-re EXCLUDE_FROM_ALL)
 
 add_library(wc2-slint-gui STATIC
     launcher.cpp
-    launcher_axes.cpp
-    launcher_axes.h
     launcher_config.cpp
     launcher_config.h
     launcher_joystick.cpp
     launcher_joystick.h
     launcher_paths.cpp
     launcher_paths.h
-    slint_static.h
     wc2_logo.h
 )
-target_link_libraries(wc2-slint-gui PRIVATE Slint::Slint nfd::nfd PkgConfig::WC2_SDL2)
 set_target_properties(wc2-slint-gui PROPERTIES
     SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/../../../translations"
     SLINT_TRANSLATION_DOMAIN launcher
 )
-# Embed images such as the controls window's SC Controller artwork; Slint's
-# C++ default would load them from the source tree at run time.
-set_property(TARGET wc2-slint-gui PROPERTY SLINT_EMBED_RESOURCES embed-files)
-slint_target_sources(wc2-slint-gui launcher.slint)
-
-if(UNIX AND NOT APPLE)
-    # Slint's static Rust library uses Fontconfig to find system fonts.
-    find_package(Fontconfig REQUIRED)
-    target_link_libraries(wc2-slint-gui PRIVATE Fontconfig::Fontconfig)
-endif()
-
-if(WIN32)
-    # Slint's Windows headers assume a DLL even with BUILD_SHARED_LIBS=OFF.
-    # With section garbage collection, lld can discard the imported accessors
-    # and leave calls pointing at the PE image base. Correct the declarations
-    # before either launcher.cpp or Slint's generated source includes them.
-    if(MSVC)
-        target_compile_options(wc2-slint-gui PRIVATE
-            "/FI${CMAKE_CURRENT_SOURCE_DIR}/slint_static.h"
-        )
-    else()
-        target_compile_options(wc2-slint-gui PRIVATE
-            -include "${CMAKE_CURRENT_SOURCE_DIR}/slint_static.h"
-        )
-    endif()
-    # DirectInput describes joysticks' axes (launcher_axes.cpp).
-    target_link_libraries(wc2-slint-gui PRIVATE
-        dinput8
-        dxguid
-        imm32
-        ole32
-        shell32
-        uuid
-        uxtheme
-    )
-endif()
-
-# Corrosion cannot propagate framework metadata out of a Rust static library.
-# These are the native frameworks used by Slint's macOS winit backend.
-if(APPLE)
-    find_library(APPKIT_FRAMEWORK AppKit REQUIRED)
-    find_library(CARBON_FRAMEWORK Carbon REQUIRED)
-    find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
-    find_library(COREGRAPHICS_FRAMEWORK CoreGraphics REQUIRED)
-    find_library(CORESERVICES_FRAMEWORK CoreServices REQUIRED)
-    find_library(CORETEXT_FRAMEWORK CoreText REQUIRED)
-    find_library(COREVIDEO_FRAMEWORK CoreVideo REQUIRED)
-    find_library(FOUNDATION_FRAMEWORK Foundation REQUIRED)
-    # IOKit describes joysticks' axes (launcher_axes.cpp).
-    find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
-    find_library(QUARTZCORE_FRAMEWORK QuartzCore REQUIRED)
-    target_link_libraries(wc2-slint-gui PRIVATE
-        ${APPKIT_FRAMEWORK}
-        ${CARBON_FRAMEWORK}
-        ${COREFOUNDATION_FRAMEWORK}
-        ${COREGRAPHICS_FRAMEWORK}
-        ${CORESERVICES_FRAMEWORK}
-        ${CORETEXT_FRAMEWORK}
-        ${COREVIDEO_FRAMEWORK}
-        ${FOUNDATION_FRAMEWORK}
-        ${IOKIT_FRAMEWORK}
-        ${QUARTZCORE_FRAMEWORK}
-    )
-endif()
+sdl2_re_target_launcher(wc2-slint-gui launcher.slint)
 
 if(MSVC)
     target_compile_options(wc2-slint-gui PRIVATE /W4)
@@ -180,10 +82,14 @@ if(WC2_GAME_OBJECTS)
     set_target_properties(wc2-modern-gui PROPERTIES LINKER_LANGUAGE CXX)
     target_link_libraries(wc2-modern-gui PRIVATE
         wc2-slint-gui
-        PkgConfig::WC2_SDL2
+        sdl2-re-graphics
         PkgConfig::WC2_LZO2
     )
     if(WC2_GAME_SANITIZERS AND NOT MSVC)
+        foreach(target sdl2-re-platform sdl2-re-graphics sdl2-re-input)
+            target_compile_options(${target} PRIVATE -fsanitize=address,undefined
+                -fno-sanitize=alignment -fno-omit-frame-pointer)
+        endforeach()
         target_link_options(wc2-modern-gui PRIVATE
             -fsanitize=address,undefined
             -fno-sanitize=alignment
