@@ -64,6 +64,9 @@ static int SdlParsePortArguments(int *argumentCount, char **arguments,
             SdlEnableJoystickDebug();
         } else if (strcmp(argument, "--mt32-check") == 0) {
             g_bSdlMt32CheckRequested = 1;
+        } else if ((parsed = SdlNetLauncherArgument(argument, launcherOptions)) != 0) {
+            if (parsed < 0)
+                return 0;
         } else if ((parsed = SdlParseOptionArgument(argument, launcherOptions)) != 0) {
             if (parsed < 0)
                 return 0;
@@ -149,7 +152,7 @@ static int SdlApplyLauncherOptions(const SdlLauncherOptions *options,
         return 0;
     }
     SdlSetKeyBindings(options->keyBindings);
-    return 1;
+    return SdlNetApplyLauncherOptions(options);
 }
 
 /* The video code presents a 4:3 picture, so the window opens at that shape:

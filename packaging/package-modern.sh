@@ -45,6 +45,19 @@ cp packaging/THIRD-PARTY-NOTICES.txt \
 cp third_party/ymfm/LICENSE "$stage_dir/YMFM-LICENSE.txt"
 cp third_party/munt/COPYING.LESSER.txt "$stage_dir/MUNT-LICENSE.txt"
 cp sdl2-re/third_party/stb/LICENSE "$stage_dir/STB-LICENSE.txt"
+# Co-op's libraries, in a build with MODERN_NET=1 as releases are.
+mp=third_party/wc1-re-mp
+if test -f "$mp/LICENSE"; then
+    cp "$mp/LICENSE" "$stage_dir/WC1-RE-MP-LICENSE.txt"
+    cp "$mp/third_party/lobbylink/LICENSE" "$stage_dir/LOBBYLINK-LICENSE.txt"
+    cp packaging/JSON-LICENSE.txt "$stage_dir/JSON-LICENSE.txt"
+    cp "$mp/third_party/libdatachannel/LICENSE" "$stage_dir/MPL-2.0.txt"
+    cp "$mp/third_party/libdatachannel/deps/usrsctp/LICENSE.md" "$stage_dir/USRSCTP-LICENSE.txt"
+    cp "$mp/third_party/libdatachannel/deps/plog/LICENSE" "$stage_dir/PLOG-LICENSE.txt"
+    cp "$mp/third_party/mbedtls/LICENSE" "$stage_dir/MBEDTLS-LICENSE.txt"
+    cp "$mp/third_party/utf8proc/LICENSE.md" "$stage_dir/UTF8PROC-LICENSE.txt"
+    cp "$mp/third_party/nanopb/LICENSE.txt" "$stage_dir/NANOPB-LICENSE.txt"
+fi
 test -s "$(dirname "$binary")/translations/es.dat"
 test -s "$(dirname "$binary")/translations/pl.dat"
 mkdir "$stage_dir/translations"

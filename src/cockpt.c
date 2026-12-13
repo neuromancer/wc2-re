@@ -3595,6 +3595,10 @@ void vid_transmit(void)
 /* Function start: 0x43F042 */
 void vid_equiv(short obj, short message)
 {
+#ifdef SDL_PORT
+    if (SdlNetSkipCommMessage(obj))
+        return;
+#endif
     if (get_mode(VDU_RIGHT) != VDU_MODE_COMMUNICATIONS &&
         g_nTrainSimActive == 0 &&
         g_nCurrentView == 0 &&
