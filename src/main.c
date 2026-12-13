@@ -146,12 +146,19 @@ void RunGameApplication(short argc, char **argv)
 
     if (g_stDirectMissionSelection.launch == 0) {
 #ifdef SDL_PORT
-        if (SdlOriginalTitleMusicReady() &&
+        /* A session's MIS and SERIES fly their mission without the title. */
+        if (!SdlNetDirectMission(0, 0) && SdlOriginalTitleMusicReady() &&
             SdlOriginalTitleSequenceAvailable())
             Title_Sequence();
 #endif
         g_bSceneEscapeRequested = 0;
         for (;;) {
+#ifdef SDL_PORT
+            /* A session's MIS and SERIES fly that mission at once, and again
+             * after its campaign ends. */
+            if (SdlNetFlyDirectMission())
+                continue;
+#endif
             if (g_nOriginDevUnlock != 0 &&
                 g_bDeveloperCampaignReady != 0 &&
                 g_bDirectCampaignSelection != 0) {
@@ -1124,7 +1131,12 @@ short HandleSpaceFlightControls(void)
             }
             break;
         case 0x1e:
+#ifdef SDL_PORT
+            /* In a shared game only the host engages the autopilot. */
+            if (notRepeated && controlHeld == 0 && SdlNetAutopilotAllowed()) {
+#else
             if (notRepeated && controlHeld == 0) {
+#endif
                 g_nCockpitControlState = 0;
                 if (get_mode(VDU_RIGHT) != VDU_MODE_NAVIGATION)
                     SelectCockpitVduMode(VDU_RIGHT, VDU_MODE_NAVIGATION);
@@ -1994,6 +2006,9 @@ int RunSpaceFlight(short entryNavPoint)
 
     while (g_nArcadeState == ARCADE_STATE_FLYING) {
         SetFrameTimerPeriodDirect(g_nSpaceFramePeriod);
+#ifdef SDL_PORT
+        SdlNetFrameTop();
+#endif
         if (g_nCannedSceneMode != 0) {
             ProcessCannedSceneInput();
             result = 0;
@@ -2008,11 +2023,18 @@ int RunSpaceFlight(short entryNavPoint)
             result = (short)HandleSpaceFlightControls();
         if (result == -1) {
             g_nArcadeState = ARCADE_STATE_QUIT;
+#ifdef SDL_PORT
+            SdlNetStatusCheck();
+#endif
         } else {
 #ifdef SDL_PORT
+            SdlNetStatusCheck();
             SdlCaptureFlightPoses();
 #endif
             Update_3Space();
+#ifdef SDL_PORT
+            SdlNetStatusCheck();
+#endif
             if (g_nArcadeState != ARCADE_STATE_FLYING)
                 break;
             g_bRenderingSpaceFrame = 1;
@@ -2033,6 +2055,9 @@ int RunSpaceFlight(short entryNavPoint)
 #endif
         DIBslamReal();
         WaitForFrameTick();
+#ifdef SDL_PORT
+        SdlNetStatusCheck();
+#endif
     }
 
 #ifdef SDL_PORT
@@ -2056,6 +2081,9 @@ int RunSpaceFlight(short entryNavPoint)
     g_18_nInterfaceEventMode = savedUiInputMode;
     g_88_nEventRepeatDelayState = savedInputDelay;
     g_1_bSpaceFlightActive = 0;
+#ifdef SDL_PORT
+    SdlNetMissionEnded();
+#endif
     return g_nArcadeState;
 }
 

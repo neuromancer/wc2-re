@@ -97,6 +97,10 @@ void HandleUnsupportedManeuver(short maneuver, short ship, short target)
 /* Function start: 0x4404CC */
 void BeginShipCloak(short ship)
 {
+#ifdef SDL_PORT
+    if (SdlNetCloak(ship, 1))
+        return;
+#endif
     if (g_anShipCloakState[ship] != 1) {
         g_anShipCloakState[ship] = 1;
         recalc_max_velocity(ship);
@@ -110,6 +114,10 @@ void BeginShipCloak(short ship)
 /* Function start: 0x440549 */
 void ResetShipCloakState(short ship)
 {
+#ifdef SDL_PORT
+    if (SdlNetCloak(ship, 0))
+        return;
+#endif
     g_anShipCloakState[ship] = 0;
     g_asShipCloakCooldown[ship] = 40;
 }
