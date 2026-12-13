@@ -88,7 +88,12 @@ void LoadOriginFxDrivers(void)
     g_bOriginFxDriverActive = 0;
     if (LoadGraphicsDriver(g_bRewritePacketExtensions) == 0)
         exit_squadron("Failed to load Origin-FX drivers");
+#ifdef SDL_PORT
+    /* The function takes none; WebAssembly traps the argument. */
+    InitializeMouseCursorDepth();
+#else
     InitializeMouseCursorDepth(0);
+#endif
     g_nInputDoubleClickInterval = 2;
     EMStartUp();
     g_dwInitialSpareMemory =

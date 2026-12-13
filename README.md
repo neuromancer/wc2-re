@@ -206,7 +206,13 @@ sudo apt install clang lld libclang-dev ninja-build curl  # make (WC2.EXE)
 
 `make modern MODERN_NET=1` (or `modern-gui`) adds co-op from the
 [wc1-re-mp](https://github.com/fireflyk64/wc1-re-mp) submodule, whose rooms
-need CMake; `make check-net` checks its message codec.
+need CMake; `make check-net` checks its message codec. `make modern-web`
+builds the port to WebAssembly with Emscripten (`emcc` on `PATH`), co-op
+always in it, and puts it in a site with wc1-re-mp's page (`out-web/site`):
+the page takes GOG's installer of the 35th Anniversary Edition (the Kilrathi
+Saga in it, with both *Special Operations*) or a zip of the game's folder, and
+flies in the rooms of dosbox3d's page and of the native port. The Pages
+workflow publishes it under `play/`.
 
 `make check-fuzz` fuzzes spaceflight ([fuzz/README.md](fuzz/README.md)), and
 `make site` builds the source browser (Doxygen 1.18.0, `unifdef` and Pygments).
