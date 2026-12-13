@@ -209,7 +209,12 @@ sudo apt install clang lld libclang-dev ninja-build curl  # make (WC2.EXE)
 need CMake; `make check-net` checks its codec against WC2's messages as
 dosbox3d encodes them, and `make check-fuzz-net` fuzzes its session with
 another player's messages in the first mission, the host's briefings among
-them.
+them. `make modern-web` builds the port to WebAssembly with Emscripten (`emcc`
+on `PATH`), co-op always in it, and puts it in a site with wc1-re-mp's page
+(`out-web/site`): the page takes GOG's installer of the 35th Anniversary
+Edition (the Kilrathi Saga in it, with both *Special Operations*) or a zip of
+the game's folder, and flies in the rooms of dosbox3d's page and of the native
+port. The Pages workflow publishes it under `play/`.
 
 `make check-fuzz` fuzzes spaceflight ([fuzz/README.md](fuzz/README.md)), and
 `make site` builds the source browser (Doxygen 1.18.0, `unifdef` and Pygments).
