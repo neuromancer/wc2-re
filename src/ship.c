@@ -752,6 +752,10 @@ unsigned int approach_speed(short ship, int targetSpeed)
     int delta;
     int acceleration;
 
+#ifdef SDL_PORT
+    if (SdlNetSkipApproachSpeed(ship))
+        return 0;
+#endif
     acceleration = GetShipAccelerationRate(ship);
     delta = targetSpeed - g_anShipSpeed[ship];
 
@@ -883,6 +887,12 @@ short inflict_damage(short attacker, short victim, short damage,
     short ally;
     short destroyed;
     short quadrant;
+#ifdef SDL_PORT
+    int netResult;
+
+    if (SdlNetDamage(attacker, victim, &damage, impactDirection, &netResult))
+        return (short)netResult;
+#endif
 
     if (g_acObjectOwner[attacker] == 0)
         destroyed = 0;
@@ -2039,6 +2049,10 @@ short Explosion(short obj)
                      g_acObjectType[obj]].damageCapacity >> 2) +
                 (g_aObjectTypeData[
                      OBJECT_DATA_EXPLOSION_LARGE].shapeSet != 0 ? 8 : 4));
+#ifdef SDL_PORT
+            g_asObjectCounter[obj] = SdlNetWreckTime(
+                g_acObjectType[obj], g_asObjectCounter[obj]);
+#endif
             g_7_asShipBurstStageCountdown[obj] = (short)(
                 (g_aObjectTypeData[
                      OBJECT_DATA_EXPLOSION_LARGE].shapeSet != 0 ?
@@ -2088,6 +2102,12 @@ short explode(short attacker, short victim)
 {
     short result;
     short object;
+#ifdef SDL_PORT
+    int netResult;
+
+    if (SdlNetExplode(attacker, victim, &netResult))
+        return (short)netResult;
+#endif
 
     if (victim < 10)
         g_anShipCloakState[victim] = 2;
@@ -2128,7 +2148,12 @@ short ResolveObjectDestruction(short attacker, short victim)
 {
     short objective;
 
+#ifdef SDL_PORT
+    /* A host's roll already decided a replayed explosion. */
+    if (victim < 10 && g_asPilotLevel[victim] == 5 && !SdlNetOutcomeDecided()) {
+#else
     if (victim < 10 && g_asPilotLevel[victim] == 5) {
+#endif
         if (g_abPilotEjectionAttempted[victim] == 0) {
             g_abPilotEjectionAttempted[victim]++;
             g_acShipStress[victim] = 120;
@@ -2721,6 +2746,12 @@ short fire_weapon(short obj, short weapon)
     ObjectTypeData *weaponData;
     short weaponDataIndex;
     short target;
+#ifdef SDL_PORT
+    int netResult;
+
+    if (SdlNetFireWeapon(obj, weapon, &netResult))
+        return (short)netResult;
+#endif
 
     projectileSpeed = 10;
     typeCode = ((ShipWeaponSlot *)&g_aShipWeapons[obj][1])[

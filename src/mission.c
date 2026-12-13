@@ -897,6 +897,11 @@ void new_sphere_shapes(MissionNavPoint *navPoint)
     short preload;
     short type;
 
+#ifdef SDL_PORT
+    /* A wingman keeps the ship types of the host's ships here. */
+    if (SdlNetSkipSphereShapes(navPoint))
+        return;
+#endif
     free_view_buffer();
     release_all_capital_ship_shapes();
     for (slot = 1; slot < 4; slot++) {
@@ -1410,6 +1415,10 @@ short init_ship(short missionShip, short navPoint)
 
     if (missionShip == -1)
         return -1;
+#ifdef SDL_PORT
+    if (SdlNetInitShip(missionShip, navPoint, &obj))
+        return obj;
+#endif
     record = &g_aMissionShips[missionShip];
     shipType = record->type;
     objectType = record->objectType;

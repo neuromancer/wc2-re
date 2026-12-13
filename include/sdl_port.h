@@ -40,6 +40,7 @@
 #include "game/difficulty.h"
 #include "game/fmtowns.h"
 #include "game/towns_text.h"
+#include "net/net.h"
 /* Last, so that its C runtime renamings reach none of the declarations
  * above. */
 #include "platform/compat.h"

@@ -143,8 +143,13 @@ void run_away(short obj)
         fire_afterburner(obj, 40);
     else
         approach_full_speed(obj);
+#ifdef SDL_PORT
+    if (distance_from_object(obj, 0) > 16000 && !SdlNetKeepFarShip(obj))
+        remove_object(obj);
+#else
     if (distance_from_object(obj, 0) > 16000)
         remove_object(obj);
+#endif
 }
 
 /* Function start: 0x442CC3 */
@@ -887,6 +892,10 @@ void rendezvous_mission(short obj)
 /* Function start: 0x444ADC */
 void ship_intelligence(short obj)
 {
+#ifdef SDL_PORT
+    if (SdlNetSkipIntelligence(obj))
+        return;
+#endif
     if (g_acShipCollisionCooldown[obj] > 0)
         g_acShipCollisionCooldown[obj]--;
     if (regulate_turn(obj) != 0)
@@ -1327,6 +1336,10 @@ void capital_ship_strike_mission(short obj)
 /* Function start: 0x445AAC */
 void capital_ship_intelligence(short obj)
 {
+#ifdef SDL_PORT
+    if (SdlNetSkipIntelligence(obj))
+        return;
+#endif
     if (regulate_turn(obj) != 0)
         return;
     if (g_asObjectType[obj] >= 0x39)
