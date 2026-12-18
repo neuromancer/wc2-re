@@ -946,29 +946,11 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
     return 0;
 }
 
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
+/* What each input starts from: the seed, the simulated clock and every
+ * setting a flight key changes. tests/wc2_net_fuzz.c in wc1-re-mp, the
+ * co-op session's fuzzer, includes this file and starts its inputs here too. */
+static void ResetFlightInput(unsigned int seed)
 {
-    const FlightAction *action;
-    int series, mission, start, entryNav = -1, tick = 0, hold, frame;
-    int startLeg, reachedLeg;
-    unsigned int seed;
-
-    if (size < 10)
-        return -1;
-    series = data[1];
-    mission = data[2];
-    start = data[3];
-    if (data[0] != fuzzCampaign || series < 1 || series > seriesCounts[fuzzCampaign] ||
-        mission > 3 || !activeNavs[series - 1][mission])
-        return -1;
-    if (start & 0x80) {
-        entryNav = start & 15;
-        if (entryNav >= 10 || !(activeNavs[series - 1][mission] & (1 << entryNav)))
-            return -1;
-    }
-    inputActive = 1;
-    seed = (unsigned int)data[4] | ((unsigned int)data[5] << 8) |
-           ((unsigned int)data[6] << 16) | ((unsigned int)data[7] << 24);
     srand(seed);
     /* Restart the clock and everything that remembers it. */
     probeTicks = 0;
@@ -1003,6 +985,32 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     ClearInputKeyState();
     viewportsBeforeFlight = viewportsMostInFlight = g_nViewportAllocationCount;
     CheckShipResources(1);
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
+{
+    const FlightAction *action;
+    int series, mission, start, entryNav = -1, tick = 0, hold, frame;
+    int startLeg, reachedLeg;
+    unsigned int seed;
+
+    if (size < 10)
+        return -1;
+    series = data[1];
+    mission = data[2];
+    start = data[3];
+    if (data[0] != fuzzCampaign || series < 1 || series > seriesCounts[fuzzCampaign] ||
+        mission > 3 || !activeNavs[series - 1][mission])
+        return -1;
+    if (start & 0x80) {
+        entryNav = start & 15;
+        if (entryNav >= 10 || !(activeNavs[series - 1][mission] & (1 << entryNav)))
+            return -1;
+    }
+    inputActive = 1;
+    seed = (unsigned int)data[4] | ((unsigned int)data[5] << 8) |
+           ((unsigned int)data[6] << 16) | ((unsigned int)data[7] << 24);
+    ResetFlightInput(seed);
     BeginFlight(series, mission, entryNav, (start & 0x40) != 0);
     startLeg = g_cCurrentNavPointIndex;
     if (entryNav == -1)

@@ -160,7 +160,9 @@ int SdlNetLauncherArgument(const char *argument, struct SdlLauncherOptions *opti
         strcmp(argument, "--host-game") != 0 && strncmp(argument, "--callsign=", 11) != 0 &&
         strncmp(argument, "--password=", 11) != 0 && strcmp(argument, "--pause-forever") != 0)
         return 0;
-    fprintf(stderr, "%s: this build has no co-op; make it with MODERN_NET=1.\n", argument);
+    /* The option's name alone: its value may be a password. */
+    fprintf(stderr, "%.*s: this build has no co-op; make it with MODERN_NET=1.\n",
+            (int)strcspn(argument, "="), argument);
     return -1;
 }
 
