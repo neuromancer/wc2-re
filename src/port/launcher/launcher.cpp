@@ -8,6 +8,7 @@
 #include "../input/pad_bindings.h"
 #ifdef WC2_MULTIPLAYER
 #include "launcher/multiplayer.h"
+#include "net/lobby.h"
 #endif
 
 #include "sdl2-re/launcher_platform.h"
@@ -1277,6 +1278,11 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
             else
                 std::fprintf(stderr, "Too many changed keys to keep.\n");
         }
+#ifdef WC2_MULTIPLAYER
+        /* The room's start names the campaign this launch plays, which a
+           guest launches whatever its code's tag says. */
+        SdlNetLobbySetCampaign(campaign);
+#endif
         multiplayer.start(options->netSeries, options->netMission);
         accepted = true;
         /* Hide while the event loop still runs: on Linux the request takes

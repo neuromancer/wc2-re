@@ -206,7 +206,10 @@ sudo apt install clang lld libclang-dev ninja-build curl  # make (WC2.EXE)
 
 `make modern MODERN_NET=1` (or `modern-gui`) adds co-op from the
 [wc1-re-mp](https://github.com/fireflyk64/wc1-re-mp) submodule, whose rooms
-need CMake; `make check-net` checks its message codec.
+need CMake; `make check-net` checks its codec against WC2's messages as
+dosbox3d encodes them, and `make check-fuzz-net` fuzzes its session with
+another player's messages in the first mission, the host's briefings among
+them.
 
 `make check-fuzz` fuzzes spaceflight ([fuzz/README.md](fuzz/README.md)), and
 `make site` builds the source browser (Doxygen 1.18.0, `unifdef` and Pygments).

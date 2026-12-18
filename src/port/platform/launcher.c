@@ -258,11 +258,16 @@ int main(int argumentCount, char **arguments)
                                      &useEnhancedRenderer))
             return 1;
     }
-    /* Without the launcher, the Custom mode and its Steam Deck and Steam
-     * Controller presets still need their default bindings, for the axis
-     * layout the command line gave. */
-    if (!useLauncherGui)
+    if (!useLauncherGui) {
+        /* Without the launcher, the Custom mode and its Steam Deck and Steam
+         * Controller presets still need their default bindings, for the axis
+         * layout the command line gave. */
         SdlSetPadBindings(launcherOptions.padBindings);
+        /* The co-op game the command line chose (--room, --join, --host-game,
+         * --password, --callsign), which the launcher applies as it closes. */
+        if (!SdlNetApplyLauncherOptions(&launcherOptions))
+            return 1;
+    }
     if (!SdlSelectCampaign(launcherOptions.campaign))
         return 1;
     SdlSetEgaDitherEnabled(launcherOptions.egaDither);

@@ -17,6 +17,7 @@
 #   make run-modern     run the SDL2 port in MODERN_RUN_DIR (data/wc2-full)
 #   make site           build the source browser, out/site/html
 #   make check-fuzz     build and run the flight fuzzer
+#   make check-fuzz-net build and run the co-op session's fuzzer (wc1-re-mp)
 
 # ---------------------------------------------------------------------------
 # Original toolchain
@@ -581,6 +582,9 @@ MODERN_MUNT_OBJS = $(patsubst %.cpp,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_MUNT_SRCS
 # MODERN_NET=1. Without it the port links src/port/net/none.c and needs
 # neither the submodule nor its libraries.
 MODERN_NET ?= 0
+# The rules below and port.mk's come before all's; a plain make still builds
+# WC2.EXE.
+.DEFAULT_GOAL := all
 WC1_MP = third_party/wc1-re-mp
 WC_MP_GAME = wc2
 ifneq ($(MODERN_NET),1)
@@ -947,6 +951,19 @@ check-fuzz-so2: fuzz-flight
 	python3 fuzz/runFuzzer.py "$(FUZZ_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX)" \
 		"$(if $(SO2_DATA),$(SO2_DATA),$(FUZZ_DATA))" --campaign so2 $(FUZZ_ARGS)
 
+# The co-op session against another player's messages (MODERN_NET's), without
+# the rooms' libraries, in Wing Commander II's first mission; NET_FUZZ_ARGS
+# passes options to wc1-re-mp's tests/net_fuzz.py.
+.PHONY: fuzz-net check-fuzz-net
+fuzz-net:
+	$(MAKE) MODERN_NET=1 MODERN_LOBBY=0 MODERN_OUT_DIR="$(FUZZ_OUT_DIR)" MODERN_CC="$(FUZZ_CC)" \
+		MODERN_CXX="$(FUZZ_CXX)" MODERN_FUZZING=1 \
+		"$(FUZZ_OUT_DIR)/net-fuzzer$(MODERN_EXE_SUFFIX)"
+
+check-fuzz-net: fuzz-net
+	python3 $(WC1_MP)/tests/net_fuzz.py --game wc2 "$(FUZZ_OUT_DIR)/net-fuzzer$(MODERN_EXE_SUFFIX)" \
+		"$(FUZZ_DATA)" $(NET_FUZZ_ARGS)
+
 ifeq ($(MODERN_FUZZING),1)
 $(MODERN_OUT_DIR)/obj/fuzz/flight.o: fuzz/flight.c | modern-check-deps
 	@mkdir -p $(dir $@)
@@ -977,13 +994,33 @@ $(MODERN_OUT_DIR)/flight-fuzzer$(MODERN_EXE_SUFFIX): $(MODERN_SHARED_OBJS) $(MOD
 		$(MODERN_SDL_LIBS) $(MODERN_LZO_LIBS) $(MODERN_PLATFORM_LIBS) \
 		$(MODERN_DEAD_STRIP_FLAGS) -fsanitize=fuzzer -o $@
 
+ifeq ($(MODERN_NET),1)
+# What another player's game sends, handled by the co-op session in a flight
+# ($(WC1_MP)/tests/wc2_net_fuzz.c, which includes fuzz/flight.c).
+$(MODERN_OUT_DIR)/obj/fuzz/net_fuzz.o: $(WC1_MP)/tests/wc2_net_fuzz.c fuzz/flight.c | modern-check-deps
+	@mkdir -p $(dir $@)
+	$(MODERN_CC) $(MODERN_CPPFLAGS) $(NANOPB_CPPFLAGS) -DNET_MESSAGES_H='"wc2/wc2.pb.h"' -Ifuzz \
+		$(MODERN_CFLAGS) $(MODERN_SANITIZER_FLAGS) $(MODERN_DEPFLAGS) -c $< -o $@
+
+$(MODERN_OUT_DIR)/net-fuzzer$(MODERN_EXE_SUFFIX): $(MODERN_SHARED_OBJS) $(MODERN_OUT_DIR)/obj/fuzz/net_fuzz.o \
+		$(MODERN_OUT_DIR)/obj/fuzz/port/input/events.o $(MODERN_OUT_DIR)/obj/fuzz/port/input/input.o \
+		$(filter-out $(MODERN_OUT_DIR)/obj/port/input/input.o,$(MODERN_BASE_HOST_OBJS)) \
+		$(filter-out $(MODERN_OUT_DIR)/obj/port/input/events.o,$(MODERN_GAME_HOST_OBJS)) \
+		$(MODERN_GAMEPLAY_OBJS) $(MODERN_IX_OBJS)
+	$(MODERN_CXX) $(MODERN_CXXFLAGS) $(MODERN_SANITIZER_FLAGS) $^ \
+		$(MODERN_SDL_LIBS) $(MODERN_LZO_LIBS) $(MODERN_NET_LIBS) $(MODERN_PLATFORM_LIBS) \
+		$(MODERN_DEAD_STRIP_FLAGS) -fsanitize=fuzzer -o $@
+
+$(MODERN_OUT_DIR)/obj/fuzz/net_fuzz.o: Makefile
+endif
+
 # Sanitizer flag changes must not leave stale objects in the fuzz tree.
 $(MODERN_OUT_DIR)/obj/fuzz/flight.o $(MODERN_OUT_DIR)/obj/fuzz/port/input/events.o \
 		$(MODERN_OUT_DIR)/obj/fuzz/port/input/input.o $(MODERN_BASE_HOST_OBJS) \
 		$(MODERN_GAME_HOST_OBJS) $(MODERN_GAMEPLAY_OBJS) $(MODERN_IX_OBJS) $(MODERN_SHARED_OBJS): Makefile
 endif
 
--include $(MODERN_DEPFILES) $(MODERN_OUT_DIR)/obj/fuzz/flight.d \
+-include $(MODERN_DEPFILES) $(MODERN_OUT_DIR)/obj/fuzz/flight.d $(MODERN_OUT_DIR)/obj/fuzz/net_fuzz.d \
 	$(MODERN_OUT_DIR)/obj/fuzz/port/input/events.d $(MODERN_OUT_DIR)/obj/fuzz/port/input/input.d
 
 ifeq ($(UNAME_S),Linux)
