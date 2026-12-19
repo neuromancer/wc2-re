@@ -916,6 +916,7 @@ void SdlPumpEvents(void)
     SDL_Event event;
 
     SdlServiceOriginFxMusic();
+    SdlNetTick();
     SdlRepeatMouseKeys();
     SdlUpdatePadTextEntry();
     /* The screenshot message goes on time where the game shows no new
@@ -923,6 +924,8 @@ void SdlPumpEvents(void)
     if (SdlScreenshotMessageChanged())
         SdlRedrawFrame();
     while (SDL_PollEvent(&event)) {
+        if (SdlNetChatEvent(&event))
+            continue;
         SdlLogJoystickEvent(&event);
         switch (event.type) {
         case SDL_QUIT:
