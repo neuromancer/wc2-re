@@ -4,6 +4,10 @@
 #define SDL_PORT_COMPAT_H
 
 #include "platform/win32.h"
+/* Before open is renamed below: glibc's fortified <fcntl.h> defines open
+ * inline, and read after the renaming that inline took SdlOpen's place, so
+ * the game's opens reached the host with their DOS flags. */
+#include <fcntl.h>
 
 #ifdef __cplusplus
 extern "C" {
