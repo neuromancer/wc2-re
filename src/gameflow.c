@@ -3121,7 +3121,13 @@ cutscene_input_processed:
                  g_nMusicDriverMode == 2) &&
                 g_bCutsceneViewportPreallocated == 0) {
                 FlushSoundEffects();
+#ifdef SDL_PORT
+                /* The resource cache owns the packet and frees it with its
+                 * level (#77). */
+                g_pCutsceneFxPacket = 0;
+#else
                 ReleasePacketSlot(&g_pCutsceneFxPacket);
+#endif
                 g_pCutsceneFxPacket =
                     LoadCachedCutsceneResource(
                         FindActiveCutsceneFileResources(
@@ -3131,7 +3137,12 @@ cutscene_input_processed:
             break;
         case 0x98:
             FlushSoundEffects();
+#ifdef SDL_PORT
+            /* As at 0x84, the resource cache frees the packet (#77). */
+            g_pCutsceneFxPacket = 0;
+#else
             ReleasePacketSlot(&g_pCutsceneFxPacket);
+#endif
             break;
         case 0xb2:
             value = *scriptBytes++;
