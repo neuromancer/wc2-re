@@ -474,8 +474,10 @@ void *SdlLoadLzwPacketSection(PacketSectionHandle *handle, void *destination,
 
     allocatedPacket = destination == 0;
     data = destination;
+    /* Tagged as PacketLoad tags every packet it allocates: the shape code
+     * stops with "not jefftep" on an untagged one (#77). */
     if (data == 0)
-        data = AllocateTaggedMemory(outputSize, flags);
+        data = AllocateTaggedMemory(outputSize, (short)(flags | 0x40));
     g_26_pLibraryCurrentLastPacketAllocation = data;
     if (data == 0) {
         g_nPacketError = 4;
