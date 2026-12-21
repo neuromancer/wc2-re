@@ -995,6 +995,10 @@ int SdlGlRendererRecordSpaceSprite(const Viewport *viewport, float x,
         return 0;
     if (flip != 0 && flip != 0x10 && flip != 0x20 && flip != 0x30)
         return 0;
+    /* The software sprites draw only tagged packets, and the frame count
+     * would stop the game on any other shape (#77). */
+    if (HasValidShapeAllocationSignature(shape) == 0)
+        return 0;
     if (frame >= GetShapeFrameCount(shape))
         return 0;
     if (g_renderer.spriteCount >= GL_RECORDED_SPRITE_CAPACITY)
