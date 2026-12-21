@@ -110,6 +110,9 @@ jobs:
         if: matrix.platform == 'macos'
         env:
           MACOSX_DEPLOYMENT_TARGET: "15.0"
+          # Keep the runner's own CMake: Homebrew no longer builds Intel
+          # bottles, and upgrading it from source takes most of the job.
+          HOMEBREW_NO_INSTALL_UPGRADE: "1"
         run: |
           brew install cmake ninja pkg-config
           echo "MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET" >> "$GITHUB_ENV"
