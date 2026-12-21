@@ -6,6 +6,10 @@
 #include "launcher_paths.h"
 #include "wc2_logo.h"
 #include "../input/pad_bindings.h"
+#ifdef WC2_MULTIPLAYER
+#include "launcher/multiplayer.h"
+#include "net/lobby.h"
+#endif
 
 #include "sdl2-re/launcher_platform.h"
 #include <slint.h>
@@ -32,6 +36,37 @@ namespace {
 namespace fs = std::filesystem;
 
 using namespace wc2_launcher;
+
+#ifndef WC2_MULTIPLAYER
+// Without co-op the launcher has no Multiplayer tab, and every launch flies
+// alone.
+class LauncherMultiplayer {
+public:
+    explicit LauncherMultiplayer(const slint::ComponentHandle<LauncherWindow> &)
+    {
+    }
+    void load(const SdlLauncherOptions &) const
+    {
+    }
+    void save(SdlLauncherOptions &) const
+    {
+    }
+    bool ready() const
+    {
+        return true;
+    }
+    bool joining() const
+    {
+        return false;
+    }
+    void start(int &, int &)
+    {
+    }
+    void close(bool)
+    {
+    }
+};
+#endif
 using sdl2re::AxisKind;
 using sdl2re::JoystickInfo;
 using sdl2re::JoystickPosition;
@@ -1152,6 +1187,8 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
             slint::SharedString(flight_fps_text(options->flightFpsHalves)));
     }
     show_audio_devices(*window);
+    LauncherMultiplayer multiplayer(window);
+    multiplayer.load(*options);
     std::string mt32Roms(options->mt32Roms);
     const std::string mt32Model(options->mt32Model);
     refresh_mt32_roms(*window, mt32Roms, mt32Model);
@@ -1197,12 +1234,20 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
         return slint::CloseRequestResponse::HideWindow;
     });
     window->on_launch_requested([&window, &accepted, &installations, &selectedCampaign,
-                                 &controlsReady, options, stop_joysticks](int campaign) {
+                                 &controlsReady, &multiplayer, options, stop_joysticks](int campaign) {
         refresh_window(*window, installations);
         if (!window->get_path_valid() ||
             (campaign == 1 && !window->get_has_so1()) ||
             (campaign == 2 && !window->get_has_so2()) ||
             campaign < 0 || campaign > 2)
+            return;
+        // A room or a host to join needs its code or address.
+        if (!multiplayer.ready()) {
+            window->set_settings_tab(4);
+            return;
+        }
+        // The game flies in the room joined here, once the lobby answers.
+        if (multiplayer.joining())
             return;
         std::error_code error;
         const std::string directory(window->get_game_directory());
@@ -1233,6 +1278,12 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
             else
                 std::fprintf(stderr, "Too many changed keys to keep.\n");
         }
+#ifdef WC2_MULTIPLAYER
+        /* The room's start names the campaign this launch plays, which a
+           guest launches whatever its code's tag says. */
+        SdlNetLobbySetCampaign(campaign);
+#endif
+        multiplayer.start(options->netSeries, options->netMission);
         accepted = true;
         /* Hide while the event loop still runs: on Linux the request takes
            effect only when the loop processes it, so hiding after the loop
@@ -1269,6 +1320,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
         stop_calibration();
     });
     slint::run_event_loop();
+    multiplayer.close(accepted);
     stop_joysticks();
     window->hide();
     if (!accepted) {
@@ -1325,6 +1377,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
         if (device.path.size() < sizeof(options->joystickPath))
             std::memcpy(options->joystickPath, device.path.c_str(), device.path.size() + 1);
     }
+    multiplayer.save(*options);
     if (!configPath.empty() && !save_launcher_config(configPath, *options))
         std::fprintf(stderr, "Cannot save launcher settings: %s\n",
                      path_to_utf8(configPath).c_str());

@@ -328,6 +328,11 @@ void OpenDiskDataFile(short logicalFile)
 
     inUse = 1;
     blank = 0;
+#ifdef SDL_PORT
+    /* A session's mission picked by number is not the pilot's campaign. */
+    if (SdlNetKeepContinueSave())
+        return;
+#endif
     if (logicalFile != 0) {
         LoadTemporaryCampaignGlobals();
     }

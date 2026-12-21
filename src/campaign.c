@@ -226,6 +226,9 @@ short RunCampaignGameLoop(short campaignSlot)
             g_nCurrentLevel = mission;
             ResetGameTextContexts();
             OpenDiskDataFile(1);
+#ifdef SDL_PORT
+            SdlNetMissionStarting();
+#endif
             init_mission(series, mission);
             ReleaseSceneMusicPacket();
             switch (RunSpaceFlight(-1)) {
@@ -244,7 +247,12 @@ short RunCampaignGameLoop(short campaignSlot)
                 if (g_bSdlScriptedDeath == 0)
 #endif
                     death_sequence();
+#ifdef SDL_PORT
+                /* A shared game is not flown again alone. */
+                if (!SdlNetSessionRunning() && PromptToContinueCampaign(0) != 0) {
+#else
                 if (PromptToContinueCampaign(0) != 0) {
+#endif
                     g_asShipSide[0] = 0;
                     g_bFriendlyFireWarningIssued = 0;
                     flightComplete = 0;
@@ -258,7 +266,11 @@ short RunCampaignGameLoop(short campaignSlot)
                 check_stranded();
                 if (g_nArcadeState == ARCADE_STATE_STRANDED)
                     ShowPlayerStrandingSequence();
+#ifdef SDL_PORT
+                if (!SdlNetSessionRunning() && PromptToContinueCampaign(1) != 0) {
+#else
                 if (PromptToContinueCampaign(1) != 0) {
+#endif
                     g_asShipSide[0] = 0;
                     g_bFriendlyFireWarningIssued = 0;
                     flightComplete = 0;

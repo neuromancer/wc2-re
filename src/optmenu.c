@@ -421,6 +421,10 @@ short RunCampaignChalkboardMenu(short campaignSlot)
     short again;
     short result;
     short selection;
+#ifdef SDL_PORT
+    /* A session's MIS and SERIES fly on from the barracks. */
+    int flyOn = SdlNetBarracks();
+#endif
 
     selection = 0;
     result = 1;
@@ -431,8 +435,13 @@ short RunCampaignChalkboardMenu(short campaignSlot)
     while (selection == 0) {
         g_bDisableChalkboardReplay =
             (short)(g_pCampaignGlobals->field_0a == 0);
+#ifdef SDL_PORT
+        selection = flyOn ? 1 : PollCampaignChalkboardMenu(
+            g_pCampaignChalkboardShape);
+#else
         selection = PollCampaignChalkboardMenu(
             g_pCampaignChalkboardShape);
+#endif
         switch (selection) {
         case 1:
             g_bDisableChalkboardReplay = 0;
@@ -441,6 +450,11 @@ short RunCampaignChalkboardMenu(short campaignSlot)
             free_viewport(&g_stSecondaryViewBufferBlock);
             StopMusicUnlessSuppressed();
             ReleaseMusicTrack(MUSIC_CHALKBOARD);
+#ifdef SDL_PORT
+            /* "Fly mission": the players of a shared game meet here, and a
+             * wingman takes the host's campaign record before its briefing. */
+            SdlNetFlyMission();
+#endif
             g_pCampaignGlobals->field_08 =
                 g_pCampaignGlobals->field_0a;
             RunCampaignScript(campaignSlot);

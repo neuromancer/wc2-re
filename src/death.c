@@ -37,7 +37,12 @@ void death_sequence(void)
     g_1_nResourcePaletteState = 1;
     StopMusicUnlessSuppressed();
     if (g_98_nMemConfiguration == 1)
+#ifdef SDL_PORT
+        /* The function takes none; WebAssembly traps the argument. */
+        SceneLeaveHook();
+#else
         SceneLeaveHook(MUSIC_DEATH);
+#endif
     spacetrack(MUSIC_DEATH, 2, 1);
     animShape = FetchDiskPacketRetrying("pilotanm.vga", 0, 0);
     cockpitBackground = FetchDiskPacketRetrying(

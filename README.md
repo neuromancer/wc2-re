@@ -138,6 +138,47 @@ With any option, the game starts at once from the folder it is run in;
 | `--joystick-dead-zone=N`, `--joystick-rumble`, `--joystick-debug` | Dead zone (0 to 33%), rumble, and diagnostics on stderr |
 | `-f`, `-c` | The original's frame-rate counter and cockpitless view |
 
+## Co-op over the network
+
+A port built with `MODERN_NET=1` flies co-op missions with the Wing Commander
+II multiplayer of [dosbox3d](https://github.com/fireflyk64/dosbox3d), native
+or [in the browser](https://fireflyk64.github.io/dosbox/): it speaks the same
+messages, so any mix of them can share a game. The host's game runs the
+mission. A guest flies the mission's wingman where the story has one; in the
+missions the story flies alone it is the **gunner** in the leader's turrets
+(a Broadsword's or a Sabre's), or else a **drone** that rides behind the
+leader as its copilot: Up and Down move the leader's shields to the rear and
+the front, the fire key moves shields into the guns, Return the guns into the
+weaker shield, and `+` and `-` set the leader's speed (`/chase` in the chat
+lets it fly free, and back). As in dosbox3d, the settings are environment
+variables, which the launcher's **Multiplayer** tab and the `--room`,
+`--host-game` and `--join` options also set. The tab joins a room before the
+game, shows who is in it, browser players too, with a chat, and the public
+lobby the browser pages share:
+
+| Variable | Effect |
+| --- | --- |
+| `WCROOM=code` | Meet in a lobbylink room (4 to 64 letters, digits, `-` or `_`); the first in hosts. Browser players can only meet this way |
+| `WCHOST=address` | Join the game hosted at that address over TCP |
+| `WCNET=1` | Host over TCP |
+| `WCPORT=port` | The TCP port, 13255 by default |
+| `WCPASSWORD=text` | The game's password (up to 64 characters): a host turns away a guest with another, or with none |
+| `WCNET_PAUSE=forever` | The host waits for a paused pilot as long as their game runs; unset, five minutes |
+| `WCPLAYERS=n` | The seats of a room this game creates: 2, or 3 |
+| `WCLOBBY=url` | The lobby server, https://pqrstuvw.xyz/lobbylink by default |
+| `MIS=n`, `SERIES=n` | Fly that mission of the campaign at once, from its barracks |
+| `WCCALLSIGN`, `WCLASTNAME`, `WCFIRSTNAME` | The pilot's names |
+| `WCSEAT=drone` or `gunner` | On the host: the guest's seat, whatever the mission has (for tests) |
+
+The players meet at **Fly mission** in the barracks: the guest takes over the
+host's campaign record there, so that its briefing and its mission are the
+host's. A wingman's landing is its own (the host flies on until it lands too);
+the host's landing, and any pilot's death or ejection, end the mission for
+everyone; a gunner's or a drone's ending ends only its own flight. A
+mission picked by number flies a campaign of its own, which leaves the
+pilot's Continue save alone. In flight, `0` opens a chat line; on the host,
+`/rocks`, `/bumps` and `/latency` change those settings.
+
 ## Build from source
 
 ```sh
@@ -162,6 +203,18 @@ sudo apt install build-essential cmake python3 pkg-config libsdl2-dev \
     liblzo2-dev libfontconfig1-dev libdbus-1-dev        # make modern-gui
 sudo apt install clang lld libclang-dev ninja-build curl  # make (WC2.EXE)
 ```
+
+`make modern MODERN_NET=1` (or `modern-gui`) adds co-op from the
+[wc1-re-mp](https://github.com/fireflyk64/wc1-re-mp) submodule, whose rooms
+need CMake; `make check-net` checks its codec against WC2's messages as
+dosbox3d encodes them, and `make check-fuzz-net` fuzzes its session with
+another player's messages in the first mission, the host's briefings among
+them. `make modern-web` builds the port to WebAssembly with Emscripten (`emcc`
+on `PATH`), co-op always in it, and puts it in a site with wc1-re-mp's page
+(`out-web/site`): the page takes GOG's installer of the 35th Anniversary
+Edition (the Kilrathi Saga in it, with both *Special Operations*) or a zip of
+the game's folder, and flies in the rooms of dosbox3d's page and of the native
+port. The Pages workflow publishes it under `play/`.
 
 `make check-fuzz` fuzzes spaceflight ([fuzz/README.md](fuzz/README.md)), and
 `make site` builds the source browser (Doxygen 1.18.0, `unifdef` and Pygments).

@@ -145,6 +145,12 @@ int SdlGetAsyncKeyState(int virtualKey);
 void SdlOutputDebugString(const char *text);
 int SdlSetCursorPosition(int x, int y);
 void SdlSleep(DWORD milliseconds);
+#ifdef __EMSCRIPTEN__
+/* thread.c: in the browser the game's waits let the fibers and the browser
+ * run. */
+void SdlThreadsSleep(DWORD milliseconds);
+void SdlThreadsPoll(void);
+#endif
 
 /* thread.c */
 BOOL CloseHandle(HANDLE handle);

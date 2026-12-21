@@ -1519,7 +1519,13 @@ void SetFrameTimerPeriodDirect(short p)
 /* Function start: 0x464055 */
 void WaitForFrameTick(void)
 {
+#ifdef __EMSCRIPTEN__
+    /* The frame timer fires when the browser runs: the wait lets it. */
+    while (g_5_nFrameTimerWaitTicksValue != 0)
+        SdlThreadsSleep(0);
+#else
     while (g_5_nFrameTimerWaitTicksValue != 0) ;
+#endif
 }
 
 /* Function start: 0x464072 */
