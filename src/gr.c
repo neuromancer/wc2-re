@@ -690,6 +690,15 @@ void DrawFontGlyph(char character, TextContext *context, int height,
 #endif
         if (fontFg != fg || fontBg != bg) {
             while (height-- != 0) {
+#ifdef SDL_PORT
+                /* Text that wraps past its viewport, such as a DOS caption
+                 * shown over a voiced line, keeps to its rows (#77). */
+                if (drawY < view->top || drawY > view->bottom) {
+                    bitmap += width;
+                    drawY++;
+                    continue;
+                }
+#endif
                 if (view->top == drawY) {
                     if ((view->rowOffsets[drawY] & 0x8000) != 0)
                         dest = context->cursorX + view->pixels;
@@ -716,6 +725,13 @@ void DrawFontGlyph(char character, TextContext *context, int height,
 #endif
         } else {
             while (height-- != 0) {
+#ifdef SDL_PORT
+                if (drawY < view->top || drawY > view->bottom) {
+                    bitmap += width;
+                    drawY++;
+                    continue;
+                }
+#endif
                 if (view->top == drawY) {
                     if ((view->rowOffsets[drawY] & 0x8000) != 0)
                         dest = context->cursorX + view->pixels;
