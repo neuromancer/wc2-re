@@ -1309,6 +1309,11 @@ short SelectLegacyGameSource(void)
                 g_nLegacySaveSource = 1;
                 break;
             }
+#ifdef SDL_PORT
+            /* As DOS WC2 does, ask which game's pilot (issue #78). */
+            if (choice == 0)
+                choice = SdlSelectLegacyCampaign();
+#endif
             if (handled != 0) {
                 g_cCurrentKey = 0;
             }

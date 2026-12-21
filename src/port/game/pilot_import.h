@@ -17,6 +17,9 @@ int SdlFindLegacyGameData(int dosVersion, const char *preferences,
 /* The DOS version's WC1 folder, found or picked (issue #78): 1 with it in
  * result, 0 when the player cancels, -1 to type its path. */
 int SdlLocateDosLegacyGameData(char *result, size_t size);
+/* DOS WC2's question of the pilot's game (issue #78): 0 Wing Commander,
+ * 1 Secret Missions 1, 2 Secret Missions 2, or -1. */
+short SdlSelectLegacyCampaign(void);
 
 #ifdef __cplusplus
 }

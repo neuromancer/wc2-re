@@ -98,28 +98,34 @@ int SdlTryImportExpansionPilot(void)
  * beside WC2's install, before asking. */
 #define SDL_LEGACY_PATH_SIZE 0x400
 
-/* folder/SAVEGAME.WLD in any case: the folder as found, for the transfer to
- * append the file name to. */
+/* folder/SAVEGAME.WLD, or Secret Missions 2's folder/CRUSADE.WLD, in any case:
+ * the folder as found, for the transfer to append the file name to. */
 static int SdlLegacySaveFolder(const char *folder, char *result, size_t size)
 {
+    static const char *const names[] = { "SAVEGAME.WLD", "CRUSADE.WLD" };
     char path[SDL_LEGACY_PATH_SIZE];
     char resolved[SDL_LEGACY_PATH_SIZE];
     char *leaf;
     FILE *file;
+    size_t name;
 
-    if ((size_t)snprintf(path, sizeof(path), "%s/SAVEGAME.WLD", folder) >= sizeof(path) ||
-        !SdlResolvePath(path, resolved, sizeof(resolved)))
-        return 0;
-    file = fopen(resolved, "rb");
-    if (file == NULL)
-        return 0;
-    fclose(file);
-    leaf = strrchr(resolved, '/');
-    if (leaf == NULL || (size_t)(leaf - resolved) >= size)
-        return 0;
-    *leaf = '\0';
-    strcpy(result, resolved);
-    return 1;
+    for (name = 0; name < SDL_arraysize(names); name++) {
+        if ((size_t)snprintf(path, sizeof(path), "%s/%s", folder, names[name]) >=
+                sizeof(path) ||
+            !SdlResolvePath(path, resolved, sizeof(resolved)))
+            continue;
+        file = fopen(resolved, "rb");
+        if (file == NULL)
+            continue;
+        fclose(file);
+        leaf = strrchr(resolved, '/');
+        if (leaf == NULL || (size_t)(leaf - resolved) >= size)
+            return 0;
+        *leaf = '\0';
+        strcpy(result, resolved);
+        return 1;
+    }
+    return 0;
 }
 
 static char *SdlSkipBlanks(char *text)
@@ -335,4 +341,107 @@ int SdlLocateDosLegacyGameData(char *result, size_t size)
         return 0;
     strcpy(result, picked);
     return 1;
+}
+
+/* DOS WC2 asks which game the pilot flew (ChooseTransferGame, 119:198b). The
+ * Kilrathi Saga asks where WC1 is instead, and transfers WC1's pilots only
+ * (issue #78). The scan codes of W, S and C, and of the menu's other keys. */
+#define SDL_LEGACY_CAMPAIGNS 3
+#define SDL_LEGACY_KEY_ESCAPE 0x01
+#define SDL_LEGACY_KEY_ENTER 0x1c
+#define SDL_LEGACY_KEY_SPACE 0x39
+
+static const char *const g_apszSdlLegacyCampaigns[SDL_LEGACY_CAMPAIGNS] = {
+    N_("[W]ing Commander"), N_("[S]ecret Missions 1"),
+    N_("[C]rusade:Secret Missions 2")
+};
+static const signed char g_acSdlLegacyCampaignKeys[SDL_LEGACY_CAMPAIGNS] = {
+    0x11, 0x1f, 0x2e
+};
+
+/* The games, the one under the pointer highlighted (DrawGameMenu, 119:0788). */
+static void SdlDrawLegacyCampaigns(short focus)
+{
+    short campaign;
+
+    if (focus == g_nPersonnelMenuHighlight)
+        return;
+    DisableMouseCursorDrawing();
+    for (campaign = 0; campaign < SDL_LEGACY_CAMPAIGNS; campaign++) {
+        InitializeTextContextFromFont(
+            &g_3_stDefaultStringContext, 1,
+            (unsigned char)(campaign == focus ? g_nMenuSelectedCol
+                                              : g_10_nMenuDarkColour),
+            -1);
+        SetTextCursor(0x50, (unsigned short)(0x2e + campaign * 0x14));
+        DrawFormattedText("%s", _(g_apszSdlLegacyCampaigns[campaign]));
+    }
+    g_nPersonnelMenuHighlight = focus;
+    EnableMouseCursorDrawing();
+}
+
+short SdlSelectLegacyCampaign(void)
+{
+    short choice = -1;
+    short focus = -1;
+    short campaign;
+    int done = 0;
+    int handled;
+
+    RestorePersonnelMenuBackground(&g_stSecondaryViewBufferBlock);
+    SetPersonnelMousePosition(200, 0x2c);
+    while (!done) {
+        InitializeTextContextFromFont(
+            &g_3_stDefaultStringContext, 1,
+            (unsigned char)g_10_nMenuDarkColour, -1);
+        SetTextCursor(0x3c, 0x1e);
+        DrawFormattedText(_("Transfer a character from:"));
+        RefreshMemoryStatusOverlay();
+        g_nPersonnelMenuHighlight = -1;
+        SdlDrawLegacyCampaigns(focus);
+        DisableMouseCursorDrawing();
+        g_cCurrentKey = (signed char)0x80;
+        while (g_cCurrentKey == (signed char)0x80) {
+            PollPersonnelMenuInput();
+            focus = -1;
+            if (g_37_stPersonnelMousePointerState.x > 0x1e &&
+                g_37_stPersonnelMousePointerState.x < 0xe0 &&
+                g_37_stPersonnelMousePointerState.y >= 0x26 &&
+                g_37_stPersonnelMousePointerState.y <
+                    0x26 + SDL_LEGACY_CAMPAIGNS * 0x14)
+                focus = (short)(
+                    (g_37_stPersonnelMousePointerState.y - 0x26) / 0x14);
+            SdlDrawLegacyCampaigns(focus);
+            SetMouseCursorShape(g_18_pEventManager->cursorShape,
+                                (short)(focus != -1));
+            g_bPersonnelMenuDrawing = 0;
+            DrawPersonnelMenuBackdrop(g_pPersonnelMenuBackdrop);
+            g_bPersonnelMenuDrawing = 1;
+            EnableMouseCursorDrawing();
+            RefreshMemoryStatusOverlay();
+            handled = 0;
+            choice = -1;
+            if ((g_cCurrentKey == SDL_LEGACY_KEY_ENTER ||
+                 g_cCurrentKey == SDL_LEGACY_KEY_SPACE) &&
+                focus != -1)
+                g_cCurrentKey = g_acSdlLegacyCampaignKeys[focus];
+            if (g_cCurrentKey == SDL_LEGACY_KEY_ESCAPE ||
+                g_cCurrentKey == SDL_LEGACY_KEY_ENTER ||
+                g_cCurrentKey == SDL_LEGACY_KEY_SPACE) {
+                done = 1;
+                handled = 1;
+            }
+            for (campaign = 0; campaign < SDL_LEGACY_CAMPAIGNS; campaign++) {
+                if (g_cCurrentKey == g_acSdlLegacyCampaignKeys[campaign]) {
+                    choice = campaign;
+                    done = 1;
+                    handled = 1;
+                }
+            }
+            if (handled)
+                g_cCurrentKey = 0;
+        }
+    }
+    RestorePersonnelMenuBackground(&g_stSecondaryViewBufferBlock);
+    return choice;
 }
