@@ -443,6 +443,9 @@ void ServiceSoundSystem(void)
         return;
     ix_system_service_sounds();
 #ifdef SDL_PORT
+    /* DOS WC2 starts a queued song from its timer interrupt. Service the
+     * music each frame as well, as a jump reads no input to pump it (#77). */
+    SdlServiceOriginFxMusic();
     /* The port's speech completion. The delete-on-stop speech sound may have
      * been freed above this frame: test it once here, so a freed sound still
      * counts as stopped. */
