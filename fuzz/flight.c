@@ -264,6 +264,15 @@ void SdlFinishCutsceneOnly(void)
     Require(0, "flight fuzzer must not enter a campaign cutscene");
 }
 
+/* The launcher's other entry: the harness has no folder picker. */
+int SdlPickFolder(const char *start, char *path, size_t size)
+{
+    (void)start;
+    (void)path;
+    (void)size;
+    return -1;
+}
+
 /* The port's button events add or remove one button from SDL's own mouse
  * state, which pushed events never change; report the driver's buttons. */
 Uint32 SDL_GetMouseState(int *x, int *y)

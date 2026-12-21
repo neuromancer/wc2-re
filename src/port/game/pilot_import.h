@@ -14,6 +14,9 @@ int SdlTryImportExpansionPilot(void);
 char *SdlLegacyGameDataPath(int dosVersion);
 int SdlFindLegacyGameData(int dosVersion, const char *preferences,
                           const char *install, char *result, size_t size);
+/* The DOS version's WC1 folder, found or picked (issue #78): 1 with it in
+ * result, 0 when the player cancels, -1 to type its path. */
+int SdlLocateDosLegacyGameData(char *result, size_t size);
 
 #ifdef __cplusplus
 }

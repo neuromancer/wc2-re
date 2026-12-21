@@ -1339,12 +1339,14 @@ short LocateLegacySaveGame(short source)
         &g_3_stDefaultStringContext, 2,
         (unsigned char)g_10_nMenuDarkColour, -1);
 #ifdef SDL_PORT
-    /* A DOS WC1 beside WC2's install needs no typing (issue #71). */
-    if (g_nLegacySaveSource != 0 &&
-        (installedPath = SdlLegacyGameDataPath(1)) != 0) {
-        strcpy(g_1_szLegacySaveFolder, installedPath);
-        pathEntered = 1;
-    } else
+    /* A DOS WC1 beside WC2's install needs no typing (issue #71), and one
+     * elsewhere is picked rather than typed where the host has a folder
+     * picker (issue #78). */
+    pathEntered = -1;
+    if (g_nLegacySaveSource != 0)
+        pathEntered = (short)SdlLocateDosLegacyGameData(
+            g_1_szLegacySaveFolder, sizeof(g_1_szLegacySaveFolder));
+    if (pathEntered < 0)
 #endif
     if (g_nLegacySaveSource == 0) {
         installedPath = GetLegacyGameDataPath();

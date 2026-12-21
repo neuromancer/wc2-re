@@ -291,3 +291,48 @@ char *SdlLegacyGameDataPath(int dosVersion)
     SDL_free(preferences);
     return found ? g_15_szLegacyGameDataPath : 0;
 }
+
+/* LocateLegacySaveGame's folder for the DOS version: WC1's GAMEDAT beside
+ * WC2's install, else the folder the player picks, WC1's or its GAMEDAT
+ * (issue #78). 1 with it in result, 0 when the player cancels, -1 when this
+ * build has no picker, to ask for the path as the game does. */
+int SdlLocateDosLegacyGameData(char *result, size_t size)
+{
+    char start[SDL_LEGACY_PATH_SIZE];
+    char picked[SDL_LEGACY_PATH_SIZE];
+    char candidate[SDL_LEGACY_PATH_SIZE];
+    char *found;
+    char *leaf;
+    int status;
+
+    found = SdlLegacyGameDataPath(1);
+    if (found != 0 && strlen(found) < size) {
+        strcpy(result, found);
+        return 1;
+    }
+    /* The picker opens beside WC2's install, where a WC1 often is. */
+    if (GetCurrentDirectoryA(sizeof(start), start) == 0)
+        start[0] = '\0';
+    leaf = SdlPathLeaf(start);
+    if (SDL_strcasecmp(leaf, "gamedat") == 0 && leaf > start)
+        leaf[-1] = '\0';
+    leaf = SdlPathLeaf(start);
+    if (leaf > start + 1)
+        leaf[-1] = '\0';
+    status = SdlPickFolder(start[0] != '\0' ? start : NULL, picked, sizeof(picked));
+    /* The picker's keys and clicks were not the game's. */
+    FlushInputEvents();
+    if (status <= 0)
+        return status;
+    if (SdlLegacySaveFolder(picked, result, size))
+        return 1;
+    if ((size_t)snprintf(candidate, sizeof(candidate), "%s/GAMEDAT", picked) <
+            sizeof(candidate) &&
+        SdlLegacySaveFolder(candidate, result, size))
+        return 1;
+    /* The transfer reports a folder without saved games, as a wrong path. */
+    if (strlen(picked) >= size)
+        return 0;
+    strcpy(result, picked);
+    return 1;
+}

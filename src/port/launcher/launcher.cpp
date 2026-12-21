@@ -1061,6 +1061,24 @@ void SdlSaveLauncherFlightFps(int halves)
         save_launcher_flight_fps(configPath, halves);
 }
 
+int SdlRunFolderPicker(const char *start, char *path, size_t size)
+{
+    sdl2re::FolderPicker picker;
+    const auto choice = picker.pick(path_from_utf8(start != nullptr ? start : ""));
+
+    if (choice.status == sdl2re::FolderStatus::Cancelled)
+        return 0;
+    if (choice.status != sdl2re::FolderStatus::Selected) {
+        std::fprintf(stderr, "Unable to open the folder picker: %s\n", choice.error.c_str());
+        return -1;
+    }
+    const std::string selection = path_to_utf8(choice.directory);
+    if (selection.empty() || selection.size() >= size)
+        return -1;
+    std::memcpy(path, selection.c_str(), selection.size() + 1);
+    return 1;
+}
+
 int SdlRunLauncherGui(SdlLauncherOptions *options)
 {
     bool accepted;

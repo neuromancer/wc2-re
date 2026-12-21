@@ -172,6 +172,9 @@ int SdlCountGermanText(const char *path);
  * otherwise 0 and the reason (src/port/audio/mt32.c). */
 int SdlDescribeMt32Roms(const char *directory, const char *machine,
                         char *text, size_t textSize);
+/* The host's folder picker, opened in start: 1 with the chosen folder in
+ * path, as UTF-8; 0 when the player cancels; -1 when it fails. */
+int SdlRunFolderPicker(const char *start, char *path, size_t size);
 
 #ifdef __cplusplus
 }

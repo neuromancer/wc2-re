@@ -106,6 +106,32 @@ static void SdlInitializeLauncherOptions(SdlLauncherOptions *options)
         strcpy(options->gameDirectory, ".");
 }
 
+int SdlPickFolder(const char *start, char *path, size_t size)
+{
+#ifdef WC2_STATIC_GUI
+    SDL_Window *window = (SDL_Window *)g_10_hMainWindow;
+    Uint32 fullscreen = 0;
+    int result;
+
+    /* A fullscreen game window can hide the picker. */
+    if (window != 0)
+        fullscreen = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN_DESKTOP;
+    if (fullscreen != 0)
+        SDL_SetWindowFullscreen(window, 0);
+    result = SdlRunFolderPicker(start, path, size);
+    if (fullscreen != 0)
+        SDL_SetWindowFullscreen(window, fullscreen);
+    if (window != 0)
+        SDL_RaiseWindow(window);
+    return result;
+#else
+    (void)start;
+    (void)path;
+    (void)size;
+    return -1;
+#endif
+}
+
 static int SdlOpenLauncherGui(SdlLauncherOptions *options)
 {
 #ifdef WC2_STATIC_GUI
