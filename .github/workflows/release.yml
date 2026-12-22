@@ -87,7 +87,9 @@ jobs:
             platform: macos
             architecture: arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    # The Intel Mac runner is the slowest: with co-op, its build can pass
+    # half an hour.
+    timeout-minutes: 60
     env:
       MODERN_CC: clang
       MODERN_CXX: clang++
