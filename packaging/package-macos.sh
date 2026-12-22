@@ -68,7 +68,8 @@ mv "$portable/wc2-modern" "$app/Contents/MacOS/wc2-modern"
 # Keep catalogs out of the code directory so bundle signing treats them as data.
 mv "$portable/translations" "$app/Contents/Resources/"
 mv "$portable/"*.dylib "$app/Contents/Frameworks/"
-cp "$portable/"*LICENSE.txt "$portable/THIRD-PARTY-NOTICES.txt" "$app/Contents/Resources/"
+# Every notice and license staged, MPL-2.0.txt (libdatachannel) among them.
+cp "$portable/"*.txt "$app/Contents/Resources/"
 
 for library in "$app/Contents/Frameworks/"*.dylib; do
     install_name_tool -id "@rpath/$(basename "$library")" "$library"

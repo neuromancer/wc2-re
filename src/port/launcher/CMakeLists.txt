@@ -9,6 +9,8 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 set(WC2_GAME_OBJECTS "" CACHE STRING
     "Semicolon-separated game object files for the integrated launcher")
+set(WC2_GAME_LIBRARIES "" CACHE STRING
+    "Semicolon-separated libraries the game objects need (the network's rooms)")
 option(WC2_GAME_SANITIZERS
     "Link the integrated executable with the development sanitizers" OFF)
 find_package(PkgConfig REQUIRED)
@@ -26,11 +28,39 @@ add_library(wc2-slint-gui STATIC
     launcher_paths.h
     wc2_logo.h
 )
+target_include_directories(wc2-slint-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 set_target_properties(wc2-slint-gui PROPERTIES
     SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/../../../translations"
     SLINT_TRANSLATION_DOMAIN launcher
 )
-sdl2_re_target_launcher(wc2-slint-gui launcher.slint)
+
+# The Multiplayer tab, from wc1-re-mp, comes with the game's co-op (the
+# Makefile's MODERN_NET=1). Slint cannot leave a tab out, so without it the
+# launcher compiles a copy of launcher.slint without the lines that end in
+# "// multiplayer", whose imports name the files here.
+option(WC2_MULTIPLAYER "The Multiplayer tab, from wc1-re-mp" OFF)
+if(WC2_MULTIPLAYER)
+    set(WC1_MP ${CMAKE_CURRENT_SOURCE_DIR}/../../../third_party/wc1-re-mp)
+    target_sources(wc2-slint-gui PRIVATE
+        ${WC1_MP}/launcher/multiplayer.cpp
+        ${WC1_MP}/launcher/multiplayer.h
+    )
+    target_include_directories(wc2-slint-gui PRIVATE ${WC1_MP})
+    # The tab's names on the pages are WC2's (wc2/lobby_names.h).
+    target_compile_definitions(wc2-slint-gui PRIVATE WC2_MULTIPLAYER=1
+        NET_LOBBY_NAMES_H="wc2/lobby_names.h")
+    sdl2_re_target_launcher(wc2-slint-gui launcher.slint)
+else()
+    file(READ launcher.slint WC2_LAUNCHER_SLINT)
+    string(REGEX REPLACE "[^\n]*// multiplayer\r?\n" ""
+        WC2_LAUNCHER_SLINT "${WC2_LAUNCHER_SLINT}")
+    string(REGEX REPLACE "from \"([a-z_]+\\.slint)\"" "from \"${CMAKE_CURRENT_SOURCE_DIR}/\\1\""
+        WC2_LAUNCHER_SLINT "${WC2_LAUNCHER_SLINT}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS launcher.slint)
+    file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/alone/launcher.slint
+        CONTENT "${WC2_LAUNCHER_SLINT}")
+    sdl2_re_target_launcher(wc2-slint-gui ${CMAKE_CURRENT_BINARY_DIR}/alone/launcher.slint)
+endif()
 
 if(MSVC)
     target_compile_options(wc2-slint-gui PRIVATE /W4)
@@ -81,6 +111,7 @@ if(WC2_GAME_OBJECTS)
     add_executable(wc2-modern-gui ${WC2_GAME_OBJECTS})
     set_target_properties(wc2-modern-gui PROPERTIES LINKER_LANGUAGE CXX)
     target_link_libraries(wc2-modern-gui PRIVATE
+        ${WC2_GAME_LIBRARIES}
         wc2-slint-gui
         sdl2-re-graphics
         PkgConfig::WC2_LZO2

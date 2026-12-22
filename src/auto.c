@@ -27,6 +27,8 @@ void visit_the_cinema(int view, int obj, short frames)
     int savedKeyboardFlag;
 #ifdef SDL_PORT
     int skipRequested = 0;
+
+    SdlNetAutopilotBegin(view, obj, frames);
 #endif
 
     originalUnlock = g_nOriginDevUnlock;
@@ -323,6 +325,9 @@ void auto_pilot_sequence(void)
     }
 
     Update_3Space();
+#ifdef SDL_PORT
+    SdlNetAutopilotFinished();
+#endif
     if (g_nCockpitDisplayMode == 0) {
         force_view(0, 0);
     } else {

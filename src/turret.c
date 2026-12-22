@@ -340,6 +340,10 @@ void FireTargetCameraGuns(void)
     if (g_1_nGunShowEnergyPercent <= 0 ||
         g_nTargetCameraGunCooldown > 0)
         return;
+#ifdef SDL_PORT
+    /* A co-op gunner's shot goes to the host, which fires it too. */
+    SdlNetTurretShot();
+#endif
     for (shot = 0; shot < 2; shot++) {
             projectile = new_object(type, 0);
             if (projectile != -1) {
@@ -477,6 +481,11 @@ void UpdateShipTurretGuns(short ship)
         if (ship == 0 && g_nCurrentView == 4 &&
             t == g_9_nTargetCameraOverlayMode)
             continue;
+#ifdef SDL_PORT
+        /* A co-op gunner fires this one. */
+        if (ship == 0 && SdlNetTurretManned(t))
+            continue;
+#endif
         if (g_asShipSide[projectile] == SIDE_IMPERIAL &&
             (unsigned short)RandomInRange(0, 10) < 8)
             continue;
@@ -1294,3 +1303,12 @@ int g_9_nTargetCameraOverlayMode; /* 0x005c8db8 */
 short g_12_nGunDisplayCount; /* 0x005c8dbc */
 short g_6_bMissionWingmanState; /* 0x005c8dbe */
 short g_8_nGunDisplaySlot; /* 0x005c8dc0 */
+
+#ifdef SDL_PORT
+/* The target camera guns' cooldown, for a co-op gunner's shot that the
+ * host fires (net/net.h). */
+short *SdlTargetCameraGunCooldown(void)
+{
+    return &g_nTargetCameraGunCooldown;
+}
+#endif

@@ -64,6 +64,9 @@ static int SdlParsePortArguments(int *argumentCount, char **arguments,
             SdlEnableJoystickDebug();
         } else if (strcmp(argument, "--mt32-check") == 0) {
             g_bSdlMt32CheckRequested = 1;
+        } else if ((parsed = SdlNetLauncherArgument(argument, launcherOptions)) != 0) {
+            if (parsed < 0)
+                return 0;
         } else if ((parsed = SdlParseOptionArgument(argument, launcherOptions)) != 0) {
             if (parsed < 0)
                 return 0;
@@ -175,7 +178,7 @@ static int SdlApplyLauncherOptions(const SdlLauncherOptions *options,
         return 0;
     }
     SdlSetKeyBindings(options->keyBindings);
-    return 1;
+    return SdlNetApplyLauncherOptions(options);
 }
 
 /* The video code presents a 4:3 picture, so the window opens at that shape:
@@ -281,11 +284,16 @@ int main(int argumentCount, char **arguments)
                                      &useEnhancedRenderer))
             return 1;
     }
-    /* Without the launcher, the Custom mode and its Steam Deck and Steam
-     * Controller presets still need their default bindings, for the axis
-     * layout the command line gave. */
-    if (!useLauncherGui)
+    if (!useLauncherGui) {
+        /* Without the launcher, the Custom mode and its Steam Deck and Steam
+         * Controller presets still need their default bindings, for the axis
+         * layout the command line gave. */
         SdlSetPadBindings(launcherOptions.padBindings);
+        /* The co-op game the command line chose (--room, --join, --host-game,
+         * --password, --callsign), which the launcher applies as it closes. */
+        if (!SdlNetApplyLauncherOptions(&launcherOptions))
+            return 1;
+    }
     if (!SdlSelectCampaign(launcherOptions.campaign))
         return 1;
     SdlSetEgaDitherEnabled(launcherOptions.egaDither);
