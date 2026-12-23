@@ -63,7 +63,9 @@ or any folder containing `GAMEDAT`), then select **Start WC2**.
   [translations](translations/README.md). A DOS installation patched with the
   German translation plays in German.
 - **Music and sound:** the Kilrathi Saga's digital music and effects, or the
-  DOS ones on an AdLib or a Roland MT-32; the expansions play the DOS scores.
+  DOS ones on an AdLib or a Roland MT-32. With the digital music, the
+  expansions' own songs, which the Kilrathi Saga has no recordings of, play
+  from their DOS scores.
   For the MT-32, select a folder with your own ROM files under
   **MT-32 ROMs…**. The DOS speech pack plays when it is installed.
 - **Wing Commander I pilots:** as in the original, a new game can transfer a

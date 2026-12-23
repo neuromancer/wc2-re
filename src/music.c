@@ -59,7 +59,11 @@ short StartInteractiveMusic(int track)
 #ifdef SDL_PORT
     /* The gameflow's music opcode plays the scene's song at once in DOS WC2
      * (PlaySongNow); the song loops until the next one. */
-    if (SdlUsingOriginFxMusic()) {
+    if (SdlOriginFxPlaysTrack(track)) {
+        /* The Kilrathi Saga stops its stream for an expansion's own song,
+         * which its DOS score plays here (#80). */
+        if (!SdlUsingOriginFxMusic())
+            StopMusic(0);
         SdlPlayOriginFxMusicNow(track);
         return track;
     }
@@ -131,10 +135,18 @@ unsigned short ProcessMusicScriptCommand(int track, int command, short enabled)
 #ifdef SDL_PORT
     /* A DOS install has no streams to queue.  Its music is the MUSIC.A00
      * section that carries this very track number. */
-    if (SdlUsingOriginFxMusic()) {
+    if (SdlOriginFxPlaysTrack(track)) {
+        /* The Kilrathi Saga stops its stream for an expansion's own song,
+         * which its DOS score plays here (#80). */
+        if (!SdlUsingOriginFxMusic())
+            StopMusic(0);
         SdlOriginFxMusicCommand(track, command);
         return 1;
     }
+    /* A stream after that song starts as after the Kilrathi Saga's
+     * silence. */
+    if (SdlUsingOriginFxMusic())
+        StopMusic(0);
 #endif
     if ((streamFlags & g_nActiveMusicStreamMask) == 0) {
         if ((streamFlags & 1) != 0) {

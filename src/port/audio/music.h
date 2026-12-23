@@ -28,6 +28,11 @@ enum {
 };
 void SdlSetSoundDevice(int device);
 int SdlInitializeOriginFxAudio(int usingDosData);
+/* Whether OriginFX plays TRACK: every track for DOS data or when the player
+ * chose the DOS scores, else only an expansion's own songs, which the
+ * Kilrathi Saga has no streams for (#80). */
+int SdlOriginFxPlaysTrack(int track);
+/* Whether OriginFX plays the current track. */
 int SdlUsingOriginFxMusic(void);
 int SdlUsingOriginFxSoundEffects(void);
 int SdlHandlesGameSoundEffects(void);

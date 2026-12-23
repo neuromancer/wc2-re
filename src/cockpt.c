@@ -2132,7 +2132,7 @@ void target_locking(signed char target)
 #ifdef SDL_PORT
                 {
                     /* DOS WC2 starts the lock song at once (PlaySongNow). */
-                    if (SdlUsingOriginFxMusic())
+                    if (SdlOriginFxPlaysTrack(0x2a))
                         SdlPlayOriginFxMusicNow(0x2a);
                     else
                         ProcessMusicScriptCommand(0x2a, 1, 0);

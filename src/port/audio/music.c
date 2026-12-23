@@ -1,7 +1,7 @@
 /* OriginFX playback of WC2's DOS music and sound effects on an AdLib or an
  * MT-32, for DOS data and, by choice, Kilrathi Saga data, which keeps the DOS
- * archives for the restored title sequence. The music and the effects each
- * play on the device the player chose. */
+ * archives for the restored title sequence and the expansions' own songs. The
+ * music and the effects each play on the device the player chose. */
 #include "game.h"
 
 #include <stdio.h>
@@ -296,7 +296,7 @@ int SdlInitializeOriginFxAudio(int usingDosData)
         if (g_pSdlSo2MusicArchive == 0)
             goto failed;
     }
-    if (usingDosData != 0 || g_nSdlCampaign != 0 ||
+    if (usingDosData != 0 ||
         g_nSdlMusicDevice != SDL_PORT_MUSIC_INSTALLED) {
         g_pSdlDosMusicArchive = SdlLoadDosMusicFile(
             musicCandidates, 2, &g_nSdlDosMusicArchiveSize);
@@ -335,9 +335,10 @@ int SdlInitializeOriginFxAudio(int usingDosData)
         goto failed;
     g_bSdlDosMusicInitialized = 1;
     SdlUpdateDosAdlibMusicVolume();
-    /* OriginFX plays every track for DOS data, the expansions and a
-     * Kilrathi Saga install whose player chose the DOS scores. */
-    if (usingDosData != 0 || g_nSdlCampaign != 0 ||
+    /* OriginFX plays every track for DOS data and a Kilrathi Saga install
+     * whose player chose the DOS scores; otherwise only the expansions' own
+     * songs (SdlOriginFxPlaysTrack). */
+    if (usingDosData != 0 ||
         g_nSdlMusicDevice != SDL_PORT_MUSIC_INSTALLED)
         g_bSdlOriginFxMusicSelected = 1;
     /* And the sound effects for DOS data, and for Kilrathi Saga data when
@@ -352,11 +353,14 @@ int SdlInitializeOriginFxAudio(int usingDosData)
                 SdlMusicOnMt32() ? "MT-32" : "AdLib",
                 SdlEffectsOnMt32() ? "MT-32" : "AdLib");
     } else if (g_bSdlCutsceneOnly == 0) {
-        if (g_bSdlOriginFxMusicSelected != 0)
+        if (g_bSdlOriginFxMusicSelected != 0) {
             fprintf(stderr, "DOS music enabled on the %s.\n",
                     SdlMusicOnMt32() ? "MT-32" : "AdLib");
-        else
+        } else {
             fprintf(stderr, "Original orchestral intro music enabled.\n");
+            if (g_nSdlCampaign != 0)
+                fprintf(stderr, "The expansion's own songs play on the AdLib.\n");
+        }
         if (g_bSdlOriginFxSoundSelected != 0)
             fprintf(stderr, "DOS sound effects enabled on the %s.\n",
                     SdlEffectsOnMt32() ? "MT-32" : "AdLib");
@@ -368,9 +372,23 @@ failed:
     return 0;
 }
 
+/* The Kilrathi Saga's SO1 and SO2 stream WC2's songs but have no stream for
+ * their own, tracks 67-69 and SO2's 70, and stop the music for them. */
+static int SdlIsExpansionSong(int track)
+{
+    return (g_nSdlCampaign != 0 && track >= 67 && track <= 69) ||
+        (g_nSdlCampaign == 2 && track == 70);
+}
+
+int SdlOriginFxPlaysTrack(int track)
+{
+    return g_bSdlOriginFxMusicSelected != 0 ||
+        (g_bSdlDosMusicInitialized != 0 && SdlIsExpansionSong(track));
+}
+
 int SdlUsingOriginFxMusic(void)
 {
-    return g_bSdlOriginFxMusicSelected;
+    return SdlOriginFxPlaysTrack(g_nCurrentMusicTrack);
 }
 
 int SdlUsingOriginFxSoundEffects(void)
@@ -389,7 +407,7 @@ int SdlHandlesGameSoundEffects(void)
  * it at once. */
 int SdlOriginFxMusicCommand(int track, int command)
 {
-    if (g_bSdlOriginFxMusicSelected == 0 || track < 0)
+    if (track < 0 || !SdlOriginFxPlaysTrack(track))
         return 0;
     SDL_LockMutex(g_pSdlDosMusicMutex);
     if (g_nSdlQueuedMusicTrack >= 0 || track == g_nCurrentMusicTrack) {
@@ -414,7 +432,7 @@ int SdlOriginFxMusicCommand(int track, int command)
  * lock use it: the song restarts at once and nothing stays queued. */
 void SdlPlayOriginFxMusicNow(int track)
 {
-    if (g_bSdlOriginFxMusicSelected == 0)
+    if (!SdlOriginFxPlaysTrack(track))
         return;
     SDL_LockMutex(g_pSdlDosMusicMutex);
     g_nSdlQueuedMusicTrack = -1;
@@ -429,7 +447,7 @@ void SdlPlayOriginFxMusicNow(int track)
  * the playing song leaves at its next exit instead of looping. */
 void SdlLeaveOriginFxMusicAtLoop(void)
 {
-    if (g_bSdlOriginFxMusicSelected == 0)
+    if (g_bSdlDosMusicInitialized == 0)
         return;
     SDL_LockMutex(g_pSdlDosMusicMutex);
     SdlLeaveOriginFxSongAtLoop(g_pSdlOriginFxPlayer);
@@ -439,7 +457,7 @@ void SdlLeaveOriginFxMusicAtLoop(void)
 /* FadeOutMusic(0) also drops the queued track. */
 void SdlStopOriginFxMusic(void)
 {
-    if (g_bSdlOriginFxMusicSelected == 0)
+    if (g_bSdlDosMusicInitialized == 0)
         return;
     SDL_LockMutex(g_pSdlDosMusicMutex);
     g_nSdlQueuedMusicTrack = -1;
@@ -647,7 +665,7 @@ void SdlServiceOriginFxMusic(void)
             SdlOriginFxPlayerSequencePosition(
                 g_pSdlOriginFxPlayer);
     }
-    if (g_bSdlOriginFxMusicSelected == 0 &&
+    if (!SdlOriginFxPlaysTrack(desiredTrack) &&
         g_bSdlOriginalTitleMusicActive == 0) {
         SdlDeleteDosAdlibTrack();
         SDL_UnlockMutex(g_pSdlDosMusicMutex);
