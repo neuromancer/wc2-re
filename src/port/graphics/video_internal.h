@@ -47,6 +47,9 @@ int SdlGlRendererRecordSpaceSprite(const struct Viewport *viewport, float x,
 #define SDL_HIRES_HEIGHT (SDL_FRAME_HEIGHT * SDL_HIRES_SCALE)
 void SdlBuildHiResHudLayer(const unsigned char *pixels);
 const unsigned char *SdlTakeHiResHudLayer(int *changed);
+/* Takes the game's letters that the layer redraws out of transparent text in
+ * the frame given to the GPU, so that what is behind them shows there. */
+void SdlEraseHiResGlyphInk(unsigned char *frame);
 /* From the GL renderer: whether it can draw the layer, and the frame as the
  * game drew it without the mouse cursor. */
 int SdlGlOverlayReady(void);

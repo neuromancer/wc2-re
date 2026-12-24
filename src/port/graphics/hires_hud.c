@@ -9,8 +9,9 @@
  * letter as it draws it: the cell, the character, its colour and the cell's
  * pixels before and after. Letters drawn off screen follow the copy that puts
  * them on the screen. At each present, the letters the frame still shows are
- * drawn again on a 640x400 layer over their cells' backgrounds, with the mouse
- * cursor above them, and gl_renderer.c draws the layer over the frame. */
+ * drawn again on a 640x400 layer, with the mouse cursor above them, and
+ * gl_renderer.c draws the layer over the frame: over their cells' background
+ * colour, or for transparent text over a frame without the game's letters. */
 #include "game.h"
 
 #include "video_internal.h"
@@ -476,13 +477,22 @@ static int HiResGlyphInk(const HiResGlyph *glyph, int pixel)
 static int HiResGlyphStillShown(const HiResGlyph *glyph,
                                 const unsigned char *frame)
 {
+    int inked = 0;
     int pixel;
 
     for (pixel = 0; pixel < glyph->width * glyph->height; pixel++) {
-        if (HiResGlyphInk(glyph, pixel) &&
-            HiResCellPixel(glyph, frame, pixel) != glyph->after[pixel])
+        if (!HiResGlyphInk(glyph, pixel))
+            continue;
+        inked = 1;
+        if (HiResCellPixel(glyph, frame, pixel) != glyph->after[pixel])
             return 0;
     }
+    /* A space has no ink to go by. On a background of one colour it stays
+     * while its cell does, and does not paint that colour over a view
+     * without its text (#82); a transparent one paints nothing. */
+    if (!inked && glyph->background != 0xff)
+        return HiResGlyphMatches(glyph, frame, SDL_FRAME_WIDTH, glyph->x,
+                                 glyph->y);
     return 1;
 }
 
@@ -585,34 +595,27 @@ static void CheckHiResGlyphs(HiResGlyphList *list)
     SweepHiResGlyphs(list);
 }
 
-/* Paints each glyph's cell on the layer at double size: its background
- * colour, or for transparent text what showed under the letter's ink, so that
- * the frame shows through the rest of the cell. */
+/* Paints the cells of text on a background of one colour on the layer at
+ * double size, over the game's letters. Transparent text paints nothing: its
+ * letters leave the frame instead (SdlEraseHiResGlyphInk), and what is behind
+ * them, the enhanced renderer's ships included, shows there (#82). */
 static void DrawHiResBackgrounds(const HiResGlyphList *list)
 {
     const HiResGlyph *glyph;
     unsigned int index;
-    unsigned char value;
-    int pixel;
     int row;
     int column;
 
     for (index = 0; index < list->count; index++) {
         glyph = &list->glyphs[index];
+        if (glyph->background == 0xff)
+            continue;
         for (row = 0; row < glyph->height * SDL_HIRES_SCALE; row++) {
             for (column = 0; column < glyph->width * SDL_HIRES_SCALE;
-                 column++) {
-                pixel = (row / SDL_HIRES_SCALE) * glyph->width +
-                        column / SDL_HIRES_SCALE;
-                if (glyph->background != 0xff)
-                    value = glyph->background;
-                else if (HiResGlyphInk(glyph, pixel))
-                    value = glyph->before[pixel];
-                else
-                    continue;
+                 column++)
                 SetHiResPixel(glyph->x * SDL_HIRES_SCALE + column,
-                              glyph->y * SDL_HIRES_SCALE + row, value);
-            }
+                              glyph->y * SDL_HIRES_SCALE + row,
+                              glyph->background);
         }
     }
 }
@@ -773,4 +776,27 @@ const unsigned char *SdlTakeHiResHudLayer(int *changed)
     *changed = g_bHiResLayerDirty;
     g_bHiResLayerDirty = 0;
     return g_abHiResLayer;
+}
+
+/* The frame for the GPU, after SdlBuildHiResHudLayer: where the layer redraws
+ * a transparent letter, the cell shows again what it did before the game's
+ * letter was drawn. */
+void SdlEraseHiResGlyphInk(unsigned char *frame)
+{
+    const HiResGlyph *glyph;
+    unsigned int index;
+    int pixel;
+
+    if (!g_bHiResLayerVisible || frame == 0)
+        return;
+    for (index = 0; index < g_stHiResGlyphs.count; index++) {
+        glyph = &g_stHiResGlyphs.glyphs[index];
+        if (glyph->background != 0xff)
+            continue;
+        for (pixel = 0; pixel < glyph->width * glyph->height; pixel++) {
+            if (HiResGlyphInk(glyph, pixel))
+                frame[(glyph->y + pixel / glyph->width) * SDL_FRAME_WIDTH +
+                      glyph->x + pixel % glyph->width] = glyph->before[pixel];
+        }
+    }
 }

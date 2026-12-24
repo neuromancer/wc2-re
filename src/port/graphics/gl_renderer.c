@@ -1081,6 +1081,7 @@ int SdlGlRendererPresent(const unsigned char *pixels,
     SdlBuildHiResHudLayer(pixels);
     memcpy(g_renderer.presentedFrame, pixels,
            sizeof(g_renderer.presentedFrame));
+    SdlEraseHiResGlyphInk(g_renderer.presentedFrame);
     memcpy(g_renderer.presentedPalette, palette,
            sizeof(g_renderer.presentedPalette));
     g_renderer.hasLastFrame = 1;
