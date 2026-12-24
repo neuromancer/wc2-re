@@ -328,13 +328,32 @@ int SdlBeginHiResGlyph(const Viewport *view, int cursorX, int y, int width,
     return 1;
 }
 
-/* Keeps a glyph in a list, replacing one recorded at the same place. A full
- * list starts over: text still shown is recorded again when next drawn, and
- * until then it simply shows in the game's own font. */
+/* Keeps a glyph in a list, replacing one recorded at the same place and
+ * forgetting those its cell covers, such as a space of earlier text, which no
+ * ink keeps shown. A full list starts over: text still shown is recorded
+ * again when next drawn, and until then it simply shows in the game's own
+ * font. */
 static void StoreHiResGlyph(HiResGlyphList *list, const HiResGlyph *glyph)
 {
+    const HiResGlyph *other;
     unsigned int index;
+    int covered = 0;
 
+    for (index = 0; index < list->count; index++) {
+        other = &list->glyphs[index];
+        if (other->buffer != glyph->buffer ||
+            (other->x == glyph->x && other->y == glyph->y))
+            continue;
+        if (other->x < glyph->x + glyph->width &&
+            glyph->x < other->x + other->width &&
+            other->y < glyph->y + glyph->height &&
+            glyph->y < other->y + other->height) {
+            list->glyphs[index].width = 0;
+            covered = 1;
+        }
+    }
+    if (covered)
+        SweepHiResGlyphs(list);
     for (index = 0; index < list->count; index++) {
         if (list->glyphs[index].buffer == glyph->buffer &&
             list->glyphs[index].x == glyph->x &&
@@ -440,20 +459,27 @@ static unsigned char HiResCellPixel(const HiResGlyph *glyph,
                  glyph->x + pixel % glyph->width];
 }
 
-/* Whether the frame still shows a glyph. A letter on a background of one
- * colour, as on the VDUs, stays while all its ink does, even when the game
- * draws over the rest of its cell, as the weapon display's ship does over
- * its gun's name; DrawHiResCovers draws that above the hi-res letter. */
+/* Whether the glyph's letter drew this pixel of its cell. */
+static int HiResGlyphInk(const HiResGlyph *glyph, int pixel)
+{
+    if (glyph->background == 0xff)
+        return glyph->after[pixel] != glyph->before[pixel];
+    return glyph->after[pixel] != glyph->background;
+}
+
+/* Whether the frame still shows a glyph: a letter stays while all its ink
+ * does. On a background of one colour, as on the VDUs, the game may draw over
+ * the rest of its cell, as the weapon display's ship does over its gun's
+ * name; DrawHiResCovers draws that above the hi-res letter. Transparent
+ * text, such as a comm message, stays while the stars behind it move: a space
+ * dropped with them would split its line in two (#84). */
 static int HiResGlyphStillShown(const HiResGlyph *glyph,
                                 const unsigned char *frame)
 {
     int pixel;
 
-    if (glyph->background == 0xff)
-        return HiResGlyphMatches(glyph, frame, SDL_FRAME_WIDTH, glyph->x,
-                                 glyph->y);
     for (pixel = 0; pixel < glyph->width * glyph->height; pixel++) {
-        if (glyph->after[pixel] != glyph->background &&
+        if (HiResGlyphInk(glyph, pixel) &&
             HiResCellPixel(glyph, frame, pixel) != glyph->after[pixel])
             return 0;
     }
@@ -560,12 +586,14 @@ static void CheckHiResGlyphs(HiResGlyphList *list)
 }
 
 /* Paints each glyph's cell on the layer at double size: its background
- * colour, or what the cell showed before the letter. */
+ * colour, or for transparent text what showed under the letter's ink, so that
+ * the frame shows through the rest of the cell. */
 static void DrawHiResBackgrounds(const HiResGlyphList *list)
 {
     const HiResGlyph *glyph;
     unsigned int index;
     unsigned char value;
+    int pixel;
     int row;
     int column;
 
@@ -574,10 +602,14 @@ static void DrawHiResBackgrounds(const HiResGlyphList *list)
         for (row = 0; row < glyph->height * SDL_HIRES_SCALE; row++) {
             for (column = 0; column < glyph->width * SDL_HIRES_SCALE;
                  column++) {
-                value = glyph->background != 0xff
-                    ? glyph->background
-                    : glyph->before[(row / SDL_HIRES_SCALE) * glyph->width +
-                                    column / SDL_HIRES_SCALE];
+                pixel = (row / SDL_HIRES_SCALE) * glyph->width +
+                        column / SDL_HIRES_SCALE;
+                if (glyph->background != 0xff)
+                    value = glyph->background;
+                else if (HiResGlyphInk(glyph, pixel))
+                    value = glyph->before[pixel];
+                else
+                    continue;
                 SetHiResPixel(glyph->x * SDL_HIRES_SCALE + column,
                               glyph->y * SDL_HIRES_SCALE + row, value);
             }
@@ -664,7 +696,8 @@ static void DrawHiResRun(const HiResGlyph *run, unsigned int count)
 }
 
 /* Draws again, above the hi-res letters, what the game drew over their
- * cells: the pixels of a shown glyph's cell that changed since it drew it. */
+ * cells: the pixels of a shown glyph's cell that changed since it drew it.
+ * What changes behind transparent text shows through it instead. */
 static void DrawHiResCovers(const HiResGlyphList *list)
 {
     const HiResGlyph *glyph;
@@ -674,6 +707,8 @@ static void DrawHiResCovers(const HiResGlyphList *list)
 
     for (index = 0; index < list->count; index++) {
         glyph = &list->glyphs[index];
+        if (glyph->background == 0xff)
+            continue;
         for (pixel = 0; pixel < glyph->width * glyph->height; pixel++) {
             value = HiResCellPixel(glyph, g_abHiResCheckFrame, pixel);
             if (value != glyph->after[pixel])
