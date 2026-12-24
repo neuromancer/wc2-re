@@ -355,10 +355,29 @@ IxSound *ix_system_find_lowest_playing(IxSound *sound,
 int ix_system_find_free_voice(void)
 {
     int voice = 0;
+#ifdef SDL_PORT
+    const IxSound *holder;
+#endif
 
     while (voice < g_nSystemVoiceCount) {
+#ifdef SDL_PORT
+        /* A voice whose sample has ended stays its sound's until
+         * ix_system_service_sounds stops that sound. Given to a new sound
+         * before then, it keeps the old one playing while the new one plays,
+         * and a comm line's subtitle stays up as long (#85). */
+        for (holder = g_1_pActiveSoundList; holder != 0;
+             holder = holder->next) {
+            if ((holder->flags & IX_SOUND_HAS_VOICE) != 0 &&
+                holder->voice == voice)
+                break;
+        }
+        if (holder == 0 &&
+            (ix_dspv_get_flags(voice) & IX_VOICE_ACTIVE) == 0)
+            return voice;
+#else
         if ((ix_dspv_get_flags(voice) & IX_VOICE_ACTIVE) == 0)
             return voice;
+#endif
         voice++;
     }
     return -1;
