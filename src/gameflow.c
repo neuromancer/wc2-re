@@ -661,6 +661,11 @@ void ReleaseCutsceneSoundEffects(short resourceIndex)
 
     previous = 0;
     effect = g_pCutsceneSoundEffects;
+#ifdef SDL_PORT
+    /* DOS WC2 ends the DOS effects that opcode 0x91 started here; the
+     * Kilrathi Saga keeps no list of them, and a held one played on (#83). */
+    SdlStopCutsceneSoundEffects(resourceIndex);
+#endif
     if (g_nMusicDriverMode != 1 && g_nMusicDriverMode != 2)
         return;
     if (resourceIndex == -1) {
@@ -3105,6 +3110,12 @@ cutscene_input_processed:
                 (int)value);
             if (g_bCutsceneSkipFrame == 0 &&
                 g_bCutsceneViewportPreallocated == 0) {
+#ifdef SDL_PORT
+                /* The DOS effects, which opcode 0x93 ends (#83). */
+                if (!SdlPlayCutsceneSoundEffect(
+                        MapCutsceneSoundEffectNumber((int)value),
+                        (int)value))
+#endif
                 PlaySfxWaveFileByNumber(
                     MapCutsceneSoundEffectNumber((int)value),
                     -1, 0);

@@ -23,6 +23,8 @@
  * cutting one another off. */
 #define SDL_GUN_SOUND_NUMBER 8
 #define SDL_GUN_SOUND_FIRST_TAG 64
+/* The tags of cutscene effects 0-255. */
+#define SDL_CUTSCENE_SOUND_FIRST_TAG 256
 /* The afterburner record is held rather than timed, so it plays until the
  * flight code says the burn is over. */
 #define SDL_AFTERBURNER_SOUND_NUMBER 12
@@ -595,6 +597,44 @@ int SdlPlayGameSoundEffect(int soundNumber, int sourceObject, int looping)
     SdlPlayWaveWithPan(
         g_szSfxWavePath, looping, distance, pan);
     return 1;
+}
+
+/* A cutscene's effect carries its number, which DOS WC2's opcode 0x91 gives
+ * StartSoundEffect as its id, so that opcode 0x93 can end it (#83). */
+int SdlPlayCutsceneSoundEffect(int soundNumber, int effect)
+{
+    if (g_bSdlOriginFxSoundSelected == 0)
+        return 0;
+    SdlStartDosSoundEffect(soundNumber, SDL_SOUND_FULL_VOLUME,
+                           SDL_SOUND_CENTRE_PAN,
+                           SDL_CUTSCENE_SOUND_FIRST_TAG + effect, 0);
+    return 1;
+}
+
+/* StopFxSlot (DOS 142:0af6): the effect of that number ends, or for -1 every
+ * one opcode 0x91 started. */
+void SdlStopCutsceneSoundEffects(int effect)
+{
+    int firstTag;
+    int lastTag;
+
+    if (g_bSdlOriginFxSoundSelected == 0 || g_pSdlDosMusicMutex == 0)
+        return;
+    if (effect == -1) {
+        firstTag = SDL_CUTSCENE_SOUND_FIRST_TAG;
+        lastTag = SDL_CUTSCENE_SOUND_FIRST_TAG + 255;
+    } else if (effect >= 0 && effect <= 255) {
+        firstTag = lastTag = SDL_CUTSCENE_SOUND_FIRST_TAG + effect;
+    } else {
+        return;
+    }
+    SDL_LockMutex(g_pSdlDosMusicMutex);
+    if (SdlEffectsOnMt32())
+        SdlStopMt32EffectIds(g_pSdlMt32, firstTag, lastTag);
+    else
+        SdlStopOriginFxSoundEffectTags(g_pSdlOriginFxSoundPlayer, firstTag,
+                                       lastTag);
+    SDL_UnlockMutex(g_pSdlDosMusicMutex);
 }
 
 void SdlStopDosSoundEffects(void)

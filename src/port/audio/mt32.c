@@ -926,6 +926,28 @@ int SdlStartMt32Effect(SdlMt32Synth *synth, unsigned int soundNumber, int volume
     return 1;
 }
 
+/* StopSoundEffect (062:08b4) without a voice, for the ids FIRST to LAST:
+ * their effects end, and their channels go back to the music. */
+void SdlStopMt32EffectIds(SdlMt32Synth *synth, int firstId, int lastId)
+{
+    SdlMt32Voice *voice;
+    unsigned int index;
+
+    if (synth == 0 || !synth->voicesReady)
+        return;
+    synth->voicesReady = 0;
+    for (index = 0; index < SDL_MT32_VOICE_COUNT; index++) {
+        voice = &synth->voices[index];
+        if (voice->channel == 0 || voice->id < firstId || voice->id > lastId)
+            continue;
+        SdlReturnMt32Channel(synth, voice->channel);
+        if (voice->flags & 1)
+            SdlReturnMt32Channel(synth, voice->rightChannel);
+        voice->channel = 0;
+    }
+    synth->voicesReady = 1;
+}
+
 /* StopAllSoundEffects (062:08ff): every channel an effect has goes back to
  * the music. */
 void SdlStopMt32Effects(SdlMt32Synth *synth)

@@ -27,6 +27,8 @@ int SdlPlayOriginFxSoundEffect(
     SdlOriginFxPlayer *player, unsigned int soundNumber,
     int volume, int pan, int tag, int priority);
 void SdlStopOriginFxSoundEffects(SdlOriginFxPlayer *player);
+void SdlStopOriginFxSoundEffectTags(SdlOriginFxPlayer *player, int firstTag,
+                                    int lastTag);
 void SdlMixOriginFxSoundEffects(
     SdlOriginFxPlayer *player, short *samples,
     unsigned int frameCount, unsigned int gain);

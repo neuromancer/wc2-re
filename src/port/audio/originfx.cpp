@@ -1857,6 +1857,25 @@ void SdlStopOriginFxSoundEffects(SdlOriginFxPlayer *player)
     OriginFxAllNotesOff(player, -1);
 }
 
+/* The effects tagged FIRST to LAST end, and their channels are released. */
+void SdlStopOriginFxSoundEffectTags(SdlOriginFxPlayer *player, int firstTag,
+                                    int lastTag)
+{
+    const OriginFxSoundEffect *effect;
+    unsigned int effectIndex;
+
+    if (player == 0)
+        return;
+    effectIndex = 0;
+    while (effectIndex < ORIGINFX_SOUND_SLOT_COUNT) {
+        effect = &player->soundEffects[effectIndex];
+        if (effect->active != 0 && effect->tag >= firstTag &&
+            effect->tag <= lastTag)
+            OriginFxStopSoundEffect(player, effectIndex, 1);
+        effectIndex++;
+    }
+}
+
 void SdlMixOriginFxSoundEffects(
     SdlOriginFxPlayer *player, short *samples,
     unsigned int frameCount, unsigned int gain)

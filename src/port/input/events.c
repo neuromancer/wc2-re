@@ -576,8 +576,10 @@ static void SdlQueueGameKey(SDL_Scancode key, SDL_Keycode symbol,
          * and 5 for a release, with the virtual key, scan code and
          * character. */
         /* TakeInputPressCount consumes and clears pending presses. A key
-         * release must not cancel an unconsumed key or mouse press. */
-        if (pressed && repeat == 0)
+         * release must not cancel an unconsumed key or mouse press. Escape
+         * is no press, as in MainWindowProc: a cutscene that ends on it
+         * would take one into the next scene and skip that (#83). */
+        if (pressed && repeat == 0 && scanCode != 1)
             g_nInputPressCount++;
         QueueInputEvent(pressed ? INPUT_EVENT_KEY_DOWN : INPUT_EVENT_KEY_UP,
                         (unsigned short)g_6_stHostMouseTextBlock.x,
