@@ -959,6 +959,12 @@ void free_3Space(void)
     free_constellation();
     remove_all_hazards();
     free_3Space_objects();
+#ifdef SDL_PORT
+    /* Loaded high like the cockpit's shapes, these stay through a mid-flight
+     * scene, as in DOS WC2's EMS. Freed there, the jump flash, mines and
+     * debris had no shapes for the rest of the mission (#81). */
+    if (g_1_nResourcePaletteState == 0)
+#endif
     FreeShapeSet(g_aMissionResourceDescriptors, 0);
     if (g_pNavLocationText != 0) {
         ReleasePacketHandle(g_pNavLocationText);
