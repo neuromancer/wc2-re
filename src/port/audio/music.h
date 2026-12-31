@@ -49,8 +49,9 @@ int SdlSoundEffectPan(const struct FixedVector *direction);
 int SdlPlayGameSoundEffect(int soundNumber, int sourceObject,
                            int looping);
 void SdlServiceOriginFxMusic(void);
-/* A cutscene's opcode 0x91 effect on the DOS effects, which opcode 0x93
- * ends; 0 when the installation's effects play it. */
+/* A cutscene's opcode 0x91 effect with the DOS effects chosen: the
+ * installation's wave, else the DOS effect, which opcode 0x93 ends. 0 when
+ * the installation's effects are chosen. */
 int SdlPlayCutsceneSoundEffect(int soundNumber, int effect);
 void SdlStopCutsceneSoundEffects(int effect);
 void SdlStopDosSoundEffects(void);

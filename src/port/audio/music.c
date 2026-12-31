@@ -599,12 +599,41 @@ int SdlPlayGameSoundEffect(int soundNumber, int sourceObject, int looping)
     return 1;
 }
 
-/* A cutscene's effect carries its number, which DOS WC2's opcode 0x91 gives
- * StartSoundEffect as its id, so that opcode 0x93 can end it (#83). */
+/* Whether the installation has the Kilrathi Saga's wave of this effect. */
+static int SdlHasEffectWave(int soundNumber)
+{
+    static signed char present[64];
+    char wave[16];
+    int file;
+
+    if (g_nAudioEnabled == 0 || soundNumber < 1 || soundNumber > 64)
+        return 0;
+    if (present[soundNumber - 1] == 0) {
+        snprintf(wave, sizeof(wave), "sfx%02i.wav", soundNumber - 1);
+        file = _open(wave, 0x8000);
+        present[soundNumber - 1] = file != -1 ? 1 : -1;
+        if (file != -1)
+            _close(file);
+    }
+    return present[soundNumber - 1] > 0;
+}
+
+/* The Kilrathi Saga plays a cutscene's effect from its wave whatever the
+ * effects device, and its installation keeps doing so (#83). Without the
+ * wave, the DOS effect carries its number, which DOS WC2's opcode 0x91 gives
+ * StartSoundEffect as its id, so that opcode 0x93 can end it. */
 int SdlPlayCutsceneSoundEffect(int soundNumber, int effect)
 {
+    char wave[16];
+
     if (g_bSdlOriginFxSoundSelected == 0)
         return 0;
+    if (SdlHasEffectWave(soundNumber)) {
+        /* As PlaySfxWaveFileByNumber plays an effect with no source. */
+        snprintf(wave, sizeof(wave), "sfx%02i.wav", soundNumber - 1);
+        SdlPlayWaveWithPan(wave, 0, 72000, SDL_SOUND_CENTRE_PAN);
+        return 1;
+    }
     SdlStartDosSoundEffect(soundNumber, SDL_SOUND_FULL_VOLUME,
                            SDL_SOUND_CENTRE_PAN,
                            SDL_CUTSCENE_SOUND_FIRST_TAG + effect, 0);

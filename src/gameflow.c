@@ -3111,7 +3111,8 @@ cutscene_input_processed:
             if (g_bCutsceneSkipFrame == 0 &&
                 g_bCutsceneViewportPreallocated == 0) {
 #ifdef SDL_PORT
-                /* The DOS effects, which opcode 0x93 ends (#83). */
+                /* With the DOS effects chosen: the installation's wave, else
+                 * the DOS effect, which opcode 0x93 ends (#83). */
                 if (!SdlPlayCutsceneSoundEffect(
                         MapCutsceneSoundEffectNumber((int)value),
                         (int)value))
