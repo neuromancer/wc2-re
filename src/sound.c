@@ -369,6 +369,7 @@ void stop_all_sounds(void)
     ix_system_delete_all_samples();
     FreeWaveTable();
 #ifdef SDL_PORT
+    g_bSpeechPlaybackDone = 1; /* Seems to fix #85 - stuck comm messages */
     g_pSpeechSnd = 0;
     g_1_pVoiceWav = 0;
     g_bSpeechSoundActive = 0;
