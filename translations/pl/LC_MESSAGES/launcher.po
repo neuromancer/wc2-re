@@ -159,6 +159,10 @@ msgid "Balanced difficulty"
 msgstr "Zrównoważony poziom trudności"
 
 msgctxt "LauncherWindow"
+msgid "Smooth mouse steering"
+msgstr "Płynne sterowanie myszą"
+
+msgctxt "LauncherWindow"
 msgid "Cheat mode"
 msgstr "Kody"
 

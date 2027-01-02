@@ -91,10 +91,17 @@ or any folder containing `GAMEDAT`), then select **Start WC2**.
   orchestral startup, restored.
 - A game speed choice: **Normal** (20 FPS), **Slow** (15 FPS, the Kilrathi
   Saga's pace), or `[` and `]` in flight.
-- Optional extras: an enhanced renderer that draws ships at full resolution and
-  the HUD's text at double resolution, in Trov's double-resolution cockpit font
-  for English; Smooth spaceflight; EGA colours; a balanced difficulty; and a
-  cheat mode.
+- Optional extras:
+  - Enhanced OpenGL: an enhanced renderer that draws ships at full resolution
+  - Hi-res HUD fonts: draws the HUD's text at double resolution, in Trov's
+    double-resolution cockpit font for English
+  - EGA colours: makes the game use the 16-colour EGA palette
+  - Smooth spaceflight: interpolates the movement of ships for smoother display
+  - Smooth mouse-steering: smoothes out the mouse steering by introducing more
+    intermediate turning speed steps
+  - Balanced difficulty: disables the game's internal dynamic difficulty scaling
+    and fixes the difficulty level to 5 (instead of the dynamic 0 to 10)
+  - Cheat mode: makes you invulnerable (but sets your name to CHEATER)
 
 ## Controls
 
@@ -135,6 +142,7 @@ With any option, the game starts at once from the folder it is run in;
 | `--flight-fps=N` | Spaceflight frame rate, 8 to 32 |
 | `--enhanced`, `--hires-hud`, `--interpolate`, `--ega` | Enhanced renderer, double-resolution HUD text, Smooth spaceflight, EGA colours |
 | `--balanced-difficulty`, `--cheats` | Balanced difficulty, cheat mode |
+| `--smooth-mouse` | Smoother mouse steering in flight for player ships |
 | `--joystick-mode=original`, `4button-2axis`, `4button-4axis`, `custom`, `steam-deck`, `steam-controller` | Joystick layout |
 | `--joystick-axes=twin-stick-roll`, `twin-stick-yaw`, `hotas-yaw`, `hotas-roll`, `linear-throttle`, `rudder-yaw`, `rudder-roll` | Joystick axes |
 | `--joystick-dead-zone=N`, `--joystick-rumble`, `--joystick-debug` | Dead zone (0 to 33%), rumble, and diagnostics on stderr |

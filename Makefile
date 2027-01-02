@@ -497,6 +497,7 @@ MODERN_GAME_HOST_SRCS = \
 	src/port/game/towns_text.c \
 	src/port/input/events.c \
 	src/port/input/flight_input.c \
+	src/port/input/mouse_steering.c \
 	src/port/graphics/gl_renderer.c \
 	src/port/graphics/hires_hud.c \
 	src/port/graphics/interpolation.c \

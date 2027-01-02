@@ -53,6 +53,7 @@ void SdlSustainHeldFlightKeys(int controlHeld)
 void SdlCentreFlightMouse(void)
 {
     SetPersonnelMousePosition(g_15_nStoredScreenViewCentreX, g_37_nViewCenterY);
+    SdlResetSmoothMouseSteering();
 }
 
 /* The pointer's offset from that centre, which player_input steers by. */
