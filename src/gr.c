@@ -1752,11 +1752,16 @@ short GetTransformedShapeBounds(Viewport *viewport, short x, short y,
     framePos++;
     framePos <<= 2;
     if (*(unsigned short *)(frameHeader + 4) >= framePos) {
+        short extents[4];
+
         frameHeader += *(int *)(framePos + frameHeader);
-        right = *(short *)(frameHeader + 2);
-        frameLeft = *(short *)frameHeader;
-        topExtent = *(short *)(frameHeader + 4);
-        frameBottom = *(short *)(frameHeader + 6);
+        /* A frame's header follows byte-length rows: it can be at an odd
+         * address, which stops a CPU that wants its words aligned. */
+        memcpy(extents, frameHeader, sizeof(extents));
+        right = extents[1];
+        frameLeft = extents[0];
+        topExtent = extents[2];
+        frameBottom = extents[3];
         cosTerm = g_awAbsoluteCosine[angle] * scale;
         cosTerm >>= 8;
         s = g_awAbsoluteSine[angle] * scale;

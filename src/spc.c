@@ -81,6 +81,7 @@ unsigned int set_eye_direction_and_position(void)
 {
     FixedVector positionError;
     FixedVector desiredPosition;
+    unsigned int components[3];
     FixedVector adjustment;
     FixedVector vector;
     short desiredDistance;
@@ -98,9 +99,13 @@ unsigned int set_eye_direction_and_position(void)
                 &g_aShipPosition[g_cViewObject],
                 &direction);
             desiredPosition = direction;
+            /* (FixedVector is packed: its length is set on an aligned
+             * copy) */
+            memcpy(components, &desiredPosition, sizeof(components));
             SetVectorFixedPoint(
-                (unsigned int *)&desiredPosition,
+                components,
                 (short)(g_bAlternateChaseView == 0 ? -700 : -500));
+            memcpy(&desiredPosition, components, sizeof(components));
             AddFixedVectors(
                 &desiredPosition,
                 &g_aShipPosition[g_cViewObject],
