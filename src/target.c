@@ -27,6 +27,7 @@ char g_szEmptyTargetDisplayText[4] = ""; /* 0x0049b490 */
 void show_target_disp(void)
 {
     short *maximumArmor;
+    short maximum;
     short ship;
     short cel;
     short x;
@@ -117,8 +118,10 @@ void show_target_disp(void)
                 (short)(g_aTargetArmorClipRects[armor].right + x);
             clip.bottom =
                 (short)(g_aTargetArmorClipRects[armor].bottom + y);
-            if (g_aasShipArmor[ship][armor] >
-                maximumArmor[armor] >> 1) {
+            /* ObjectTypeData is packed and its armour is at odd offsets:
+             * read as bytes, for a CPU that wants its words aligned. */
+            memcpy(&maximum, &maximumArmor[armor], sizeof(maximum));
+            if (g_aasShipArmor[ship][armor] > maximum >> 1) {
                 DrawSpriteDefault(&clip, x, y, typeData->shape, 0);
             } else {
                 DrawSpriteDefault(&clip, x, y, typeData->shape, 1);
