@@ -46,15 +46,19 @@ short easy2see(short obj)
 void make_shard(short asteroid, FixedVector direction)
 {
     short fragment;
+    unsigned int components[3];
 
     fragment = find_vacant_3d_object();
     if (fragment != -1) {
         set_objects_data(fragment, OBJECT_DATA_ROCK_CHUNK, asteroid, 0);
         g_asObjectCounter[fragment] = 40;
         g_acObjectOwner[fragment] = (signed char)asteroid;
+        /* (FixedVector is packed: its length is set on an aligned copy) */
+        memcpy(components, &direction, sizeof(components));
         SetVectorFixedPoint(
-            (unsigned int *)&direction,
+            components,
             (short)(g_asObjectCollisionRadius[asteroid] >> 1));
+        memcpy(&direction, components, sizeof(components));
         AddFixedVectors(&g_aShipPosition[asteroid], &direction,
                         &g_aShipPosition[fragment]);
         g_aShipForwardVector[fragment] = direction;
@@ -207,9 +211,18 @@ void init_hazard(short obj, FixedVector position, short moving)
                              &g_aShipPosition[obj]);
     }
     if (hazardType == OBJECT_DATA_SPACE_MINE) {
-        align(&g_aShipPosition[obj].x, 200);
-        align(&g_aShipPosition[obj].y, 200);
-        align(&g_aShipPosition[obj].z, 200);
+        /* (through an aligned copy: FixedVector is packed) */
+        int component;
+
+        component = g_aShipPosition[obj].x;
+        align(&component, 200);
+        g_aShipPosition[obj].x = component;
+        component = g_aShipPosition[obj].y;
+        align(&component, 200);
+        g_aShipPosition[obj].y = component;
+        component = g_aShipPosition[obj].z;
+        align(&component, 200);
+        g_aShipPosition[obj].z = component;
     }
     g_acObjectCollisionGraceTicks[obj] = 0;
     g_asObjectCounter[obj] = 0;
