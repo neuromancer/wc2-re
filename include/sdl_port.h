@@ -13,6 +13,7 @@
 #include "input/input.h"
 #include "input/events.h"
 #include "input/flight_input.h"
+#include "input/mouse_steering.h"
 #include "input/joystick.h"
 #include "input/pad_controls.h"
 #include "input/pad_text.h"

@@ -48,6 +48,8 @@ const SdlOption g_aSdlOptions[] = {
     {.key = "balanced_difficulty", SDL_OPTION_AT(balancedDifficulty), .maximum = 1,
      .flag = "--balanced-difficulty"},
     {.key = "cheat_mode", SDL_OPTION_AT(cheatMode), .maximum = 1, .flag = "--cheats"},
+    {.key = "smooth_mouse_steering", SDL_OPTION_AT(smoothMouseSteering), .maximum = 1,
+     .flag = "--smooth-mouse"},
     {.key = "joystick_rumble", SDL_OPTION_AT(joystickRumble), .maximum = 1,
      .flag = "--joystick-rumble"},
     {.key = "joystick_mode", SDL_OPTION_AT(joystickMode),

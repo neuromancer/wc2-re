@@ -299,6 +299,7 @@ int main(int argumentCount, char **arguments)
     SdlSetEgaDitherEnabled(launcherOptions.egaDither);
     SdlSetHiResHudFonts(launcherOptions.hiResHudFonts);
     SdlSetFrameInterpolation(launcherOptions.frameInterpolation);
+    SdlSetSmoothMouseSteering(launcherOptions.smoothMouseSteering);
     /* The launcher or the command line chose the music and the sound
      * effects. */
     SdlResolveLauncherSound(&launcherOptions);

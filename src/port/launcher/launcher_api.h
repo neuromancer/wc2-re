@@ -89,6 +89,9 @@ typedef struct SdlLauncherOptions {
     int frameInterpolation;
     int balancedDifficulty;
     int cheatMode;
+    /* The mouse turns the ship in finer steps than the original's
+     * (src/port/input/mouse_steering.c). */
+    int smoothMouseSteering;
     int joystickRumble;
     int joystickMode;
     int joystickSource; /* SdlPadSource, used by Custom. */

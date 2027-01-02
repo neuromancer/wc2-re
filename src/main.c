@@ -698,6 +698,9 @@ void players_flight_dynamics(void)
             (g_aObjectTypeData[
                 g_acObjectType[0]].rollRate *
              g_anFlightInput[2]) / 8);
+#ifdef SDL_PORT
+        SdlSmoothMouseRotation();
+#endif
     }
 }
 
@@ -871,6 +874,9 @@ short player_input(void)
                 mouseY = 8;
             if (mouseY <= -9)
                 mouseY = -8;
+#ifdef SDL_PORT
+            SdlSmoothMouseLevels(message.x, message.y, boostControl != 0, &dx, &mouseY);
+#endif
             if (boostControl != 0) {
                 g_nCockpitControlGoal = 1;
                 g_anFlightInput[2] =

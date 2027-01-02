@@ -92,6 +92,7 @@ export component LauncherWindow inherits Window {
     in-out property <bool> frame-interpolation;
     in-out property <bool> balanced-difficulty;
     in-out property <bool> cheat-mode;
+    in-out property <bool> smooth-mouse-steering;
     // Spaceflight's frame rate, which the game's speed follows, in half frames
     // a second (SdlLauncherFlightFps): Normal 40, the Kilrathi Saga's 20 FPS,
     // or Slow 30, its WC2's own pace. A rate set in flight with [ and ] is
@@ -478,6 +479,12 @@ export component LauncherWindow inherits Window {
                                 VerticalLayout {
                                     spacing: 8px;
                                     alignment: start;
+
+                                    CheckBox {
+                                        height: 26px;
+                                        text: @tr("Smooth mouse steering");
+                                        checked <=> root.smooth-mouse-steering;
+                                    }
 
                                     CheckBox {
                                         height: 26px;

@@ -1173,6 +1173,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
     window->set_frame_interpolation(options->frameInterpolation != 0);
     window->set_balanced_difficulty(options->balancedDifficulty != 0);
     window->set_cheat_mode(options->cheatMode != 0);
+    window->set_smooth_mouse_steering(options->smoothMouseSteering != 0);
     window->set_joystick_rumble(options->joystickRumble != 0);
     window->set_joystick_mode_index(options->joystickMode);
     window->set_joystick_source_index(options->joystickSource);
@@ -1364,6 +1365,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
     options->frameInterpolation = window->get_frame_interpolation();
     options->balancedDifficulty = window->get_balanced_difficulty();
     options->cheatMode = window->get_cheat_mode();
+    options->smoothMouseSteering = window->get_smooth_mouse_steering();
     options->joystickRumble = window->get_joystick_rumble();
     options->joystickMode = std::max(0, window->get_joystick_mode_index());
     options->joystickSource = std::clamp(window->get_joystick_source_index(),
